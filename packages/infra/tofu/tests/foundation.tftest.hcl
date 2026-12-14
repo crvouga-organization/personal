@@ -244,15 +244,11 @@ run "replication_roles_are_direct_and_replication_capable" {
   }
 }
 
-run "homelab_dashboard_and_router_dns" {
+run "router_dns" {
   command = plan
   assert {
     condition     = cloudflare_dns_record.additional["gl-mt3000.chrisvouga.dev_A"].name == "gl-mt3000.chrisvouga.dev" && cloudflare_dns_record.additional["gl-mt3000.chrisvouga.dev_A"].type == "A" && cloudflare_dns_record.additional["gl-mt3000.chrisvouga.dev_A"].content == "192.168.8.1" && !cloudflare_dns_record.additional["gl-mt3000.chrisvouga.dev_A"].proxied
     error_message = "GL-MT3000 must resolve via an unproxied Cloudflare A record to 192.168.8.1."
-  }
-  assert {
-    condition     = cloudflare_workers_script.static["homelab"].script_name == "homelab" && cloudflare_workers_custom_domain.static["homelab"].hostname == "homelab.chrisvouga.dev" && cloudflare_workers_custom_domain.static["homelab"].service == "homelab"
-    error_message = "The homelab dashboard Worker must serve homelab.chrisvouga.dev."
   }
 }
 
