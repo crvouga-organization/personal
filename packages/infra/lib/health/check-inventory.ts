@@ -12,17 +12,12 @@ function verdict(name: string, problems: readonly string[], ok: string): CheckRe
 function hostnameChecks(ctx: HealthContext): CheckResult[] {
   const { config } = ctx;
   const hostnames = config.services.flatMap((service) => (service.hostname ? [service.hostname] : []));
-  const staticWorkers = Object.values(config.cloudflare?.static_workers ?? {});
-  const staticWorkerHosts = staticWorkers.map((worker) => worker.hostname);
   const recordNames = Object.values(config.cloudflare?.dns?.records ?? {})
     .filter((record) => record.type === "A" || record.type === "CNAME")
     .map((record) => record.name);
-  const outside = [...hostnames, ...staticWorkerHosts].filter(
+  const outside = hostnames.filter(
     (hostname) => hostname !== config.zone && !hostname.endsWith(`.${config.zone}`),
   );
-  const missingHtml = staticWorkers
-    .filter((worker) => !ctx.fileExists(join(ctx.repoRoot, "packages/infra", worker.html_file)))
-    .map((worker) => `static worker ${worker.script_name} file packages/infra/${worker.html_file} is missing`);
   return [
     verdict(
       "service ids unique",
@@ -31,19 +26,16 @@ function hostnameChecks(ctx: HealthContext): CheckResult[] {
     ),
     verdict(
       "hostnames unique",
-      duplicates([...hostnames, ...recordNames, ...staticWorkerHosts]).map(
+      duplicates([...hostnames, ...recordNames]).map(
         (hostname) => `${hostname} is declared more than once`,
       ),
-      `${hostnames.length} service hostnames, ${recordNames.length} additional records, ${staticWorkerHosts.length} static workers`,
+      `${hostnames.length} service hostnames, ${recordNames.length} additional records`,
     ),
     verdict(
       "hostnames in zone",
       outside.map((hostname) => `${hostname} is outside ${config.zone}`),
       `all under ${config.zone}`,
     ),
-    ...(staticWorkers.length > 0
-      ? [verdict("static worker files", missingHtml, `${staticWorkers.length} static worker file(s) exist`)]
-      : []),
   ];
 }
 

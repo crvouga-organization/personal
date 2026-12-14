@@ -44,7 +44,6 @@ def plan(directory, test, live=False):
     shutil.copytree(tofu_root / "modules", modules, ignore=shutil.ignore_patterns(".terraform"))
     (modules / "inventory/inventory.tf.json").write_text(json.dumps(document))
     (mirror / "auth-relay").symlink_to(packages / "auth-relay", target_is_directory=True)
-    (mirror / "infra/homelab-dashboard").symlink_to(packages / "infra/homelab-dashboard", target_is_directory=True)
     for source in (tofu_root / "foundation").glob("*.tf"):
         # OpenTofu 1.13's mock providers panic on ImportResourceState. Only the
         # isolated test copy omits import blocks; production adoption retains them.
