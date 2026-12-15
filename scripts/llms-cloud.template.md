@@ -414,7 +414,7 @@ Names only — never values.
 | Field       | Value                                                                    |
 | ----------- | ------------------------------------------------------------------------ |
 | List it?    | <yes / no> (the portfolio shows only a few hand-picked projects)          |
-| Name        | <display name, e.g. "Mockingbird">                                       |
+| Name        | <display name, e.g. "emulates">                                       |
 | Description | <one plain sentence: what it does and why it is interesting>             |
 | Live URL    | <`https://<hostname>` / none>                                            |
 | Code URL    | <public repo URL / private>                                              |

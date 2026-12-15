@@ -10,19 +10,19 @@ import type { ProjectFact } from './types';
 
 export const PROJECT_FACTS: readonly ProjectFact[] = [
   {
-    id: 'mockingbird',
-    title: 'Mockingbird',
+    id: 'emulates',
+    title: 'emulates',
     setting: 'side',
     deployment: {
       t: 'public',
-      url: 'https://mockingbird.codes/',
+      url: 'https://emulates.dev/',
     },
     code: {
       t: 'public',
-      url: 'https://github.com/crvouga/mockingbird',
+      url: 'https://github.com/crvouga-organization/emulates',
     },
     description:
-      'Realistic stand-ins for third-party services, so software can be tested end to end without calling the real thing.',
+      'Run Stripe, Postgres, S3 and other services inside a TypeScript test without containers or vendor accounts.',
     topics: ['typescript', 'bun', 'nodejs', 'sqlite'],
     themes: [
       'testing-quality',

@@ -31,13 +31,14 @@ export const GAMEZILLA_SPECS = {
   asOf: '2026-11-30',
 } as const;
 
+const catalog = verification.emulatesCatalog;
+
 export const EVIDENCE: Readonly<Record<string, readonly Measurement[]>> = {
-  mockingbird: [
+  emulates: [
     {
-      // https://mockingbird.codes/catalog.json totals, read 2026-11-30.
-      text: `129 vendor API emulators covering 1,793 of 2,087 operations, and ${count(verification.mockingbird.testCallSites)} test cases in the source`,
-      source: 'https://mockingbird.codes/services',
-      asOf: '2026-11-30',
+      text: `${catalog.services} emulators. The ${catalog.servicesCounted} with measured coverage support ${count(catalog.opsSupported)} of ${count(catalog.opsTotal)} operations`,
+      source: catalog.url,
+      asOf: catalog.asOf,
     },
   ],
   gamezilla: [

@@ -33,7 +33,7 @@ export const PROJECT_HISTORY: Readonly<Record<string, ProjectHistory>> = {
   'geviti-app': employer(2026),
   triangulator: employer(2024),
   'study-hall': employer(2024),
-  mockingbird: commits({ 2026: 977 }),
+  emulates: commits({ 2026: 977 }),
   // The monorepo also carries this portfolio's history from 2020; the platform
   // itself is the 2026 bulk.
   'workspace-platform': commits({

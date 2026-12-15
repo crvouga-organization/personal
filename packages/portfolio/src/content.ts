@@ -50,7 +50,7 @@ const HIDDEN_CODE: ReadonlySet<string> = new Set(['gamezilla']);
 const SHOWN_PROJECTS = [
   'triangulator',
   'study-hall',
-  'mockingbird',
+  'emulates',
   'gamezilla',
 ] as const;
 
@@ -196,8 +196,8 @@ const IMAGES: Readonly<Record<string, ShownImage>> = {
     size: [1400, 875],
     focus: 'app',
   },
-  mockingbird: {
-    src: '/mockingbird-screenshot.optimized.webp',
+  emulates: {
+    src: '/emulates-screenshot.optimized.webp',
     size: [1400, 788],
     focus: 'hero',
   },

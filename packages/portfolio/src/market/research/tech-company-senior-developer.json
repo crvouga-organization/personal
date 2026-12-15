@@ -97,7 +97,7 @@
       "weight": 2,
       "themes": ["open-source", "documentation"],
       "skills": ["git", "typescript"],
-      "howToDemonstrate": "Mockingbird (open-source API emulator) with a clone-to-running README, design notes and honest limitations; 2–3 finished projects max.",
+      "howToDemonstrate": "emulates (open-source API emulator) with a clone-to-running README, design notes and honest limitations; 2–3 finished projects max.",
       "sources": [12, 13, 5, 2]
     },
     {
@@ -107,7 +107,7 @@
       "weight": 2,
       "themes": ["integrations", "architecture"],
       "skills": ["rest", "nodejs", "oauth"],
-      "howToDemonstrate": "Case study of an integration (SIS/partner data feeds, health-tech vendors) covering contracts, retries, idempotency and how it was tested — Mockingbird as the tool built for exactly this.",
+      "howToDemonstrate": "Case study of an integration (SIS/partner data feeds, health-tech vendors) covering contracts, retries, idempotency and how it was tested — emulates as the tool built for exactly this.",
       "sources": [12, 8]
     },
     {
@@ -257,7 +257,7 @@
       "Include a tech-lead/mentoring/design-doc bullet so the résumé doesn't read 'advanced mid-level'.",
       "One bullet on AI-assisted engineering that names the verification mechanism (tests, CI gates, review), not just the tools.",
       "No photo, full address or hobbies; LinkedIn + GitHub + portfolio links only, consistent with LinkedIn.",
-      "Projects section: Mockingbird and the OpenTofu platform only — deployed, documented repos."
+      "Projects section: emulates and the OpenTofu platform only — deployed, documented repos."
     ],
     "sources": [1, 2, 3, 9, 17, 5, 14]
   },
@@ -267,7 +267,7 @@
       "Above-the-fold one-liner: senior product engineer + scope + stack, with résumé PDF and GitHub links",
       "2–3 case studies, each: context, role, decisions and rejected alternatives, architecture sketch, failure modes, measured outcome, honest limitations",
       "AI-assisted engineering section: workflow, guardrails, what humans review, outcome",
-      "Mockingbird with clone-to-run README, tests and CI visible",
+      "emulates with clone-to-run README, tests and CI visible",
       "Infra/reliability evidence (OpenTofu-managed platform, observability, CI)",
       "Fast, accessible, mobile-correct site — it is itself a frontend craft sample"
     ],

@@ -32,7 +32,7 @@ const verdict = (decision: Verdict['decision']): Verdict => ({
   questions: ['How much did failed payments drop?'],
   claims: [
     { claim: 'Tech lead on Triangulator', verifiable: false },
-    { claim: 'Mockingbird', verifiable: true },
+    { claim: 'emulates', verifiable: true },
   ],
 });
 

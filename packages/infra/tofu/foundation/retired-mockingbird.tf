@@ -1,4 +1,4 @@
-# Hand off crvouga/mockingbird completely so this personal platform no longer
+# Hand off crvouga-organization/emulates completely so this personal platform no longer
 # manages its repository settings, collaborators, labels, branch protection, or
 # Actions secrets. Every removed block uses destroy = false so nothing on GitHub
 # is deleted or altered.

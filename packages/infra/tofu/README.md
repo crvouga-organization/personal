@@ -199,11 +199,11 @@ The branch ruleset and generated credentials move to generic resource addresses;
 review the saved plans to confirm no table destruction, credential rotation,
 workflow overwrite or branch protection removal.
 
-Mockingbird is fully self-contained and no longer managed by this repository:
-its former Railway services, `emulates.dev` zone, `mockingbird-public-fleets`
+[emulates](https://github.com/crvouga-organization/emulates) is self-contained.
+Its former Railway services, `emulates.dev` zone, `mockingbird-public-fleets`
 Worker, `mockingbird_fleet` schema, and GitHub repository/ruleset/label/secret
 resources have all been retired or handed off (`destroy = false` for the GitHub
-repository resources so `crvouga/mockingbird` keeps its settings intact).
+repository resources so the transferred repository keeps its settings intact).
 
 ## Normal operations
 

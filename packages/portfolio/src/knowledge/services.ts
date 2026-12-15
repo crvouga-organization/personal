@@ -139,16 +139,6 @@ export const CATALOG: Readonly<Record<string, CatalogEntry>> = {
     'public-app',
     'A cozy puzzle game about guiding a pug through garden mazes, every level proven solvable.'
   ),
-  'mockingbird.chrisvouga.dev': entry(
-    'Mockingbird',
-    'public-app',
-    'Docs for stateful emulators of third-party APIs and SQL databases, for end-to-end tests.'
-  ),
-  'mockingbird-fleet.chrisvouga.dev': entry(
-    'Mockingbird Fleet',
-    'public-app',
-    'Hosted fleets of Mockingbird API emulators at stable URLs for staging and CI.'
-  ),
   'lanes.chrisvouga.dev': entry(
     'Lanes',
     'public-app',
@@ -303,7 +293,11 @@ export const CATALOG: Readonly<Record<string, CatalogEntry>> = {
   // Domains with nothing launched yet
   'colddrive.app': entry('colddrive.app', 'domain', null),
   'datoms.app': entry('datoms.app', 'domain', null),
-  'emulates.dev': entry('emulates.dev', 'domain', null),
+  'emulates.dev': entry(
+    'emulates',
+    'domain',
+    'In-process emulators for APIs and databases, with hosted fleets for shared testing.'
+  ),
   'linkpage.app': entry('linkpage.app', 'domain', null),
   'patchdb.dev': entry('patchdb.dev', 'domain', null),
   'tabular.chat': entry('tabular.chat', 'domain', null),

@@ -26,7 +26,7 @@ Status key: **open**, **derived** (answered from repository evidence; confirm), 
 
 ## Gap and current status — `src/knowledge/jobs.ts`, `src/knowledge/identity.ts`
 
-13. **open** — Between leaving One Origin and starting Geviti (one honest line, e.g. "built Mockingbird full-time"). → `WORK_GAP_NOTE`. Not rendered until set; the months stay visible either way.
+13. **open** — Between leaving One Origin and starting Geviti (one honest line, e.g. "built emulates full-time"). → `WORK_GAP_NOTE`. Not rendered until set; the months stay visible either way.
 14. **answered (2026-10-26)** — "Open to conversations about staff roles": selective interest while employed. → `HERO.availability`
 
 ## Logistics — `src/knowledge/identity.ts` (`LOGISTICS`)
@@ -49,7 +49,7 @@ Status key: **open**, **derived** (answered from repository evidence; confirm), 
 26. **derived — please verify** — A time the method failed: PR #100 (agent co-authored) added direct Railway API calls to a deploy workflow, against the OpenTofu-only rule. A path filter skipped the `check` job, so the policy test that forbids it did not run, and it merged. The next PR's check caught it and `acc261f4` removed the calls; PR #120 later removed the path filter. `AGENTIC_CANDOR` tells this story. Confirm it, or replace it with the incident you would rather tell.
 27. **open** — Two or three people who would give a one-line quote (name, title, public link). → `src/content/testimonials.ts`. The block does not render until two are filled.
 28. **open** — External open-source contributions, talks, podcasts or community work. → `COMMUNITY` in `src/content/testimonials.ts`. Omitted while empty.
-    29b. **open — time-sensitive** — Mockingbird PR #559 ("patch vulnerable dependencies", by outside contributor `crsiebler`, opened 2026-10-22) has no response. A security PR left unanswered on a flagship is the first thing a reviewer of the repository sees; review it, then merge or close it with a reply.
+    29b. **open — time-sensitive** — emulates PR #559 ("patch vulnerable dependencies", by outside contributor `crsiebler`, opened 2026-10-22) has no response. A security PR left unanswered on a flagship is the first thing a reviewer of the repository sees; review it, then merge or close it with a reply.
 
 ## Résumé — `src/resume/`
 
@@ -64,9 +64,9 @@ Status key: **open**, **derived** (answered from repository evidence; confirm), 
 
 32. **open** — Create `crvouga/crvouga` and commit `generated/github-profile-README.md` as its `README.md` (`bun run gen:profile-readme` regenerates it).
 33. **open** — Bio: the hero line plus your availability line.
-34. **open** — Six pins, in order: `mockingbird`, `workspace`, `llm-server`, `violets-garden`, `moviefinder.app-rust`, `imageresizerservice.com` (swap any for your pick). gamezilla is private, so it cannot be pinned; headless-combobox stays listed on the site but is not featured or pinned. `crvouga/crvouga` currently redirects to the archived `crvouga/portfolio`; rename or recreate it so the profile README shows.
-35. **open** — Repository hygiene (`bun run refresh-verification` reports the state): **no pinned repository has a LICENSE file** (GitHub reports `license: null` for mockingbird, headless-combobox and workspace; Mockingbird's README says MIT and headless-combobox's package.json says ISC), and none has a `SECURITY.md`. Add both. headless-combobox, llm-server and violets-garden have no CI badge; llm-server, workspace and violets-garden have no screenshot in the README. violets-garden's solvability test does not run in its CI.
-36. **open** — Mockingbird's scheduled Junction sandbox check (`verify.yml`) has failed daily since 2026-10-06 with HTTP 402 from the sandbox. Every service's parity tier is `cold`, so the weekly live-parity run tests nothing. Restore the sandbox account, or mark the job as paused, before the case study's claims are read against the Actions tab.
+34. **open** — Six pins, in order: `emulates`, `workspace`, `llm-server`, `violets-garden`, `moviefinder.app-rust`, `imageresizerservice.com` (swap any for your pick). gamezilla is private, so it cannot be pinned; headless-combobox stays listed on the site but is not featured or pinned. `crvouga/crvouga` currently redirects to the archived `crvouga/portfolio`; rename or recreate it so the profile README shows.
+35. **open** — Repository hygiene (`bun run refresh-verification` reports the state): **no pinned repository has a LICENSE file** (GitHub reports `license: null` for emulates, headless-combobox and workspace; the emulates README says MIT and headless-combobox's package.json says ISC), and none has a `SECURITY.md`. Add both. headless-combobox, llm-server and violets-garden have no CI badge; llm-server, workspace and violets-garden have no screenshot in the README. violets-garden's solvability test does not run in its CI.
+36. **updated 2026-12-14** — The emulates Junction sandbox check is manual after the sandbox returned HTTP 402. Stripe now declares the weekly `warm` parity tier.
 37. **open** — Archive dead public repositories so the profile is a curated set.
 
 ## Other repositories
@@ -112,7 +112,7 @@ Each role now has a cited market research of what its readers scan for. `/gaps/`
 ## Raised by the candidate panel (2026-11-30) — `eval/`
 
 48. **answered from public evidence** — gamezilla offline conflict resolution: edits queue on the device and replay on the server's confirmed order, so a later edit or deletion by someone else is never overwritten by an earlier save's confirmation (`specs/sync-engine/note-conflicts.feature`; the gamezilla case study in `src/knowledge/case-studies/`).
-49. **answered from public evidence** — Outside use: headless-combobox has 46 GitHub stars and 265 npm downloads in the last month (2026-11-30); Mockingbird has 5 stars. → `src/knowledge/measured/evidence.ts`
+49. **answered from public evidence** — Outside use: headless-combobox has 46 GitHub stars and 265 npm downloads in the last month (2026-11-30); emulates has 5 stars. → `src/knowledge/measured/evidence.ts`
 50. **partly answered (2026-12-04)** — Study Hall: the before and after rates for payment issues are recorded in 9. Measurement period, transaction volume, and safeguards remain open. (Asked by 4 of 12 verdicts.)
 51. **partly answered (2026-12-04)** — Triangulator: technical lead decisions and suggestion volume are recorded in 6. Team size, staff time saved, acceptance rate, and how the suggestions were ranked remain open.
 52. **open** — Geviti: something you shipped alone from design to production, and how often you ship. (Same as 2 and 4.)

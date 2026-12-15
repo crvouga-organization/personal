@@ -37,7 +37,7 @@
       "weight": 3,
       "themes": ["open-source", "ownership", "speed"],
       "skills": ["git"],
-      "howToDemonstrate": "Projects section above the fold: Mockingbird (OSS API emulator) with repo, stars/usage, the game and the LLM proxy, each with a one-line what and why plus a live demo.",
+      "howToDemonstrate": "Projects section above the fold: emulates (OSS API emulator) with repo, stars/usage, the game and the LLM proxy, each with a one-line what and why plus a live demo.",
       "sources": [1, 7, 8]
     },
     {
@@ -256,13 +256,13 @@
       "Put the live product and GitHub links in the header; founders click them before reading bullets.",
       "Present freelance 2020–22 as owning client products from research to launch, which is the founding-engineer pattern.",
       "Name Geviti as an early-stage startup to show recent startup context.",
-      "Include a Projects section (Mockingbird, game, LLM proxy) even on one page; side projects are a primary screening criterion here.",
+      "Include a Projects section (emulates, game, LLM proxy) even on one page; side projects are a primary screening criterion here.",
       "Expect a referral or direct outreach to matter more than the inbound résumé; keep the résumé consistent with the portfolio."
     ],
     "sources": [5, 6, 7, 8, 10]
   },
   "portfolio": {
-    "leadWith": "Shipped work: a short 'things I built and shipped' grid (Mockingbird OSS, the Geviti member app, the LLM proxy, the game) with live links and repos, followed by one-line proof of end-to-end ownership and an AI-agent workflow with automated CI gates.",
+    "leadWith": "Shipped work: a short 'things I built and shipped' grid (emulates OSS, the Geviti member app, the LLM proxy, the game) with live links and repos, followed by one-line proof of end-to-end ownership and an AI-agent workflow with automated CI gates.",
     "mustHave": [
       "Live demos and GitHub links for every project",
       "2–3 short case studies: problem, what I cut, what I shipped, what users did",

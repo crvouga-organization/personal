@@ -200,7 +200,7 @@ run "protected_publisher_handoff" {
   command = plan
   assert {
     condition     = !contains(keys(github_repository.application), "mockingbird") && !contains(keys(github_repository_file.publish), "mockingbird")
-    error_message = "Mockingbird is self-contained and must not be managed by the personal platform."
+    error_message = "emulates is self-contained and must not be managed by the personal platform."
   }
 }
 

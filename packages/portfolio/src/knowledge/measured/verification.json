@@ -30,8 +30,8 @@
   },
   "repos": [
     {
-      "repo": "crvouga/mockingbird",
-      "url": "https://github.com/crvouga/mockingbird",
+      "repo": "crvouga-organization/emulates",
+      "url": "https://github.com/crvouga-organization/emulates",
       "defaultBranch": "main",
       "stars": 5,
       "commits": 1705,
@@ -40,7 +40,7 @@
       "license": null,
       "defaultBranchCiWorkflow": "CI",
       "defaultBranchCiConclusion": "success",
-      "defaultBranchCiRunUrl": "https://github.com/crvouga/mockingbird/actions/runs/45002043011",
+      "defaultBranchCiRunUrl": "https://github.com/crvouga-organization/emulates/actions/runs/45002043011",
       "defaultBranchCiCompletedAt": "2026-11-22T08:31:19Z"
     },
     {
@@ -72,7 +72,7 @@
       "defaultBranchCiCompletedAt": "2026-11-29T02:27:46Z"
     }
   ],
-  "mockingbird": {
+  "emulates": {
     "commit": "d634f8a92134786d9b98f22255799f7df65251d9",
     "testFiles": 1371,
     "testCallSites": 5822,
@@ -81,11 +81,13 @@
     "wipEmulators": 16,
     "propertyTestFiles": 129
   },
-  "mockingbirdCatalog": {
-    "url": "https://mockingbird.chrisvouga.dev/catalog.json",
-    "services": 129,
-    "opsSupported": 1793,
-    "opsTotal": 2087
+  "emulatesCatalog": {
+    "url": "https://emulates.dev/catalog.json",
+    "asOf": "2026-12-14",
+    "services": 137,
+    "servicesCounted": 125,
+    "opsSupported": 2006,
+    "opsTotal": 2424
   },
   "headlessCombobox": {
     "commit": "7f69acff44a43d62af00b53d8b7511c1ec04790a",

@@ -18,6 +18,14 @@ test('the homepage says who, what and how to reach him', () => {
   for (const project of PROJECTS) expect(home).toContain(project.name);
 });
 
+test('emulates links to the live catalog and source', () => {
+  expect(home).toContain('href="https://emulates.dev/"');
+  expect(home).toContain('href="https://emulates.dev/catalog.json"');
+  expect(home).toContain(
+    'href="https://github.com/crvouga-organization/emulates"'
+  );
+});
+
 test('a page load makes no third-party request', () => {
   for (const page of ['index.html', '404.html']) {
     const html = read(page);
