@@ -1,4 +1,4 @@
-# The protected publisher was adopted through Mockingbird PR #243.
+# The protected publisher was adopted through crvouga-organization/emulates PR #243.
 removed {
   from = github_repository_pull_request.publisher_migration
   lifecycle { destroy = true }

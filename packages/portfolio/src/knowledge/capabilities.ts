@@ -25,7 +25,7 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     skill: 'stripe',
     evidence:
-      'project mockingbird emulates the Stripe API; achievement study-hall-payments',
+      'project emulates simulates the Stripe API; achievement study-hall-payments',
   },
   { skill: 'accessibility', evidence: 'project headless-combobox' },
   { skill: 'git', evidence: 'every public repository' },
@@ -35,7 +35,7 @@ export const CAPABILITIES: readonly Capability[] = [
   },
   {
     skill: 'rest',
-    evidence: 'project mockingbird emulates third-party HTTP APIs',
+    evidence: 'project emulates simulates third-party HTTP APIs',
   },
   {
     skill: 'observability',

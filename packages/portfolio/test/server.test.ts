@@ -265,7 +265,7 @@ test('Docker container serves the site on port 80', async () => {
     // edge an absolute http:// redirect would downgrade the visitor, so it
     // must be relative.
     for (const [old, to] of [
-      ['/projects/mockingbird/', '/projects/'],
+      ['/projects/emulates/', '/projects/'],
       ['/a/x/', '/'],
       ['/roles/', '/'],
     ] as const) {

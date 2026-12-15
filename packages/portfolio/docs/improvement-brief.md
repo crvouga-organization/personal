@@ -47,9 +47,9 @@ These were confirmed on the live site and a local build on 2026-10-26. They are 
 - F4. Role dates are year-only. One Origin ends 2025, Geviti starts 2026; the GitHub graph is near-empty Aug–Oct 2025. The gap is visible and unexplained.
 - F5. The hero's differentiator (spec-first, verification-gated agents) is the smaller secondary line. The "currently" card duplicates hero content.
 - F6. "Proof, not promises" leads with 24,496 contributions, a 76-day streak, "85 public repos", and a 1,587-contribution day; Sep–Oct 2026 is ~20× the baseline. The daily `refresh-github-insights` bot PR and maintenance workflows are counted. The lede pre-apologizes instead of proving.
-- F7. "How I build" has four unfalsifiable principles and no linked artifact, while the repo contains `AGENTS.md` hard rules, `.agents/commands/pr-ready.md`, résumé/OG build-failing tests, `bun run health`, OpenTofu `prevent_destroy` guards, and Mockingbird's property-based parity tests.
+- F7. "How I build" has four unfalsifiable principles and no linked artifact, while the repo contains `AGENTS.md` hard rules, `.agents/commands/pr-ready.md`, résumé/OG build-failing tests, `bun run health`, OpenTofu `prevent_destroy` guards, and emulates's property-based parity tests.
 - F8. The Cursor "top Tab user" video is the largest element in "How I build", the only third-party runtime dependency (YouTube iframe), and a 2024-era signal.
-- F9. Mockingbird (771 commits, published npm packages, CLI, `/__admin` control plane, docs site, MIT) is a one-line card in third position with no numbers and no demo. It has **56 open issues and 2 open PRs** visible on GitHub.
+- F9. emulates (771 commits, published npm packages, CLI, `/__admin` control plane, docs site, MIT) is a one-line card in third position with no numbers and no demo. It has **56 open issues and 2 open PRs** visible on GitHub.
 - F10. The workspace platform itself (OpenTofu-only infra, OpenBao, Turborepo remote cache, auth relay, daily drift/health report, signed images) is invisible except a footer link. The Toolbox lists Heroku and Vercel instead.
 - F11. `/projects/` has 26 entries including Simon Says, Snake, Match Three, Anime Blog, Fullstack Todo, a courier marketing site. Geviti appears as both Work and Project. gamezilla (lead card) has no code link and no statement of what is hard about it.
 - F12. No writing anywhere. No testimonials or recommendations anywhere (One Origin awards exist only as images). No mention of external open-source contributions, talks, or community work.
@@ -103,7 +103,7 @@ These were confirmed on the live site and a local build on 2026-10-26. They are 
 ### Issue 3: Rewrite the hero around the differentiator (F5, F16, F14)
 
 - `hero.ts`: primary statement = method + outcome (≤30 words, shape: _I ship production software where being wrong is expensive, by writing the spec and the automated checks first, so AI coding agents can do the volume and the pipeline guarantees the bar_); secondary = domains/scope.
-- Replace the "currently" card with three **proof chips** linking into the page, each with a build-time number: gates per merge (Issue 5), Mockingbird services mocked (Issue 7), "Tech lead, Triangulator" (→ #work).
+- Replace the "currently" card with three **proof chips** linking into the page, each with a build-time number: gates per merge (Issue 5), emulates services mocked (Issue 7), "Tech lead, Triangulator" (→ #work).
 - Add a **logistics line** under the availability pill: work authorization, time zone, remote/hybrid preference, earliest start — `{{NEEDS_INPUT}}` each (F14).
 - Rename the monogram: full name or "C.V." with `title="Chris Vouga"`.
 - `seo.ts`: title/description to match; description must include "AI coding agents" or "agentic"; keep the length tests green.
@@ -111,7 +111,7 @@ These were confirmed on the live site and a local build on 2026-10-26. They are 
 
 ### Issue 4: Replace proof-of-volume with proof-of-verification (F6, F24)
 
-- Retitle to **"Verified, not just shipped"**. Lead with build-time metrics from the repos Chris owns (`workspace`, `mockingbird`, `headless-combobox`, `llm-server`, `violets-garden`, `gamezilla` if public):
+- Retitle to **"Verified, not just shipped"**. Lead with build-time metrics from the repos Chris owns (`workspace`, `emulates`, `headless-combobox`, `llm-server`, `violets-garden`, `gamezilla` if public):
   - gates per merge in `workspace` (count required checks + CI jobs/steps in `ci.yml`),
   - test count (count `test(`/`it(` via a build-time script),
   - CI pass rate on `main`, last 90 days (Actions REST API),
@@ -139,9 +139,9 @@ These were confirmed on the live site and a local build on 2026-10-26. They are 
 
 - Add `src/pages/projects/[slug].astro` driven by an optional `caseStudy` field on the project type. Only projects with a case study get a page.
 - Standard case-study format (enforce with a type and a test): Problem · Constraints · Design · **How correctness is enforced** · Outcome (numbers) · What I'd do differently · Links (code, live, docs). 350–600 words. One hero image or GIF/WebM ≤ 2 MB, recorded with Playwright in `scripts/` so it can be regenerated.
-- Write three: **Mockingbird** (headline: parity random-walks against vendored OpenAPI contracts and live sandboxes; numbers pulled at build time: packages published, services mocked, tests, commits), **Workspace platform** (Issue 7), **Triangulator** (private: architecture, decisions, outcomes with `{{NEEDS_INPUT}}`; state the deployment is private).
+- Write three: **emulates** (headline: parity random-walks against vendored OpenAPI contracts and live sandboxes; numbers pulled at build time: packages published, services mocked, tests, commits), **Workspace platform** (Issue 7), **Triangulator** (private: architecture, decisions, outcomes with `{{NEEDS_INPUT}}`; state the deployment is private).
 - Per-page OG image via the existing generator (per-page title), per-page `<title>`/description, `BreadcrumbList` JSON-LD, sitemap entries, and the copy tests applied to case-study prose.
-- Mockingbird card → first position with a one-line "why it matters" subline.
+- emulates card → first position with a one-line "why it matters" subline.
 
 ### Issue 7: Surface the workspace platform (F10)
 
@@ -151,7 +151,7 @@ These were confirmed on the live site and a local build on 2026-10-26. They are 
 ### Issue 8: Résumé PDF alignment and ATS hardening (F2, F13, F15, F29)
 
 - Skills: pinned **"AI-assisted engineering"** row (only true tools: Claude Code · Codex · Cursor · MCP · spec-driven development · CI-gated agent workflows · property-based testing); Infra row adds Docker, OpenTofu/Terraform, NixOS, GitHub Actions, Playwright, Cloudflare, Railway. Keep the usage-ranking rule for the rest.
-- Projects: three entries (Mockingbird, Workspace platform, headless-combobox or gamezilla), each with a one-line outcome and short URL.
+- Projects: three entries (emulates, Workspace platform, headless-combobox or gamezilla), each with a one-line outcome and short URL.
 - Month dates (Issue 2). Quantified bullets (Issue 2).
 - PDF metadata: `/Author`, `/Subject` ("Résumé — Senior Software Engineer"), `/Keywords` (derived from the skills registry). Test it.
 - Phone number behind `RESUME_INCLUDE_PHONE` (default off for the public URL); document how to build the full version for direct applications.
@@ -162,8 +162,8 @@ These were confirmed on the live site and a local build on 2026-10-26. They are 
 ### Issue 9: GitHub profile (generated here, applied by Chris)
 
 - `bun run gen:profile-readme` → `packages/portfolio/generated/github-profile-README.md` from the registry (hero line, three flagships with outcomes, "How I build" headers with links, contact). Test for drift.
-- PR body + `CONTENT_QUESTIONS.md` instructions for Chris: create `crvouga/crvouga`, commit the README; bio = hero line + "Open to senior/staff roles"; pins in order `mockingbird`, `workspace`, `headless-combobox`, `gamezilla` (if public; if private, say so on the site card), `llm-server`, `violets-garden`.
-- Repo hygiene on every pinned repo (F9): README with what/why/run-in-60s + screenshot; **triage Mockingbird's 56 open issues** (label, close stale, pin a roadmap issue) and **merge or close its 2 open PRs**; add a `SECURITY.md` and license badge; ensure CI badge is green; archive truly dead repos so "85 public repos" becomes a curated set. The flagship repos are read as work samples — they must look maintained.
+- PR body + `CONTENT_QUESTIONS.md` instructions for Chris: create `crvouga/crvouga`, commit the README; bio = hero line + "Open to senior/staff roles"; pins in order `emulates`, `workspace`, `headless-combobox`, `gamezilla` (if public; if private, say so on the site card), `llm-server`, `violets-garden`.
+- Repo hygiene on every pinned repo (F9): README with what/why/run-in-60s + screenshot; **triage emulates's 56 open issues** (label, close stale, pin a roadmap issue) and **merge or close its 2 open PRs**; add a `SECURITY.md` and license badge; ensure CI badge is green; archive truly dead repos so "85 public repos" becomes a curated set. The flagship repos are read as work samples — they must look maintained.
 
 ---
 
@@ -171,19 +171,19 @@ These were confirmed on the live site and a local build on 2026-10-26. They are 
 
 ### Issue 10: Curate projects (F11)
 
-- Homepage: exactly three cards (Mockingbird, Workspace platform, one of gamezilla/Triangulator), each with a subline and case-study link.
+- Homepage: exactly three cards (emulates, Workspace platform, one of gamezilla/Triangulator), each with a subline and case-study link.
 - `/projects/`: keep the "Hand-written" badge. Move "Everything else" + Pickflix, Cheese, Airr demo, Courier site into a collapsed **Archive** (one line each, no screenshots, no chips). Remove the Geviti project card.
 - gamezilla: code link or "source private — architecture:" note; one sentence on the real-time/multiplayer design (WebSockets, state authority, reconnection).
 - Test: every homepage project has a `Code` link or a case study.
-- Every screenshot gets a specific alt (F20): "Mockingbird admin UI showing the request journal for a Stripe mock", not "A screenshot of the project". Verify each `alt=""` is truly decorative.
-- Ambiguous link text (F21): `aria-label="Open gamezilla.app (live)"`, `aria-label="Screenshots of Mockingbird"`, etc.; or make visible text specific. Test: no two links on a page share text+href-target class with different destinations.
+- Every screenshot gets a specific alt (F20): "emulates admin UI showing the request journal for a Stripe mock", not "A screenshot of the project". Verify each `alt=""` is truly decorative.
+- Ambiguous link text (F21): `aria-label="Open gamezilla.app (live)"`, `aria-label="Screenshots of emulates"`, etc.; or make visible text specific. Test: no two links on a page share text+href-target class with different destinations.
 
 ### Issue 11: Writing section (F12)
 
 - `src/content/writing/` as an Astro content collection; `/writing/` index; per-post pages with OG cards; RSS at `/rss.xml` (F28); `<link rel="alternate">` in `<head>`.
 - Three drafts from real repo artifacts, 800–1200 words, `draft: true`, each listing what Chris must verify:
   1. _Agents draft; the pipeline is the gate_ — the concrete gates, the structural lint limits, the résumé fit check, one real caught mistake.
-  2. _Mocking a vendor API faithfully: property-based parity tests_ — from Mockingbird's testing docs.
+  2. _Mocking a vendor API faithfully: property-based parity tests_ — from emulates's testing docs.
   3. _What an AGENTS.md should actually contain_ — the hard rules in this repo and why each exists.
 - Nav link; "How I build" links to post 1.
 
@@ -312,7 +312,7 @@ The reviewer agent checks every line. "Pass" criteria are explicit so there is n
 
 **C. GitHub**
 
-- C1 Profile has bio, README, six pins in the specified order. Every pinned repo: README with run-in-60s, screenshot/GIF, green CI badge, license, `SECURITY.md`. Mockingbird: < 10 open issues untriaged, 0 stale PRs. Dead repos archived.
+- C1 Profile has bio, README, six pins in the specified order. Every pinned repo: README with run-in-60s, screenshot/GIF, green CI badge, license, `SECURITY.md`. emulates: < 10 open issues untriaged, 0 stale PRs. Dead repos archived.
 
 **D. Accessibility**
 
@@ -351,7 +351,7 @@ The reviewer agent checks every line. "Pass" criteria are explicit so there is n
 
 **One Origin (2022 – 2025)** 5. Triangulator: number of institutions, evaluations processed, staff hours or days saved, accuracy/acceptance rate of ranked suggestions; team size you led; your decisions. 6. Orchard LMS integration: number of courses/students, grade-sync volume, failure-path incident count. 7. ASU Earned Admissions: learner volume, sync volume, what the opt-in flow changed. 8. Study Hall payments: failed-payment rate before → after; transaction volume. 9. Sun Devils: traffic or usage numbers. 10. Award citation text for each quarterly recognition. 11. Exact start/end months.
 
-**Gap and current status** 12. What were you doing between leaving One Origin and starting Geviti (one honest line; e.g. "built Mockingbird full-time")? 13. Are you actively looking or open to conversations? (The site says "open to senior and staff roles" while 10 months into a senior role — decide how to phrase so a current employer and a recruiter both read it correctly.)
+**Gap and current status** 12. What were you doing between leaving One Origin and starting Geviti (one honest line; e.g. "built emulates full-time")? 13. Are you actively looking or open to conversations? (The site says "open to senior and staff roles" while 10 months into a senior role — decide how to phrase so a current employer and a recruiter both read it correctly.)
 
 **Logistics** 14. Work authorization (e.g. US citizen; no sponsorship needed). 15. Time zone and remote/hybrid preference; any cities. 16. Earliest start / notice period. 17. Typical reply time. 18. Team/stage/domain you want next (one line). 19. Scheduling link, if any. 20. Will you set up `chris@chrisvouga.dev` forwarding?
 

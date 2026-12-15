@@ -27,7 +27,7 @@ export const GAMEZILLA_CASE_STUDY: CaseStudy = {
   ],
   correctness: [
     'Every spec is executable. Gherkin features describe what a person observes; Quint models check what can happen over any sequence of choices; Alloy models define which stored states are legal; decision tables answer who may do what; and service objectives set how well it must work. A release with unknown, skipped or manual evidence fails.',
-    'Time, timers, ids, randomness and network calls are injected, so tests run on virtual time and replay exactly. New behavior is a property test with a pinned seed, and a random search that finds a failure pins it before it is fixed. Every pull request runs every gate, including release journeys in a real browser against a production-shaped database and message broker with network latency added, so a green pull request is releasable by definition. Third-party vendors are emulated by Mockingbird.',
+    'Time, timers, ids, randomness and network calls are injected, so tests run on virtual time and replay exactly. New behavior is a property test with a pinned seed, and a random search that finds a failure pins it before it is fixed. Every pull request runs every gate, including release journeys in a real browser against a production-shaped database and message broker with network latency added, so a green pull request is releasable by definition. Third-party vendors are emulated by emulates.',
   ],
   outcome: [
     'The source is public under a source-available licence (https://github.com/crvouga/gamezilla); the figures below are counted from the repository on the date shown.',
@@ -38,8 +38,8 @@ export const GAMEZILLA_CASE_STUDY: CaseStudy = {
   links: [
     { label: 'gamezilla, live', href: 'https://www.gamezilla.app/' },
     {
-      label: 'Mockingbird, which emulates its vendors',
-      href: 'https://mockingbird.codes/',
+      label: 'emulates vendor integrations',
+      href: 'https://emulates.dev/',
     },
   ],
   hero: {

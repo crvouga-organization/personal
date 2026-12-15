@@ -12,11 +12,11 @@ export type ProjectMedia = {
 };
 
 export const PROJECT_MEDIA: Readonly<Record<string, ProjectMedia>> = {
-  mockingbird: {
-    imageSrc: ['/mockingbird-screenshot.optimized.webp'],
+  emulates: {
+    imageSrc: ['/emulates-screenshot.optimized.webp'],
     imageAlt:
-      'Mockingbird documentation site: an install command and a request to the Stripe emulator',
-    galleryImageSrc: ['/mockingbird-screenshot.optimized.webp'],
+      'emulates homepage with links to browse in-process emulators and create a hosted fleet',
+    galleryImageSrc: ['/emulates-screenshot.optimized.webp'],
   },
   gamezilla: {
     imageSrc: [
