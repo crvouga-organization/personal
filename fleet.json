@@ -43,42 +43,42 @@
     "email": "49178412+crvouga@users.noreply.github.com"
   },
   "manager": {
-    "id": "chriss-macbook-air",
+    "id": "macbook-air",
     "os": "macOS",
     "network": {
-      "tailscaleName": "chriss-macbook-air-1.tail4829dc.ts.net",
+      "tailscaleName": "macbook-air.tail4829dc.ts.net",
       "user": "chrisvouga"
     },
     "neverSleepOnPower": true
   },
   "workers": [
     {
-      "id": "chris-vouga-ms-a2",
-      "ssh": "chris-vouga-ms-a2",
+      "id": "ms-a2-1",
+      "ssh": "ms-a2-1",
       "os": "linux",
       "network": {
-        "tailscaleName": "chris-vouga-ms-a2.tail4829dc.ts.net",
+        "tailscaleName": "ms-a2-1.tail4829dc.ts.net",
         "sshPort": 22,
         "user": "chris-vouga",
         "t3Port": 3773
       }
     },
     {
-      "id": "chris-vouga-mac-studio",
-      "ssh": "chris-vouga-mac-studio",
+      "id": "mac-studio-asahi",
+      "ssh": "mac-studio-asahi",
       "os": "linux",
       "network": {
-        "tailscaleName": "chris-vouga-mac-studio.tail4829dc.ts.net",
+        "tailscaleName": "mac-studio-asahi.tail4829dc.ts.net",
         "sshPort": 22,
         "user": "chrisvouga",
         "t3Port": 3773
       }
     },
     {
-      "id": "chris-vouga-ms-a2-2",
+      "id": "ms-a2-2",
       "os": "linux",
       "network": {
-        "tailscaleName": "chris-vouga-ms-a2-2.tail4829dc.ts.net",
+        "tailscaleName": "ms-a2-2.tail4829dc.ts.net",
         "sshPort": 22,
         "user": "chris-vouga",
         "t3Port": 3773,

@@ -1352,8 +1352,8 @@
             "file": "packages/vault-service/config/policies/dev-read.hcl"
           },
           {
-            "name": "fleet-worker-chris-vouga-ms-a2-2",
-            "file": "packages/vault-service/config/policies/fleet-worker-chris-vouga-ms-a2-2.hcl"
+            "name": "fleet-worker-ms-a2-2",
+            "file": "packages/vault-service/config/policies/fleet-worker-ms-a2-2.hcl"
           },
           {
             "name": "beszel-hub-read",
@@ -1398,24 +1398,24 @@
             "sink": "vault_kv.VAULT_TOKEN"
           },
           {
-            "name": "fleet-worker-chris-vouga-ms-a2",
+            "name": "fleet-worker-ms-a2-1",
             "policy": "beszel-hub-read",
             "period": "768h",
             "configs": ["prd"],
-            "sink": "vault_kv.FLEET_WORKER_TOKEN_CHRIS_VOUGA_MS_A2"
+            "sink": "vault_kv.FLEET_WORKER_TOKEN_MS_A2_1"
           },
           {
-            "name": "fleet-worker-chris-vouga-ms-a2-2",
-            "policy": "fleet-worker-chris-vouga-ms-a2-2",
+            "name": "fleet-worker-ms-a2-2",
+            "policy": "fleet-worker-ms-a2-2",
             "period": "768h",
-            "sink": "vault_document.personal/workers/chris-vouga-ms-a2-2"
+            "sink": "vault_document.personal/workers/ms-a2-2"
           },
           {
-            "name": "fleet-worker-chris-vouga-mac-studio",
+            "name": "fleet-worker-mac-studio-asahi",
             "policy": "personal-read",
             "period": "768h",
             "configs": ["prd"],
-            "sink": "vault_kv.FLEET_WORKER_TOKEN_CHRIS_VOUGA_MAC_STUDIO"
+            "sink": "vault_kv.FLEET_WORKER_TOKEN_MAC_STUDIO_ASAHI"
           }
         ],
         "kv_keys": [

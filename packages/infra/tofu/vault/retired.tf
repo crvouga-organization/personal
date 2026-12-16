@@ -43,3 +43,40 @@ removed {
   from = vault_kv_secret_v2.fleet
   lifecycle { destroy = true }
 }
+
+# Machine rename (chris-vouga-* -> short names). The old worker tokens, the old
+# ms-a2-2 policy and its delivery document are forgotten, not destroyed, so the
+# workers keep Vault access until converge hands them the renamed tokens; the
+# old tokens are then revoked by accessor and the old policy deleted by hand.
+moved {
+  from = vault_token.managed["fleet-worker-chris-vouga-ms-a2"]
+  to   = vault_token.renamed_worker["fleet-worker-chris-vouga-ms-a2"]
+}
+moved {
+  from = vault_token.managed["fleet-worker-chris-vouga-ms-a2-2"]
+  to   = vault_token.renamed_worker["fleet-worker-chris-vouga-ms-a2-2"]
+}
+moved {
+  from = vault_token.managed["fleet-worker-chris-vouga-mac-studio"]
+  to   = vault_token.renamed_worker["fleet-worker-chris-vouga-mac-studio"]
+}
+removed {
+  from = vault_token.renamed_worker
+  lifecycle { destroy = false }
+}
+moved {
+  from = vault_kv_secret_v2.token_delivery["fleet-worker-chris-vouga-ms-a2-2"]
+  to   = vault_kv_secret_v2.renamed_worker_delivery["fleet-worker-chris-vouga-ms-a2-2"]
+}
+removed {
+  from = vault_kv_secret_v2.renamed_worker_delivery
+  lifecycle { destroy = false }
+}
+moved {
+  from = vault_policy.this["fleet-worker-chris-vouga-ms-a2-2"]
+  to   = vault_policy.renamed_worker["fleet-worker-chris-vouga-ms-a2-2"]
+}
+removed {
+  from = vault_policy.renamed_worker
+  lifecycle { destroy = false }
+}

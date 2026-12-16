@@ -2,7 +2,7 @@ path "secret/data/personal/prd" {
   capabilities = ["read"]
 }
 
-path "secret/data/personal/workers/chris-vouga-ms-a2-2" {
+path "secret/data/personal/workers/ms-a2-2" {
   capabilities = ["read"]
 }
 
