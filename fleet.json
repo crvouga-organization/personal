@@ -60,7 +60,8 @@
         "tailscaleName": "ms-a2-1.tail4829dc.ts.net",
         "sshPort": 22,
         "user": "chris-vouga",
-        "t3Port": 3773
+        "t3Port": 3773,
+        "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEOuyjJbBJ665Ad0s0KbcHf08nDWi0+oQiZCIBms6nkf"
       }
     },
     {
@@ -71,7 +72,8 @@
         "tailscaleName": "mac-studio-asahi.tail4829dc.ts.net",
         "sshPort": 22,
         "user": "chrisvouga",
-        "t3Port": 3773
+        "t3Port": 3773,
+        "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINO5Nc6PzIp+PMQm5yTBIdxx/LBFxlcDzj2yKLKlQTEK"
       }
     },
     {
