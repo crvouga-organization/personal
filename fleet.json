@@ -77,6 +77,18 @@
       }
     },
     {
+      "id": "mac-mini-asahi",
+      "ssh": "mac-mini-asahi",
+      "os": "linux",
+      "network": {
+        "tailscaleName": "mac-mini-asahi.tail4829dc.ts.net",
+        "sshPort": 22,
+        "user": "chrisvouga",
+        "t3Port": 3773,
+        "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMgv6JGd6uFtPh4UHHeXeMlHPdJOs9HCyMLQbrl4KUq1"
+      }
+    },
+    {
       "id": "ms-a2-2",
       "os": "linux",
       "network": {
