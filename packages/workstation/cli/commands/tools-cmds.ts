@@ -1,4 +1,4 @@
-import { currentPlatform } from '@crvouga/homelab/src/platform';
+import { currentPlatform } from '../lib/platform/index';
 import { spawnSync } from 'node:child_process';
 import { checkMachine } from '../../../../scripts/dev/doctor';
 import { workspaceRoot } from '../lib/paths';

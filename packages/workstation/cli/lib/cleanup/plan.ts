@@ -1,4 +1,4 @@
-import type { ProcessInfo } from '@crvouga/homelab/src/platform/types';
+import type { ProcessInfo } from '../platform/types';
 
 /**
  * Pure planner for `personal workstation cleanup`: turns one process-table snapshot into the

@@ -1,4 +1,4 @@
-import { currentPlatform } from '@crvouga/homelab/src/platform';
+import { currentPlatform } from '../lib/platform/index';
 import { gatherStatus } from './status';
 import type { GlobalOpts } from '../lib/cli-opts';
 import {

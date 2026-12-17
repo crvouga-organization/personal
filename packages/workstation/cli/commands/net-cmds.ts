@@ -34,7 +34,7 @@ import {
   section,
   warn as warnColor,
 } from '../lib/output-and-theme';
-import { currentPlatform } from '@crvouga/homelab/src/platform';
+import { currentPlatform } from '../lib/platform/index';
 
 type CheckOpts = GlobalOpts & {
   host?: string | undefined;

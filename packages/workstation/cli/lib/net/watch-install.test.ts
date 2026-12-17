@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readlink, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { LinuxPlatform } from '@crvouga/homelab/src/platform/linux';
+import { LinuxPlatform } from '../platform/linux';
 import { workstationRoot } from '../paths';
 import { fixWatch } from './fix';
 

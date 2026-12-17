@@ -1,4 +1,4 @@
-import type { Platform } from '@crvouga/homelab/src/platform/types';
+import type { Platform } from '../platform/types';
 import { findOnPath, lastLine, run } from './run';
 
 export type TailscalePeer = {

@@ -1,13 +1,9 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-import { launchdPlist } from '@crvouga/homelab/src/platform/launchd';
-import { systemdUnits } from '@crvouga/homelab/src/platform/systemd-user';
-import {
-  diskCheck,
-  healthChecks,
-  parseProbe,
-} from '@crvouga/homelab/src/machine-health';
+import { launchdPlist } from '../platform/launchd';
+import { systemdUnits } from '../platform/systemd-user';
+import { diskCheck, healthChecks, parseProbe } from './machine-health';
 import { failureKeys, notificationFor } from './history';
 import {
   expandHome,

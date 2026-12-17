@@ -4,8 +4,6 @@ import { join } from 'node:path';
 
 import type { DoctorCheck } from '../doctor';
 import { workspaceRoot } from '../paths';
-import { networkProjection } from '@crvouga/homelab/src/network-definition';
-import { parseDefinition } from '@crvouga/homelab/src/definition';
 
 export type NetHostOs = 'macOS' | 'linux' | 'windows';
 
@@ -66,11 +64,36 @@ function parseHost(raw: unknown): NetHost {
   };
 }
 
+function projectFleet(raw: Record<string, unknown>): NetHost[] {
+  const workers = raw['workers'];
+  if (!Array.isArray(workers))
+    throw new Error('fleet.json: "workers" must be an array');
+  const hosts: NetHost[] = [];
+  for (const worker of workers) {
+    if (!isRecord(worker))
+      throw new Error('fleet.json: each worker must be an object');
+    const network = worker['network'];
+    if (!isRecord(network)) continue;
+    const os = parseOs(worker);
+    const tailscaleName = requireString(network, 'tailscaleName');
+    const ssh = worker['ssh'];
+    hosts.push({
+      alias: typeof ssh === 'string' && ssh.length > 0 ? ssh : tailscaleName,
+      tailscaleName,
+      sshPort: requirePort(network, 'sshPort'),
+      user: requireString(network, 'user'),
+      identityFile: '',
+      os,
+      t3Port: requirePort(network, 't3Port'),
+    });
+  }
+  return hosts;
+}
+
 /** Parse and validate the inventory JSON. Pure — unit-tested. */
 export function parseInventory(text: string): NetHost[] {
   const parsed: unknown = JSON.parse(text);
-  if (isRecord(parsed) && parsed['version'] === 3)
-    return networkProjection(parseDefinition(parsed), {});
+  if (isRecord(parsed) && parsed['version'] === 3) return projectFleet(parsed);
   if (!isRecord(parsed) || !Array.isArray(parsed['hosts'])) {
     throw new Error('net/hosts.json: expected { "hosts": [...] }');
   }

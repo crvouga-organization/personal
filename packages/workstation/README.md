@@ -80,7 +80,7 @@ identity use existing SSH configuration or Tailscale SSH; login is checked separ
 2. MagicDNS resolves the full name, and the SSH port is open
 3. SSH login by alias, several tries (`--tries`, default 3) to catch flaky connections
 4. SSH as `user@full-name`, which is how VS Code Remote-SSH and T3 connect
-5. Machine health over SSH (homelab's `ansible/net/remote-probe.sh`): CPU load per core, RAM/swap, free disk
+5. Machine health over SSH (`cli/lib/net/remote-probe.sh`): CPU load per core, RAM/swap, free disk
 6. T3 server reachable over Tailscale at `:<t3Port>/.well-known/t3/environment`, or through verified SSH to the remote loopback endpoint for loopback-only servers; reports the route and compares versions with this machine. This is a readiness probe, not a T3 pairing test.
 
 It also checks this machine: Tailscale running, `tailscale` on `PATH` (T3

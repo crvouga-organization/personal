@@ -540,14 +540,14 @@ defect or a missing feature is an issue at
 https://github.com/crvouga-organization/homelab/issues, without credentials, hostnames,
 accounts, domains or `fleet.json` contents.
 
-This repository always runs the latest homelab. `fleet.revision` is the head of
-homelab's default branch, and `@crvouga/homelab` is a git dependency of that
-same commit until the package is on npm, then the npm `latest` tag. The homelab
-latest workflow moves the pins hourly and auto-merges; `bun run fleet:latest`
-does it locally. Never pin an older homelab. `fleet.json` `state.prefix` stays
+This repository always runs the latest homelab command. `fleet.revision` is the
+head of homelab's default branch. homelab is not a library: nothing here imports
+it. The homelab latest workflow moves the pin hourly and auto-merges; `bun run
+fleet:latest` does it locally. Never pin an older homelab. `fleet.json`
+`state.prefix` stays
 `dev-fleet`: it is the live bucket key.
 
-Change fleet behaviour in homelab; the pins pick it up. Change machines,
+Change fleet behaviour in homelab; the pin picks it up. Change machines,
 endpoints or secret locations in `fleet.json`. The proxy runs only on the fleet
 manager; it is not a hosted app and is never deployed to Railway. The cloud pieces
 it uses (its Cloudflare tunnel hostname, its Vault keys and the encrypted R2 backup

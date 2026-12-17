@@ -1,11 +1,11 @@
-import { fileURLToPath } from 'node:url';
 import { lookup } from 'node:dns/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { Socket } from 'node:net';
+import { join } from 'node:path';
 
 import type { DoctorCheck } from '../doctor';
 import { failCheck, passCheck, warnCheck } from './make-check';
-import { healthChecks, parseProbe } from '@crvouga/homelab/src/machine-health';
+import { healthChecks, parseProbe } from './machine-health';
 import { expandHome, shortName, type NetHost } from './inventory';
 import { lastLine, run } from './run';
 import {
@@ -233,12 +233,7 @@ function keyCheck(host: NetHost): Check {
 
 async function machineHealth(host: NetHost): Promise<Check[]> {
   if (host.os === 'windows') return [];
-  const script = readFileSync(
-    fileURLToPath(
-      import.meta.resolve('@crvouga/homelab/ansible/net/remote-probe.sh')
-    ),
-    'utf8'
-  );
+  const script = readFileSync(join(import.meta.dir, 'remote-probe.sh'), 'utf8');
   const r = await run('ssh', [...SSH_OPTS, host.alias, 'sh -s'], {
     timeoutMs: 30_000,
     input: script,

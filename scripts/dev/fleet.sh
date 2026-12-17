@@ -2,8 +2,9 @@
 # Runs a homelab command at the pinned revision (fleet.revision) with this
 # repository's fleet.json. The fleet code lives in the repository that
 # fleet.json names under source.repository; nothing of it is copied here.
-# The pin is a commit. @crvouga/homelab is not on npm yet, so the CLI runs
-# from this clone: https://github.com/crvouga/homelab/issues/17
+# The pin is a commit. homelab is a command, not a library, so this script
+# runs that command from a checkout of the pinned commit. Nothing under its
+# src/ is imported.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 revision=$(tr -d '[:space:]' <"$root/fleet.revision")

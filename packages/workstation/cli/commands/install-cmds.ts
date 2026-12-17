@@ -8,7 +8,7 @@ import {
   installGlobalLauncher,
   pathExportLine,
 } from '../lib/global-install';
-import { currentPlatform } from '@crvouga/homelab/src/platform';
+import { currentPlatform } from '../lib/platform/index';
 import { workstationRoot } from '../lib/paths';
 import {
   printJson,

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { VaultCli } from '@pkgs/vault';
 
 import { globalLauncherPath, isOnPath } from '../lib/global-install';
-import type { Platform } from '@crvouga/homelab/src/platform/types';
+import type { Platform } from '../lib/platform/types';
 import { workstationVersion } from '../lib/paths';
 import { resolveVaultConfig } from '../lib/vault-config';
 
