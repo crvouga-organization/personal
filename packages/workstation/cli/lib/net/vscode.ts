@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import type { PlatformName } from '@crvouga/homelab/src/platform/types';
+import type { PlatformName } from '../platform/types';
 import { shortName, type NetHost } from './inventory';
 
 type Env = Readonly<Record<string, string | undefined>>;

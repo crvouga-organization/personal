@@ -1,6 +1,6 @@
 import type { GlobalOpts } from '../lib/cli-opts';
 import { resolveModelCatalog } from '../lib/models';
-import { currentPlatform } from '@crvouga/homelab/src/platform';
+import { currentPlatform } from '../lib/platform/index';
 import {
   muted,
   printJson,

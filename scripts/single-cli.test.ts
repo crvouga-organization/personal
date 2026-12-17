@@ -33,7 +33,7 @@ test('legacy domain tasks forward to personal rather than independent CLIs', () 
   for (const name of ['password-manager', 'health', 'health:fix', 'domains']) {
     expect(scripts[name]).toStartWith('bun run personal ');
   }
-  // Fleet tasks run homelab at the pinned revision (or move the pins to the
+  // Fleet tasks run the pinned homelab command (or move that pin to the
   // latest homelab), not personal.
   for (const name of Object.keys(scripts).filter(
     (name) => name === 'cliproxy' || /^fleet(:|$)/.test(name)
@@ -41,6 +41,35 @@ test('legacy domain tasks forward to personal rather than independent CLIs', () 
     expect(scripts[name]).toMatch(
       /^sh scripts\/dev\/fleet(-health|-latest)?\.sh/
     );
+});
+
+test('homelab stays a pinned command and is not imported', () => {
+  for (const name of readdirSync(join(root, 'packages'))) {
+    const path = join(root, 'packages', name, 'package.json');
+    if (!existsSync(path)) continue;
+    expect(readFileSync(path, 'utf8'), path).not.toContain(
+      '@crvouga/' + 'homelab'
+    );
+  }
+  const marker = '@crvouga/' + 'homelab';
+  const offenders: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(path);
+        continue;
+      }
+      if (!/\.(ts|tsx|mjs|js)$/.test(entry.name)) continue;
+      const text = readFileSync(path, 'utf8');
+      if (text.includes(`${marker}/src`) || text.includes(`from '${marker}`))
+        offenders.push(path);
+    }
+  };
+  walk(join(root, 'packages'));
+  walk(join(root, 'scripts'));
+  expect(offenders).toEqual([]);
 });
 
 test('custom Vault operations live behind personal, with no global copied wrapper installer', () => {

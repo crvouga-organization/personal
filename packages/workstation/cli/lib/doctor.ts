@@ -2,15 +2,20 @@ import { existsSync } from 'node:fs';
 
 import { VaultCli } from '@pkgs/vault';
 
-import type { Platform } from '@crvouga/homelab/src/platform/types';
+import type { Platform } from './platform/types';
 import { resolveVaultConfig } from './vault-config';
 import { globalLauncherPath, isOnPath } from './global-install';
 
-export type {
-  CheckSeverity,
-  DoctorCheck,
-} from '@crvouga/homelab/src/doctor-check';
-import type { DoctorCheck } from '@crvouga/homelab/src/doctor-check';
+export type CheckSeverity = 'pass' | 'warn' | 'fail';
+
+/** One human-readable health finding, with an optional fix to run. */
+export type DoctorCheck = {
+  id: string;
+  label: string;
+  severity: CheckSeverity;
+  detail: string;
+  fix?: string | undefined;
+};
 
 function launcherCheck(platform: Platform): DoctorCheck {
   const launcher = globalLauncherPath(platform);

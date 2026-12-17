@@ -9,12 +9,11 @@
  * Usage:
  *   bun run personal:install [--yes]   # --yes also appends PATH exports to shell RCs
  */
-import './fleet-config-env';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 
 import { installGlobalLauncher, pathExportLine } from './lib/global-install';
-import { currentPlatform } from '@crvouga/homelab/src/platform';
-import type { GlobalInstallResult } from '@crvouga/homelab/src/platform/types';
+import { currentPlatform } from './lib/platform/index';
+import type { GlobalInstallResult } from './lib/platform/types';
 import { workstationRoot } from './lib/paths';
 
 function appendPathExport(launcher: GlobalInstallResult, line: string): void {

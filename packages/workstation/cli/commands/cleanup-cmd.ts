@@ -8,8 +8,8 @@ import {
   type CleanupPlan,
 } from '../lib/cleanup/plan';
 import { terminateProcesses } from '../lib/cleanup/terminate';
-import { currentPlatform } from '@crvouga/homelab/src/platform';
-import type { ProcessInfo } from '@crvouga/homelab/src/platform/types';
+import { currentPlatform } from '../lib/platform/index';
+import type { ProcessInfo } from '../lib/platform/types';
 import {
   muted,
   printFail,

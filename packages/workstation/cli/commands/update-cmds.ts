@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { cmdInstall } from './install-cmds';
 import type { GlobalOpts } from '../lib/cli-opts';
 import { installGlobalLauncher, pathExportLine } from '../lib/global-install';
-import { currentPlatform } from '@crvouga/homelab/src/platform';
+import { currentPlatform } from '../lib/platform/index';
 import { workstationRoot, workspaceRoot } from '../lib/paths';
 import {
   printJson,

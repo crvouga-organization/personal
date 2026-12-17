@@ -12,10 +12,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { globalLauncherPath, installGlobalLauncher } from '../global-install';
 import { workstationRoot } from '../paths';
-import type {
-  Platform,
-  ScheduledJob,
-} from '@crvouga/homelab/src/platform/types';
+import type { Platform, ScheduledJob } from '../platform/types';
 import { netStateDir } from './history';
 import type { NetHost } from './inventory';
 import { findOnPath } from './run';
