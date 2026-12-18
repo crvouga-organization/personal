@@ -22,7 +22,7 @@ Link only the guide(s) your project needs, with their labels, from `AGENTS.md` /
 
 ```md
 Cloud app infra (Vault, PostgreSQL, R2, hosting, Google sign-in): https://www.chrisvouga.dev/llms-cloud.txt
-Local dev machine setup (toolchain, fleet, AI proxy): https://www.chrisvouga.dev/llms-local.txt
+Local dev machine setup (toolchain, workstation, Turborepo cache): https://www.chrisvouga.dev/llms-local.txt
 ```
 
 Re-fetch instead of trusting a cached copy. Source snapshots on `main`: https://raw.githubusercontent.com/crvouga-organization/personal/main/llms-local.txt and https://raw.githubusercontent.com/crvouga-organization/personal/main/llms-cloud.txt. If anything in either guide disagrees with OpenTofu or `mise.toml` in `crvouga-organization/personal`, those win; tell the human the guide is stale and open an `[infra]` issue.

@@ -320,15 +320,15 @@ run "isolated_local_tunnel_credential" {
   }
 }
 
-run "hub_tunnel_credential_is_readable_only_by_the_hub_token" {
+run "hub_tunnel_credential_is_readable_by_no_managed_token" {
   command = plan
   assert {
     condition     = vault_kv_secret_v2.local_tunnel["beszel"].name == "beszel/tunnel" && jsondecode(vault_kv_secret_v2.local_tunnel["beszel"].data_json).TUNNEL_TOKEN == "beszel-connector-token"
     error_message = "The dashboard connector credential must use its isolated document."
   }
   assert {
-    condition     = vault_token.managed["fleet-worker-ms-a2-1"].policies == toset(["beszel-hub-read"])
-    error_message = "Only the hub node's worker token may read the dashboard connector credential."
+    condition     = alltrue([for policy in vault_policy.this : !strcontains(policy.policy, "secret/data/beszel/tunnel")])
+    error_message = "The hub reads the dashboard connector credential with the operator's own Vault session; no managed policy may grant it."
   }
 }
 

@@ -1,5 +1,4 @@
 node_modules/
-.fleet.local.json
 dist/
 .turbo/
 .wrangler/
@@ -50,8 +49,6 @@ crash.log
 # Content-validated formatting results.
 .cache/prettier
 
-# Local npm review artifacts, never source or publication inputs.
-.cache/fleet-sync-review/
 packages/portfolio/eval/out/
 
 /packages/infra/tofu/foundation/worker-bundles/
