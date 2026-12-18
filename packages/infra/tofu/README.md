@@ -407,7 +407,7 @@ through the main-branch CI/deployment path; never apply from a feature branch.
 The conditional untaint step in `.github/actions/tofu/action.yml` is retained
 for Railway provider 0.6.2. That provider can create a service and volume, then
 return a null volume read-back and leave the existing service tainted. The
-step inspects state and only untaints `fleet-controller` and `zoomies` when
+step inspects state and only untaints `fleet-controller`, `zoomies` and `cli-proxy` when
 marked tainted; the ordinary refreshed saved plan and `prevent_destroy`
 remain authoritative. Remove this compatibility step only after a provider
 upgrade proves volume creation/read-back and subsequent plans are stable.
@@ -449,8 +449,21 @@ This reads production object headers and bucket lock rules without printing
 object contents, credentials or signed URLs. It never changes the ownership
 record, retention rules or stored data.
 
-## Local proxy public hostname
+## CLI proxy
 
-Inventory `cloudflare.additional_tunnels.cli-proxy` declares the remotely configured tunnel for `cli-proxy.chrisvouga.dev`. Entries with `credential_path` opt into foundation-owned DNS/token outputs and an isolated vault-root document containing `TUNNEL_TOKEN`. This does not rewrite shared personal secrets. The connector is a local runtime outside this repository, with API-key authentication enforced by the proxy. Cloud provisioning remains OpenTofu-only. The existing Tailscale Service remains available.
+`cli-proxy.chrisvouga.dev` is the `cli-proxy` Railway service
+([packages/cliproxy](../../cliproxy/README.md)): an ordinary inventory service
+with a volume, a Railway custom domain and a DNS-only CNAME, like Zoomies. Its
+keys and restic password are `CLIPROXY_FLEET_*` fields of `secret/personal/prd`.
 
-Inventory `cloudflare.additional_tunnels.beszel` does the same for the dashboard at `beszel.chrisvouga.dev`: tunnel, proxied DNS and the isolated `secret/beszel/tunnel` document. The hub runs on the machine that reads the token with the operator's own Vault session; no managed policy grants that document. The `fleet-worker-ms-a2-1` token keeps its `beszel-hub-read` policy name, which now grants only what `personal-read` does, because changing a managed token's policies reissues it.
+The service replaced a connector on a developer machine. The removal blocks in
+`foundation/retired-local-tunnels.tf` and `vault/retired-local-tunnels.tf`
+forgot that connector's Cloudflare tunnel `cli-proxy` and Vault document
+`secret/cliproxy-fleet/tunnel` without destroying them, and the services root
+imported the existing `cli-proxy.chrisvouga.dev` record instead of creating a
+second one. Delete the tunnel and the document by hand once the old connector
+is stopped.
+
+## Dashboard public hostname
+
+Inventory `cloudflare.additional_tunnels.beszel` declares the remotely configured tunnel for the dashboard at `beszel.chrisvouga.dev`; its `credential_path` opts into foundation-owned proxied DNS and the isolated `secret/beszel/tunnel` document. The hub runs on the machine that reads the token with the operator's own Vault session; no managed policy grants that document. The `fleet-worker-ms-a2-1` token keeps its `beszel-hub-read` policy name, which now grants only what `personal-read` does, because changing a managed token's policies reissues it.

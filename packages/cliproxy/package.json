@@ -1,0 +1,14 @@
+{
+  "name": "@pkgs/cliproxy",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "lint": "eslint src --max-warnings 0",
+    "tc": "tsc --noEmit",
+    "test": "bun test src"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

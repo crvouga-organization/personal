@@ -212,15 +212,11 @@ run "application_namespace_allocation_is_opt_in" {
   }
 }
 
-run "local_proxy_public_route" {
+run "proxy_tunnel_is_retired" {
   command = plan
   assert {
-    condition     = cloudflare_dns_record.local_tunnel["cli-proxy"].name == "cli-proxy.chrisvouga.dev" && cloudflare_dns_record.local_tunnel["cli-proxy"].proxied
-    error_message = "The canonical hostname must use Cloudflare HTTPS to the managed tunnel."
-  }
-  assert {
-    condition     = cloudflare_zero_trust_tunnel_cloudflared_config.additional["cli-proxy"].config.ingress[0].service == "http://proxy:8317"
-    error_message = "Tunnel traffic must reach the proxy inside its Compose network."
+    condition     = !contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "cli-proxy") && !contains(keys(cloudflare_dns_record.local_tunnel), "cli-proxy")
+    error_message = "The CLI proxy runs on Railway; it gets no tunnel and its hostname belongs to the services root."
   }
 }
 

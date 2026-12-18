@@ -153,7 +153,7 @@ runs:
         else
           echo "Auth relay schemas are disabled or already managed."
         fi
-    # The provider created each volume-backed service (Fleet, Zoomies, lanes-zero) and its
+    # The provider created each volume-backed service (Fleet, Zoomies, CLI proxy, lanes-zero) and its
     # volume, then returned a null volume read-back, so OpenTofu saved the live
     # service as tainted and every plan since wants to replace it (blocked by
     # prevent_destroy). Untaint only these addresses; the ordinary plan below
@@ -164,7 +164,7 @@ runs:
       run: |
         set -euo pipefail
         ROOT=packages/infra/tofu/services
-        for MODULE_SERVICE in 'service["fleet-controller"]' 'service["zoomies"]' 'internal_service["lanes-zero"]'; do
+        for MODULE_SERVICE in 'service["fleet-controller"]' 'service["zoomies"]' 'service["cli-proxy"]' 'internal_service["lanes-zero"]'; do
           SERVICE="${MODULE_SERVICE#*\"}"; SERVICE="${SERVICE%\"*}"
           ADDRESS="module.${MODULE_SERVICE}.railway_service.this"
           if tofu -chdir="${ROOT}" show -json | jq -e --arg address "${ADDRESS}" '

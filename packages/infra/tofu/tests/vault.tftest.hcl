@@ -86,7 +86,7 @@ override_data {
       r2_access_key_id     = "r2-key"
       r2_secret_access_key = "r2-secret"
       router_token         = "router-token"
-      local_tunnel_tokens  = { cli-proxy = "local-connector-token", beszel = "beszel-connector-token" }
+      local_tunnel_tokens  = { beszel = "beszel-connector-token" }
       database_url         = "postgres://owner:secret@db.example.net/app?sslmode=require"
       auth_console_database = {
         production    = "postgres://console-prd:secret@db.example.net/app?sslmode=verify-full"
@@ -312,11 +312,11 @@ run "retired_cache_credentials_are_filtered_from_stale_inputs" {
   }
 }
 
-run "isolated_local_tunnel_credential" {
+run "proxy_tunnel_credential_is_retired" {
   command = plan
   assert {
-    condition     = vault_kv_secret_v2.local_tunnel["cli-proxy"].name == "cliproxy-fleet/tunnel" && jsondecode(vault_kv_secret_v2.local_tunnel["cli-proxy"].data_json).TUNNEL_TOKEN == "local-connector-token"
-    error_message = "Local connector credentials must use their isolated document and foundation-owned token."
+    condition     = !contains(keys(vault_kv_secret_v2.local_tunnel), "cli-proxy")
+    error_message = "The CLI proxy runs on Railway and has no connector credential."
   }
 }
 
