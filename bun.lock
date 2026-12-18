@@ -79,6 +79,14 @@
         "typescript": "catalog:",
       },
     },
+    "packages/cliproxy": {
+      "name": "@pkgs/cliproxy",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/infra": {
       "name": "@pkgs/infra",
       "version": "0.0.0",
@@ -681,6 +689,8 @@
     "@pkgs/assert": ["@pkgs/assert@workspace:packages/assert"],
 
     "@pkgs/auth-relay": ["@pkgs/auth-relay@workspace:packages/auth-relay"],
+
+    "@pkgs/cliproxy": ["@pkgs/cliproxy@workspace:packages/cliproxy"],
 
     "@pkgs/infra": ["@pkgs/infra@workspace:packages/infra"],
 

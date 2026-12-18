@@ -48,6 +48,7 @@ Flat Turborepo + Bun workspace. All packages live under `packages/` and use `@pk
 - `packages/infra`: OpenTofu definitions and read-only build/health/documentation adapters.
 - `packages/vault-service`: OpenBao runtime image and local read/auth CLI. Its infrastructure, schema, initialization, policies, auth and KV values are owned by OpenTofu.
 - `packages/zoomies`: official Zoomies GitHub Actions runner controller wrapper on Railway (`zoomies.chrisvouga.dev`) with a Railway volume for SQLite and built-in encrypted backups to shared R2; `bun run zoomies:configure` / `zoomies:join-token` drive the running controller's API. Read its `README.md` runbook.
+- `packages/cliproxy`: upstream CLIProxyAPI on Railway (`cli-proxy.chrisvouga.dev`) with a Railway volume for provider sign-ins and hourly restic backups to shared R2. A service, not a CLI; read its `README.md`.
 - `packages/workstation`: one person's portable dev-machine configuration (shared tools and SSH/editor network setup). Read its `AGENTS.md` before editing it. Install with `bun run personal:install`.
 - `packages/personal-cli`: the source-only `personal` CLI (`infra-*`, `workstation`, `commands`). Read its `README.md` and `AGENTS.md`. `bun run personal` prints help; `commands --json` is the agent catalog.
 

@@ -99,7 +99,6 @@ Reuse these instead of creating duplicates. Adding a key means a human updates t
 
 | Key | Configs | Used by | Required |
 | --- | --- | --- | --- |
-| `BESZEL_FLEET_AUTH` | prd | fleet-monitoring | yes |
 | `FLEET_CONTROLLER_ADMIN_TOKEN` | prd | fleet-api | yes |
 | `ZOOMIES_ENCRYPTION_KEY` | prd | zoomies | yes |
 | `ZOOMIES_BOOTSTRAP_TOKEN` | prd | zoomies, zoomies-setup | yes |
@@ -169,10 +168,10 @@ Reuse these instead of creating duplicates. Adding a key means a human updates t
 | `LANES_GITHUB_CLIENT_SECRET` | dev, prd | lanes |  |
 | `LANES_GITHUB_PUBLIC_TOKEN` | dev, prd | lanes |  |
 | `ZERO_UPSTREAM_DB` | dev, prd | lanes-zero |  |
-| `CLIPROXY_FLEET_CLIENT_API_KEY` | prd | cliproxy-fleet, fleet-agents | yes |
-| `CLIPROXY_FLEET_MANAGEMENT_KEY` | prd | cliproxy-fleet | yes |
-| `CLIPROXY_FLEET_RESTIC_PASSWORD` | prd | cliproxy-fleet | yes |
-| `TAILSCALE_API_TOKEN` | prd | cliproxy-fleet | yes |
+| `CLIPROXY_FLEET_CLIENT_API_KEY` | prd | cli-proxy, portfolio | yes |
+| `CLIPROXY_FLEET_MANAGEMENT_KEY` | prd | cli-proxy | yes |
+| `CLIPROXY_FLEET_RESTIC_PASSWORD` | prd | cli-proxy | yes |
+| `TAILSCALE_API_TOKEN` | prd | infra | yes |
 
 ### From a developer machine — `personal infra-vault run` (reads cloud Vault)
 
@@ -691,6 +690,7 @@ Working examples to copy from — each links to its source repo:
 | `moviefinder` | https://moviefinder.chrisvouga.dev | [crvouga-organization/moviefinder](https://github.com/crvouga-organization/moviefinder) | `./Dockerfile` (`.`) | 8080 | `/health` |
 | `fleet-api` | https://fleet.chrisvouga.dev | [crvouga-organization/fleet](https://github.com/crvouga-organization/fleet) | `./Dockerfile` (`.`) | 8080 | `/health` |
 | `zoomies` | https://zoomies.chrisvouga.dev | [crvouga-organization/personal](https://github.com/crvouga-organization/personal/tree/main/packages/zoomies) | `packages/zoomies/Dockerfile` (`packages/zoomies`) | 8080 | `/healthz` |
+| `cli-proxy` | https://cli-proxy.chrisvouga.dev | [crvouga-organization/personal](https://github.com/crvouga-organization/personal/tree/main/packages/cliproxy) | `packages/cliproxy/Dockerfile` (`packages/cliproxy`) | 8317 | `/` |
 
 ---
 

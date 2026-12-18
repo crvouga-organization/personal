@@ -695,46 +695,6 @@
                 "enabled": false
               }
             }
-          },
-          "cli-proxy": {
-            "name": "cli-proxy",
-            "hostname": "cli-proxy.chrisvouga.dev",
-            "credential_path": "cliproxy-fleet/tunnel",
-            "config": {
-              "ingress": [
-                {
-                  "hostname": "cli-proxy.chrisvouga.dev",
-                  "service": "http://proxy:8317",
-                  "origin_request": {}
-                },
-                {
-                  "service": "http_status:404"
-                }
-              ],
-              "warp_routing": {
-                "enabled": false
-              }
-            }
-          },
-          "beszel": {
-            "name": "beszel",
-            "hostname": "beszel.chrisvouga.dev",
-            "credential_path": "beszel/tunnel",
-            "config": {
-              "ingress": [
-                {
-                  "hostname": "beszel.chrisvouga.dev",
-                  "service": "http://hub:8090",
-                  "origin_request": {}
-                },
-                {
-                  "service": "http_status:404"
-                }
-              ],
-              "warp_routing": {
-                "enabled": false
-              }
-            }
           }
         },
         "bundled_workers": {},
@@ -1420,13 +1380,6 @@
         ],
         "kv_keys": [
           {
-            "name": "BESZEL_FLEET_AUTH",
-            "configs": ["prd"],
-            "used_by": ["fleet-monitoring"],
-            "required": true,
-            "generated": true
-          },
-          {
             "name": "FLEET_CONTROLLER_ADMIN_TOKEN",
             "configs": ["prd"],
             "used_by": ["fleet-api"],
@@ -1831,25 +1784,25 @@
           {
             "name": "CLIPROXY_FLEET_CLIENT_API_KEY",
             "configs": ["prd"],
-            "used_by": ["cliproxy-fleet", "fleet-agents"],
+            "used_by": ["cli-proxy", "portfolio"],
             "required": true
           },
           {
             "name": "CLIPROXY_FLEET_MANAGEMENT_KEY",
             "configs": ["prd"],
-            "used_by": ["cliproxy-fleet"],
+            "used_by": ["cli-proxy"],
             "required": true
           },
           {
             "name": "CLIPROXY_FLEET_RESTIC_PASSWORD",
             "configs": ["prd"],
-            "used_by": ["cliproxy-fleet"],
+            "used_by": ["cli-proxy"],
             "required": true
           },
           {
             "name": "TAILSCALE_API_TOKEN",
             "configs": ["prd"],
-            "used_by": ["cliproxy-fleet"],
+            "used_by": ["infra"],
             "required": true
           }
         ]
@@ -1885,10 +1838,6 @@
           "bucket": "crvouga-production",
           "prefix": "dev-fleet",
           "credential_path": "fleet-recovery/state"
-        },
-        "beszel-backups": {
-          "bucket": "crvouga-beszel-backups",
-          "credential_path": "fleet-recovery/monitoring"
         }
       },
       "object_stores": [
@@ -2694,6 +2643,66 @@
               "name": "ZOOMIES_BACKUP_REMOTE_SECRET_ACCESS_KEY",
               "source": "vault",
               "vault_key": "S3_SECRET_ACCESS_KEY"
+            }
+          ]
+        },
+        {
+          "id": "cli-proxy",
+          "kind": "railway",
+          "hostname": "cli-proxy.chrisvouga.dev",
+          "github_repo": "crvouga-organization/personal",
+          "source_code_url": "https://github.com/crvouga-organization/personal/tree/main/packages/cliproxy",
+          "dockerfile": "packages/cliproxy/Dockerfile",
+          "build_context": "packages/cliproxy",
+          "port": 8317,
+          "health_check": true,
+          "health_path": "/",
+          "railway": {
+            "replicas": 1,
+            "sleep": false,
+            "draining_seconds": 45,
+            "health_timeout_seconds": 300,
+            "volume": {
+              "name": "cli-proxy-data",
+              "mount_path": "/data"
+            }
+          },
+          "env": {
+            "PORT": "8317",
+            "RAILWAY_RUN_UID": "0"
+          },
+          "secrets": [
+            {
+              "name": "CLIPROXY_FLEET_CLIENT_API_KEY",
+              "source": "vault"
+            },
+            {
+              "name": "CLIPROXY_FLEET_MANAGEMENT_KEY",
+              "source": "vault"
+            },
+            {
+              "name": "CLIPROXY_FLEET_RESTIC_PASSWORD",
+              "source": "vault"
+            },
+            {
+              "name": "S3_BUCKET",
+              "source": "vault"
+            },
+            {
+              "name": "S3_ENDPOINT",
+              "source": "vault"
+            },
+            {
+              "name": "S3_REGION",
+              "source": "vault"
+            },
+            {
+              "name": "S3_ACCESS_KEY_ID",
+              "source": "vault"
+            },
+            {
+              "name": "S3_SECRET_ACCESS_KEY",
+              "source": "vault"
             }
           ]
         }
