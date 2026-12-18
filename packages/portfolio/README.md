@@ -25,7 +25,7 @@ To change a fact, edit `src/knowledge/`. To change what is shown, edit `src/cont
 
 ## Candidate panel
 
-`eval/` measures how the site lands with a screener, so changes can be judged by a number instead of taste. Judges from four vendors (Claude, GPT, Gemini, Grok, through the fleet's CLI proxy) each read what a screener sees, the page and résumé text, against each target-role brief from `src/market/roles/`.
+`eval/` measures how the site lands with a screener, so changes can be judged by a number instead of taste. Judges from four vendors (Claude, GPT, Gemini, Grok, through the OpenAI-compatible CLI proxy at `cli-proxy.chrisvouga.dev`) each read what a screener sees, the page and résumé text, against each target-role brief from `src/market/roles/`.
 
 - **Pool rank** (the headline): the share of a 200-applicant pool the page would beat to the last interview slot. The page is matched head to head, in both orders, against seven fixed reference applicants ([`eval/pool/`](eval/pool/)) written to stand at the 25th, 50th, 75th, 85th, 90th, 95th and 99th percentile of applicants for a senior full-stack opening; the rank is the area under the win-rate curve ([`eval/pool.ts`](eval/pool.ts)). Ten interviews for 200 applicants puts the interview bar at 95, so the report also gives the win rate against the p95 applicant, and quotes the judges' reasons for preferring the nearest reference applicant the page usually loses to.
   - Every judge is asked about every rung once. Rungs where they all agree are settled; the rest are asked three times, and the spread of those three passes is the ± on the rank. A change smaller than twice the ± is not a change.

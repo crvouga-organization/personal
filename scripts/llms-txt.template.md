@@ -22,7 +22,7 @@ Link only the guide(s) your project needs, with their labels, from `AGENTS.md` /
 
 ```md
 Cloud app infra (Vault, PostgreSQL, R2, hosting, Google sign-in): {{cloudGuideUrl}}
-Local dev machine setup (toolchain, fleet, AI proxy): {{localGuideUrl}}
+Local dev machine setup (toolchain, workstation, Turborepo cache): {{localGuideUrl}}
 ```
 
 Re-fetch instead of trusting a cached copy. Source snapshots on `main`: {{localRawUrl}} and {{cloudRawUrl}}. If anything in either guide disagrees with OpenTofu or `mise.toml` in `{{infraRepo}}`, those win; tell the human the guide is stale and open an `[infra]` issue.

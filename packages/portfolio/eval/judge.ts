@@ -1,6 +1,7 @@
 /**
  * One call to one judge through an OpenAI-compatible chat endpoint (the
- * fleet's CLI proxy by default, which serves every vendor's models).
+ * CLI proxy at cli-proxy.chrisvouga.dev by default, which serves every
+ * vendor's models).
  */
 import type { z } from 'zod';
 
