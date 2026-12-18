@@ -80,11 +80,13 @@ override_data {
     outputs = {
       buckets = { development = "dev-bucket", production = "prd-bucket" }
       dedicated_object_store_keys = {
-        fleet-state = { access_key_id = "state-id", secret_access_key = "state-key" }
+        fleet-state    = { access_key_id = "state-id", secret_access_key = "state-key" }
+        beszel-backups = { access_key_id = "monitoring-id", secret_access_key = "monitoring-key" }
       }
       r2_access_key_id     = "r2-key"
       r2_secret_access_key = "r2-secret"
       router_token         = "router-token"
+      local_tunnel_tokens  = { beszel = "beszel-connector-token" }
       database_url         = "postgres://owner:secret@db.example.net/app?sslmode=require"
       auth_console_database = {
         production    = "postgres://console-prd:secret@db.example.net/app?sslmode=verify-full"
@@ -310,15 +312,23 @@ run "retired_cache_credentials_are_filtered_from_stale_inputs" {
   }
 }
 
-run "beszel_left_the_personal_documents" {
+run "proxy_tunnel_credential_is_retired" {
   command = plan
   assert {
-    condition     = alltrue([for config, document in vault_kv_secret_v2.personal : !anytrue([for name in keys(jsondecode(document.data_json)) : startswith(name, "BESZEL_")])])
-    error_message = "Beszel's account password belongs to the fleet's own secrets, not secret/personal."
+    condition     = !contains(keys(vault_kv_secret_v2.local_tunnel), "cli-proxy")
+    error_message = "The CLI proxy runs on Railway and has no connector credential."
+  }
+}
+
+run "hub_tunnel_credential_is_readable_by_no_managed_token" {
+  command = plan
+  assert {
+    condition     = vault_kv_secret_v2.local_tunnel["beszel"].name == "beszel/tunnel" && jsondecode(vault_kv_secret_v2.local_tunnel["beszel"].data_json).TUNNEL_TOKEN == "beszel-connector-token"
+    error_message = "The dashboard connector credential must use its isolated document."
   }
   assert {
-    condition     = alltrue([for policy in vault_policy.this : !strcontains(policy.policy, "beszel/") && !strcontains(policy.policy, "cliproxy-fleet/tunnel")])
-    error_message = "No managed policy may grant a retired connector or Beszel document."
+    condition     = alltrue([for policy in vault_policy.this : !strcontains(policy.policy, "secret/data/beszel/tunnel")])
+    error_message = "The hub reads the dashboard connector credential with the operator's own Vault session; no managed policy may grant it."
   }
 }
 

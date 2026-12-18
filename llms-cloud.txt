@@ -99,6 +99,7 @@ Reuse these instead of creating duplicates. Adding a key means a human updates t
 
 | Key | Configs | Used by | Required |
 | --- | --- | --- | --- |
+| `BESZEL_FLEET_AUTH` | prd | fleet-monitoring | yes |
 | `FLEET_CONTROLLER_ADMIN_TOKEN` | prd | fleet-api | yes |
 | `ZOOMIES_ENCRYPTION_KEY` | prd | zoomies | yes |
 | `ZOOMIES_BOOTSTRAP_TOKEN` | prd | zoomies, zoomies-setup | yes |

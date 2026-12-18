@@ -456,19 +456,14 @@ record, retention rules or stored data.
 with a volume, a Railway custom domain and a DNS-only CNAME, like Zoomies. Its
 keys and restic password are `CLIPROXY_FLEET_*` fields of `secret/personal/prd`.
 
-The service replaced a connector on a developer machine. That move left cloud
-objects this repository no longer manages; the removal blocks in
+The service replaced a connector on a developer machine. The removal blocks in
 `foundation/retired-local-tunnels.tf` and `vault/retired-local-tunnels.tf`
-forgot them without destroying them, and the services root imported the
-existing `cli-proxy.chrisvouga.dev` record instead of creating a second one.
-Delete the leftovers by hand once nothing uses them:
+forgot that connector's Cloudflare tunnel `cli-proxy` and Vault document
+`secret/cliproxy-fleet/tunnel` without destroying them, and the services root
+imported the existing `cli-proxy.chrisvouga.dev` record instead of creating a
+second one. Delete the tunnel and the document by hand once the old connector
+is stopped.
 
-- Cloudflare tunnel `cli-proxy` and Vault document `secret/cliproxy-fleet/tunnel`.
-- Beszel, which no longer belongs to this repository: tunnel `beszel`, the
-  `beszel.chrisvouga.dev` record, R2 bucket `crvouga-beszel-backups` and account
-  token `beszel-backups`, and Vault documents `secret/beszel/tunnel` and
-  `secret/fleet-recovery/monitoring`.
+## Dashboard public hostname
 
-The `fleet-worker-ms-a2-1` token keeps its `beszel-hub-read` policy name, which
-grants only what `personal-read` does, because changing a managed token's
-policies reissues it.
+Inventory `cloudflare.additional_tunnels.beszel` declares the remotely configured tunnel for the dashboard at `beszel.chrisvouga.dev`; its `credential_path` opts into foundation-owned proxied DNS and the isolated `secret/beszel/tunnel` document. The hub runs on the machine that reads the token with the operator's own Vault session; no managed policy grants that document. The `fleet-worker-ms-a2-1` token keeps its `beszel-hub-read` policy name, which now grants only what `personal-read` does, because changing a managed token's policies reissues it.

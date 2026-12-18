@@ -212,15 +212,23 @@ run "application_namespace_allocation_is_opt_in" {
   }
 }
 
-run "proxy_and_dashboard_tunnels_are_retired" {
+run "proxy_tunnel_is_retired" {
   command = plan
   assert {
-    condition     = length(setintersection(toset(keys(cloudflare_zero_trust_tunnel_cloudflared.additional)), toset(["cli-proxy", "beszel"]))) == 0
-    error_message = "The CLI proxy runs on Railway and Beszel left this repository; neither gets a tunnel."
+    condition     = !contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "cli-proxy") && !contains(keys(cloudflare_dns_record.local_tunnel), "cli-proxy")
+    error_message = "The CLI proxy runs on Railway; it gets no tunnel and its hostname belongs to the services root."
+  }
+}
+
+run "dashboard_public_route" {
+  command = plan
+  assert {
+    condition     = cloudflare_dns_record.local_tunnel["beszel"].name == "beszel.chrisvouga.dev" && cloudflare_dns_record.local_tunnel["beszel"].proxied
+    error_message = "The dashboard hostname must use Cloudflare HTTPS to the managed tunnel."
   }
   assert {
-    condition     = !contains(keys(cloudflare_r2_bucket.dedicated), "beszel-backups")
-    error_message = "Beszel's backup bucket is no longer managed here."
+    condition     = cloudflare_zero_trust_tunnel_cloudflared_config.additional["beszel"].config.ingress[0].service == "http://hub:8090"
+    error_message = "Tunnel traffic must reach the Beszel hub inside its Compose network."
   }
 }
 
