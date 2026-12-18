@@ -27,8 +27,7 @@ export function inventoryPath(
 ): string {
   const override = env['WORKSTATION_HOSTS']?.trim();
   if (override) return override;
-  const configHome =
-    env['XDG_CONFIG_HOME']?.trim() || join(home, '.config');
+  const configHome = env['XDG_CONFIG_HOME']?.trim() || join(home, '.config');
   return join(configHome, 'workstation', 'hosts.json');
 }
 

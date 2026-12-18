@@ -1,6 +1,6 @@
 /**
  * Renders the agent infrastructure guides. Local development infrastructure
- * (developer machines, fleet, toolchain) and cloud app infrastructure (Vault,
+ * (developer machines and toolchain) and cloud app infrastructure (Vault,
  * PostgreSQL, R2, hosting, auth relay) are two separate guides that never share
  * content, plus a short index that routes an agent to exactly one of them:
  *
@@ -87,15 +87,11 @@ const BOUNDARY: Record<'local' | 'cloud', readonly string[]> = {
   // Local-only content that must never appear in the cloud guide.
   cloud: [
     '## Machine setup',
-    'fleet-sync',
-    'fleet-node-',
     'mise install',
     'mise.lock',
     'bootstrap.sh',
     'TURBO_CACHE=local',
     'workstation tools sync',
-    'cliproxy help',
-    'Beszel hub',
   ],
 };
 const EXAMPLE_SERVICE_ID = 'my-app';

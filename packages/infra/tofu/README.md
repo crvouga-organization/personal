@@ -113,12 +113,11 @@ credentials fail planning rather than disabling policy management.
 
 This baseline retains the existing member-to-self `accept` rule; it does not
 complete scoped unattended access or automatic recovery. Track those rollout
-gates in [personal#481](https://github.com/crvouga/personal/issues/481) and
-[homelab#446](https://github.com/crvouga/homelab/issues/446). Do not close the
-consumer issue on adoption alone. Narrow authorization only with verified
+gates in [personal#481](https://github.com/crvouga/personal/issues/481).
+Do not close that issue on adoption alone. Narrow authorization only with verified
 destination ownership and client paths, preserving unrelated policy content and
-testing denied users as well as allowed connections. Generic recovery belongs
-in homelab. The existing Maintenance health drift plan includes foundation;
+testing denied users as well as allowed connections. Generic machine recovery
+belongs outside this repository. The existing Maintenance health drift plan includes foundation;
 this adoption does not introduce a separate policy controller.
 
 The Vault root publishes `secret/infra/operator` from the existing CI bootstrap
@@ -356,20 +355,18 @@ prefix any more.
 
 ## Fleet state bucket
 
-The homelab fleet state lives under `dev-fleet/` in the shared production
-bucket (`dedicated_object_stores.fleet-state` names that bucket and prefix).
-R2 tokens cannot be scoped to a key prefix, so the `fleet-state` token, and the
-`secret/fleet-recovery/state` document Vault writes from it, now reach the whole
-production bucket. Beszel keeps its own bucket: PocketBase writes backups at
-the bucket root and its backups API lists and deletes any key in the bucket.
+Machine state lives under `dev-fleet/` in the shared production bucket
+(`dedicated_object_stores.fleet-state` names that bucket and prefix). Leave
+that prefix as it is: it is the live key, and renaming it would orphan the
+objects. R2 tokens cannot be scoped to a key prefix, so the `fleet-state`
+token, and the `secret/fleet-recovery/state` document Vault writes from it,
+reach the whole production bucket. The monitoring hub keeps its own bucket:
+its backups API lists and deletes any key in that bucket.
 
-The former dedicated bucket, `crvouga-fleet-state`, is deleted. To move fleet
-state to another bucket again: point `dedicated_object_stores.fleet-state` at
-it, let the deploy re-scope the token and rewrite `secret/fleet-recovery/state`,
-then on the manager run `bun run fleet state --init` with the new credentials
-(`HOMELAB_BUCKET_ACCESS_KEY_ID` / `HOMELAB_BUCKET_SECRET_ACCESS_KEY`),
-`bun run fleet state --push` and `bun run fleet:sync`. homelab seeds an empty
-location from the manager's local copy, so no objects need copying.
+The former dedicated bucket, `crvouga-fleet-state`, is deleted. To move this
+state to another bucket again, point `dedicated_object_stores.fleet-state` at
+it and let the deploy re-scope the token and rewrite
+`secret/fleet-recovery/state`. Copying the objects is outside this repository.
 
 ## Application retirement
 
@@ -454,6 +451,6 @@ record, retention rules or stored data.
 
 ## Local proxy public hostname
 
-Inventory `cloudflare.additional_tunnels.cli-proxy` declares the remotely configured tunnel for `cli-proxy.chrisvouga.dev`. Entries with `credential_path` opt into foundation-owned DNS/token outputs and an isolated vault-root document containing `TUNNEL_TOKEN`. This does not rewrite shared personal secrets. The connector is a pinned local runtime run by [homelab](https://github.com/crvouga/homelab) (`cliproxy/`), with API-key authentication enforced by the proxy. Cloud provisioning remains OpenTofu-only; see homelab's stable HTTPS and recovery runbooks. The existing Tailscale Service remains available.
+Inventory `cloudflare.additional_tunnels.cli-proxy` declares the remotely configured tunnel for `cli-proxy.chrisvouga.dev`. Entries with `credential_path` opt into foundation-owned DNS/token outputs and an isolated vault-root document containing `TUNNEL_TOKEN`. This does not rewrite shared personal secrets. The connector is a local runtime outside this repository, with API-key authentication enforced by the proxy. Cloud provisioning remains OpenTofu-only. The existing Tailscale Service remains available.
 
-Inventory `cloudflare.additional_tunnels.beszel` does the same for the fleet dashboard at `beszel.chrisvouga.dev`: tunnel, proxied DNS and the isolated `secret/beszel/tunnel` document. The hub runs on the fleet manager, which reads it with the operator's own Vault session; homelab's monitoring policy starts the pinned connector next to the hub. The `beszel-hub-read` grant on the `fleet-worker-ms-a2-1` token predates that move and is removed by a reviewed token rotation (the managed token is protected from replacement).
+Inventory `cloudflare.additional_tunnels.beszel` does the same for the dashboard at `beszel.chrisvouga.dev`: tunnel, proxied DNS and the isolated `secret/beszel/tunnel` document. The hub runs on the machine that reads the token with the operator's own Vault session. The `beszel-hub-read` grant on the `fleet-worker-ms-a2-1` token predates that move and is removed by a reviewed token rotation (the managed token is protected from replacement).

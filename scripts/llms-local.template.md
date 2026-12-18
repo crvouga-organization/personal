@@ -1,6 +1,6 @@
 # {{infraRepo}} — LOCAL development infrastructure guide
 
-> **Scope: developer machines only.** Use this guide for everything that runs on or configures a computer used for development: the locked mise toolchain, workstation configuration, the container engine, the `personal` CLI, the Ubuntu developer fleet (one macOS manager, stateless Ubuntu workers), T3, the private fleet AI proxy (CLIProxyAPI), Beszel monitoring, Turborepo caching and disposable test databases. Generated from `scripts/dev/README.md` and `mise.toml`; tools and dependency graphs are pinned in `mise.lock` and `.mise/locks/`.
+> **Scope: developer machines only.** Use this guide for everything that runs on or configures a computer used for development: the locked mise toolchain, workstation configuration, the container engine, the `personal` CLI, Turborepo caching and disposable test databases. Generated from `scripts/dev/README.md` and `mise.toml`; tools and dependency graphs are pinned in `mise.lock` and `.mise/locks/`.
 
 **This guide never covers cloud-hosted app infrastructure.** Vault/OpenBao coordinates and policies, PostgreSQL `DATABASE_URL`, the R2 object store, Railway hosting, GHCR images, DNS/TLS, GitHub OIDC and the Google sign-in auth relay are **cloud app infrastructure** → {{cloudGuideUrl}}. If your task is about any of those, stop and use that guide instead. Do not mix the two.
 
@@ -10,16 +10,16 @@ Canonical deployed URL: {{localGuideUrl}} · Index of both guides: {{siteGuideUr
 
 | Question | Local (this guide) | Cloud (the other guide) |
 | --- | --- | --- |
-| Where does it run? | A developer's computer or a fleet node | Railway, Cloudflare, managed PostgreSQL, GHCR, GitHub Actions |
-| Who owns it? | mise (`mise.toml`, `mise.lock`), `packages/workstation`, [homelab](https://github.com/crvouga-organization/homelab) with this repository's `fleet.json` | OpenTofu in `{{infraRepo}}` only |
+| Where does it run? | A developer's computer | Railway, Cloudflare, managed PostgreSQL, GHCR, GitHub Actions |
+| Who owns it? | mise (`mise.toml`, `mise.lock`), `packages/workstation` | OpenTofu in `{{infraRepo}}` only |
 | How is it changed? | The documented local commands below, when the user asks for machine setup | A GitHub issue on `{{infraRepo}}`, then a reviewed OpenTofu PR |
 
 Rules:
 
-- **Nothing here provisions or changes a cloud resource.** Machine setup, `converge`, workstation tools sync and the AI proxy never create, deploy or reconfigure Vault, databases, buckets, DNS or Railway services. If a local task seems to need one, it is a cloud request: use {{cloudGuideUrl}}.
-- **Machines consume cloud credentials; they do not own them.** A fleet node's Vault login, the AI proxy's encrypted R2 backup and its recovery keys in Vault are reads from cloud infrastructure. The Vault server, its policies, tokens and buckets stay OpenTofu-owned and are documented only in the cloud guide.
+- **Nothing here provisions or changes a cloud resource.** Machine setup and workstation tools sync never create, deploy or reconfigure Vault, databases, buckets, DNS or Railway services. If a local task seems to need one, it is a cloud request: use {{cloudGuideUrl}}.
+- **Machines consume cloud credentials; they do not own them.** A Vault login from a developer machine is a read from cloud infrastructure. The Vault server, its policies, tokens and buckets stay OpenTofu-owned and are documented only in the cloud guide.
 - **`dev` does not mean local.** The Vault `dev` config, the `dev` bucket and the `dev` `DATABASE_URL` are cloud resources. "Local" in this guide means *runs on this computer*.
-- **A developer machine is never a hosting target**, and a fleet node is never an app server. Apps are hosted only through the cloud guide.
+- **A developer machine is never a hosting target.** Apps are hosted only through the cloud guide.
 - **Global tooling changes only on request.** When the user asks for machine setup, run the checked-in bootstrap and locked mise toolchain. Otherwise report missing tools with the documented command; do not make unrelated global changes.
 
 ---
@@ -37,53 +37,6 @@ domain: `infra-*` commands are thin clients of cloud infrastructure (for example
 `infra-vault run` reads cloud Vault; their contracts are in {{cloudGuideUrl}}),
 and `workstation` configures this machine. `bun run personal commands --json` is
 the agent catalog. See {{path:packages/personal-cli/README.md}}.
-
----
-
-## Developer fleet and private AI proxy (homelab)
-
-The fleet (one macOS manager, stateless Ubuntu workers), T3 provider instances,
-Beszel monitoring and the private CLIProxyAPI service are managed by
-[homelab](https://github.com/crvouga-organization/homelab); none of that code lives here.
-This repository holds only this fleet's configuration, {{path:fleet.json}}, and the
-homelab commit it runs, {{path:fleet.revision}}. From the checkout:
-
-```sh
-bun run fleet:preview        # homelab converge --dry-run: what a sync would change
-bun run fleet:sync           # homelab converge: the manager, then every worker
-bun run fleet:health         # read-only: check --workers, t3 and, on the manager, proxy status
-bun run fleet:repair         # homelab repair: a plan; --apply --yes executes it
-bun run fleet <command>      # any other homelab command, for example t3-reconcile --dry-run
-bun run fleet:commands       # the command catalog and agent contract
-bun run cliproxy help        # homelab proxy help
-```
-
-The same commands are T3 project actions (`bash scripts/dev/project-action.sh
-fleet-preview | fleet-sync | fleet-status | fleet-health | fleet-repair |
-fleet-t3-status | infra-cliproxy`). `fleet-sync` runs `converge` on the manager;
-started on a worker it hands off to the manager over SSH. `converge`,
-`converge-local`, `t3-reconcile` and `t3-remove` apply when invoked: only
-`--dry-run` previews. `repair` previews until `--apply --yes`. `converge --dry-run`
-does not publish the global mise config.
-
-Never edit homelab, a checkout it owns or a file it manages on a machine. A
-defect or a missing feature is an issue at
-https://github.com/crvouga-organization/homelab/issues, without credentials, hostnames,
-accounts, domains or `fleet.json` contents.
-
-This repository always runs the latest homelab command. `fleet.revision` is the
-head of homelab's default branch. homelab is not a library: nothing here imports
-it. The homelab latest workflow moves the pin hourly and auto-merges; `bun run
-fleet:latest` does it locally. Never pin an older homelab. `fleet.json`
-`state.prefix` stays
-`dev-fleet`: it is the live bucket key.
-
-Change fleet behaviour in homelab; the pin picks it up. Change machines,
-endpoints or secret locations in `fleet.json`. The proxy runs only on the fleet
-manager; it is not a hosted app and is never deployed to Railway. The cloud pieces
-it uses (its Cloudflare tunnel hostname, its Vault keys and the encrypted R2 backup
-of its provider state) are OpenTofu-owned and out of scope here: the fleet reads
-them and never creates or changes them.
 
 ---
 

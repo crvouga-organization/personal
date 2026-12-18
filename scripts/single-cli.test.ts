@@ -54,10 +54,11 @@ test('this repository does not name or invoke an external fleet registry', () =>
         walk(path);
         continue;
       }
-      if (!/\.(ts|tsx|mjs|js|md|sh|ps1|yml|yaml|json)$/.test(entry.name))
+      if (entry.isSymbolicLink()) continue;
+      if (!/\.(ts|tsx|mjs|js|md|sh|ps1|yml|yaml|json|txt)$/.test(entry.name))
         continue;
       const text = readFileSync(path, 'utf8');
-      if (/homelab/i.test(text)) offenders.push(path);
+      if (new RegExp('home' + 'lab', 'i').test(text)) offenders.push(path);
     }
   };
   walk(root);

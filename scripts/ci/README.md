@@ -20,4 +20,4 @@ The `services` directory retains the historical shared state key described in [a
 
 After a push, use `bun run gh:ci:watch` and inspect the complete CI run. A green local check cannot establish a successful production deployment.
 
-On managed GitHub.com machines, the watcher reads the run summary through homelab's cached reader, respects the shared cooldown and prints a link for job detail. Unmanaged machines retain the GitHub CLI watcher. Assign one owner per run; use `pr:ready checks --once` when a T3 watch already owns PR notifications.
+The watcher uses the GitHub CLI. Assign one owner per run; use `pr:ready checks --once` when a T3 watch already owns PR notifications.

@@ -16,8 +16,8 @@ complete-map apply removed them:
 
 Version 147 still holds all four. The mount keeps 10 versions (139–148 on
 2026-11-08), so every new `personal/prd` write moves 147 closer to deletion.
-Symptoms: `PROVIDER_UNATTENDED_CREDENTIAL_REQUIRED` in `fleet-sync`, failing
-**CLI proxy health schedule** runs, T3 proxy instances unavailable.
+Symptoms: `PROVIDER_UNATTENDED_CREDENTIAL_REQUIRED` during machine setup, failing
+proxy health checks, T3 proxy instances unavailable.
 
 ## Guard (this branch)
 
@@ -56,6 +56,6 @@ delete it afterwards. Never print values.
    of `vault_kv_secret_v2.personal["prd"]` that adds the four fields. Apply that
    saved plan with `-parallelism=1`.
 4. **Verify** `vault kv get -field=CLIPROXY_FLEET_CLIENT_API_KEY
-secret/personal/prd` exits 0 (discard output), the next **CLI proxy health
-   schedule** run passes, then run **Homelab: Sync**.
+secret/personal/prd` exits 0 (discard output). Machine sync is outside this
+   repository.
 5. Merge this branch through the normal PR/Check flow.

@@ -1,6 +1,6 @@
 # crvouga-organization/personal — LOCAL development infrastructure guide
 
-> **Scope: developer machines only.** Use this guide for everything that runs on or configures a computer used for development: the locked mise toolchain, workstation configuration, the container engine, the `personal` CLI, the Ubuntu developer fleet (one macOS manager, stateless Ubuntu workers), T3, the private fleet AI proxy (CLIProxyAPI), Beszel monitoring, Turborepo caching and disposable test databases. Generated from `scripts/dev/README.md` and `mise.toml`; tools and dependency graphs are pinned in `mise.lock` and `.mise/locks/`.
+> **Scope: developer machines only.** Use this guide for everything that runs on or configures a computer used for development: the locked mise toolchain, workstation configuration, the container engine, the `personal` CLI, Turborepo caching and disposable test databases. Generated from `scripts/dev/README.md` and `mise.toml`; tools and dependency graphs are pinned in `mise.lock` and `.mise/locks/`.
 
 **This guide never covers cloud-hosted app infrastructure.** Vault/OpenBao coordinates and policies, PostgreSQL `DATABASE_URL`, the R2 object store, Railway hosting, GHCR images, DNS/TLS, GitHub OIDC and the Google sign-in auth relay are **cloud app infrastructure** → https://www.chrisvouga.dev/llms-cloud.txt. If your task is about any of those, stop and use that guide instead. Do not mix the two.
 
@@ -10,16 +10,16 @@ Canonical deployed URL: https://www.chrisvouga.dev/llms-local.txt · Index of bo
 
 | Question | Local (this guide) | Cloud (the other guide) |
 | --- | --- | --- |
-| Where does it run? | A developer's computer or a fleet node | Railway, Cloudflare, managed PostgreSQL, GHCR, GitHub Actions |
-| Who owns it? | mise (`mise.toml`, `mise.lock`), `packages/workstation`, [homelab](https://github.com/crvouga-organization/homelab) with this repository's `fleet.json` | OpenTofu in `crvouga-organization/personal` only |
+| Where does it run? | A developer's computer | Railway, Cloudflare, managed PostgreSQL, GHCR, GitHub Actions |
+| Who owns it? | mise (`mise.toml`, `mise.lock`), `packages/workstation` | OpenTofu in `crvouga-organization/personal` only |
 | How is it changed? | The documented local commands below, when the user asks for machine setup | A GitHub issue on `crvouga-organization/personal`, then a reviewed OpenTofu PR |
 
 Rules:
 
-- **Nothing here provisions or changes a cloud resource.** Machine setup, `converge`, workstation tools sync and the AI proxy never create, deploy or reconfigure Vault, databases, buckets, DNS or Railway services. If a local task seems to need one, it is a cloud request: use https://www.chrisvouga.dev/llms-cloud.txt.
-- **Machines consume cloud credentials; they do not own them.** A fleet node's Vault login, the AI proxy's encrypted R2 backup and its recovery keys in Vault are reads from cloud infrastructure. The Vault server, its policies, tokens and buckets stay OpenTofu-owned and are documented only in the cloud guide.
+- **Nothing here provisions or changes a cloud resource.** Machine setup and workstation tools sync never create, deploy or reconfigure Vault, databases, buckets, DNS or Railway services. If a local task seems to need one, it is a cloud request: use https://www.chrisvouga.dev/llms-cloud.txt.
+- **Machines consume cloud credentials; they do not own them.** A Vault login from a developer machine is a read from cloud infrastructure. The Vault server, its policies, tokens and buckets stay OpenTofu-owned and are documented only in the cloud guide.
 - **`dev` does not mean local.** The Vault `dev` config, the `dev` bucket and the `dev` `DATABASE_URL` are cloud resources. "Local" in this guide means *runs on this computer*.
-- **A developer machine is never a hosting target**, and a fleet node is never an app server. Apps are hosted only through the cloud guide.
+- **A developer machine is never a hosting target.** Apps are hosted only through the cloud guide.
 - **Global tooling changes only on request.** When the user asks for machine setup, run the checked-in bootstrap and locked mise toolchain. Otherwise report missing tools with the documented command; do not make unrelated global changes.
 
 ---
@@ -61,8 +61,8 @@ reused, never reset or implicitly pulled. From a checkout, run
 `bash scripts/dev/bootstrap.sh` or `& ./scripts/dev/bootstrap.ps1`.
 
 The scripts install checksum-verified mise **2026.10.24** unless that or a newer
-mise is already installed (a newer one is never downgraded: on a fleet machine it
-is homelab's and its global config requires it), trust this repository's
+mise is already installed (a newer one is never downgraded: a machine whose
+global config requires it would break if this pin replaced it), trust this repository's
 configuration, install pinned Bun, install the shared tools with `--locked`, copy
 the managed global config/lock/sidecars, set up persistent shims on PATH, and run
 `bun install --frozen-lockfile`. Reopen your terminal/editor afterward. To refresh
@@ -280,13 +280,9 @@ guard, refreshes the toolchain/global config and frozen dependencies, and runs t
 existing workstation convergence. `personal workstation tools sync` reapplies tool pins/global config
 without pulling or touching project dependencies; `personal workstation tools check --json` verifies
 them. Sync is explicit; Git commits do not silently update other machines.
-
-Multiple development computers are kept in sync by
-[homelab](https://github.com/crvouga-organization/homelab), run from this checkout at the
-pinned `fleet.revision` with `fleet.json` (see [T3 project actions](#t3-project-actions)).
-Fleet machines get their toolchain from homelab's own pins, not from this file:
-when the global mise config carries homelab's marker, setup installs this
-checkout's tools and leaves that global config unchanged.
+This repository configures the machine you run it on. It does not enroll other
+machines. When another owner published the global mise config, setup installs
+this checkout's tools and leaves that global config unchanged.
 
 Remote Bash sessions depend on sshd sourcing
 `.bashrc`; shells launched with startup files disabled need an explicit PATH or
@@ -326,125 +322,16 @@ setup; fetching a public guide alone does not authorize installs or logins.
 Project scripts use `bash scripts/dev/project-action.sh ACTION` from the checkout.
 Actions: `warm`, `portfolio`,
 `workstation-update`, `workstation-net-fix`, `workstation-net-check`,
-`workstation-net-fix-check`, `fleet-sync`, `fleet-preview`, `fleet-status`,
-`fleet-health`, `fleet-repair`, `fleet-t3-status`, `infra-cliproxy`.
-Workstation actions run the `personal workstation` command of the same name. The
-fleet actions and `infra-cliproxy` run [homelab](https://github.com/crvouga-organization/homelab)
-at the commit pinned in `fleet.revision`, with this repository's `fleet.json`, through
-`scripts/dev/fleet.sh`. Label each T3 script `Domain: Command words` (`Homelab: Sync`,
-`Homelab: Preview`, `Homelab: Health`, `Workstation: Net check`, `Infra: Cliproxy model health`
-running `infra-cliproxy model-health`; `infra-cliproxy model-suite --target mock` is the
-offline, credential-free suite). Extra arguments such as `--json` are forwarded.
+`workstation-net-fix-check`.
+Workstation actions run the `personal workstation` command of the same name.
+Label each T3 script `Domain: Command words` (`Workstation: Update`,
+`Workstation: Net check`). Extra arguments such as `--json` are forwarded.
 
-| Fleet action      | Runs homelab                                                | Changes machines     |
-| ----------------- | ----------------------------------------------------------- | -------------------- |
-| `fleet-preview`   | `converge --dry-run`                                        | No                   |
-| `fleet-sync`      | `converge`: the manager, then every worker                  | Yes                  |
-| `fleet-status`    | `check --workers`                                           | No                   |
-| `fleet-health`    | `check --workers`, `t3` and, on the manager, `proxy status` | No                   |
-| `fleet-repair`    | `repair --json`: a plan                                     | Only `--apply --yes` |
-| `fleet-t3-status` | `t3`: T3 provider drift on this machine                     | No                   |
-
-`infra-cliproxy` runs `proxy`. `bun run fleet:preview`, `fleet:sync`, `fleet:status`,
-`fleet:health`, `fleet:repair` and `fleet:t3` are the same commands as root scripts,
-and `bun run fleet <command>` runs any other homelab command (`converge-local`,
-`t3-reconcile`, `t3-remove`, `enroll`, `workers`, …). `converge` runs on the manager;
-started on a worker it hands off to the manager over SSH. The other commands run from
-the checkout of the pinned revision that `converge` leaves on the machine. `converge`,
-`converge-local`, `t3-reconcile` and `t3-remove` apply when invoked; only `--dry-run`
-previews. `converge --dry-run` does not publish the global mise config. Fleet actions do not
-run this repository's bootstrap. Every other action runs it first, reusing installed
-locked tools and converging dependencies for the current branch. `warm` performs
-only that setup. No global `ws` or `personal` launcher is required. Setup may
-install tools on first use; application logins
-remain per-machine prerequisites. Configuration actions affect the current machine.
-
-### Ubuntu T3 canary and console recovery
-
-Use MS-A2 for the first rollout of the managed T3 workload limits tracked in
-[homelab#629](https://github.com/crvouga-organization/homelab/issues/629). Record the candidate
-revision and the worker's applied Homelab revision before and after the rollout.
-Use the candidate's `fleet:commands` catalog to confirm the worker-only apply
-procedure. A fleet-wide sync is the promotion step.
-
-From the manager, probe each layer independently. Set `worker` to the fleet's
-SSH alias and `private_host` to that worker's configured private HTTPS hostname.
-Run every probe even if an earlier layer fails.
-
-```sh
-tailscale ping --c=1 --timeout=5s "$worker"
-/usr/bin/time -p perl -e 'alarm shift; exec @ARGV' 15 \
-  ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ControlPath=none \
-  -o ConnectTimeout=5 "$worker" /bin/hostname
-curl --silent --show-error --fail --connect-timeout 5 --max-time 15 \
-  --output /dev/null --write-out 'HTTP %{http_code}; %{time_total}s\n' \
-  "https://$private_host/.well-known/t3/environment"
-```
-
-Record tailnet reachability and latency, SSH's exit status and elapsed time, and
-the HTTPS status and elapsed time. SSH passes when the command returns the
-expected hostname. HTTPS passes when the endpoint returns 200. For T3 Connect,
-use the linked environment over the managed relay and list projects or perform
-another read-only environment operation. Record the result and elapsed time with
-the connection route confirmed in the client. A valid link alone is insufficient.
-`bun run fleet:status` supplies the pinned Homelab worker checks alongside these
-results. A tailnet pong with stalled SSH or T3 is degraded.
-
-Repeat at idle, during sustained concurrent agent, terminal and ACP builds or
-type checks, and after T3 restart, reboot and reconvergence. Record timestamps,
-workload duration, failures and worst observed latencies for each phase. Stop the
-test if access degrades. Keep the live read-limit drop-ins until managed policy
-covers the same backing device and workload paths. Verify kernel `io.max` for
-350,000,000 bytes/s and 8,000 read IOPS on MS-A2. Confirm memory, swap and I/O
-limits along each workload's ancestry and check that the T3 backend and relay
-have headroom outside the workload cap. Recheck effective values after any
-reconciliation of the local drop-ins.
-
-#### Collect evidence from the worker console
-
-Log in locally as the T3 desktop user if SSH cannot start a command. Set
-`pid` to a representative live process and run the following for an ordinary
-agent, terminal, ACP child, backend and relay. The kernel applies ancestor
-limits even when a leaf reports `max`. Use `lsblk -o NAME,MAJ:MIN,TYPE,MOUNTPOINTS`
-to map the device numbers in `io.max` and `io.stat` to the workload's disk.
-
-```sh
-cg=$(awk -F: '$1 == "0" { print $3 }' "/proc/$pid/cgroup")
-if [ -n "$cg" ]; then
-  while :; do
-    printf '\n%s\n' "$cg"
-    for file in memory.high memory.max memory.swap.max memory.events \
-      memory.pressure io.max io.stat io.pressure pids.max; do
-      path="/sys/fs/cgroup${cg%/}/$file"
-      if [ -r "$path" ]; then
-        printf '%s\n' "$file"
-        cat "$path"
-      fi
-    done
-    [ "$cg" = / ] && break
-    cg=${cg%/*}
-    cg=${cg:-/}
-  done
-fi
-```
-
-Save a bounded sample to a private directory on persistent disk before inducing
-load, during the stall if the console responds, and after recovery. Include the
-cgroup output above, UTC time, boot ID, `vmstat 1 5`, `/proc/pressure/{cpu,memory,io}`,
-and `iostat -dx 1 5` when available. Use
-`ps -eo stat,pid,ppid,wchan:32,comm` to count tasks in state D and retain a
-sample of those tasks. Collect the last 200 journal lines for each actual T3 and
-relay unit (`journalctl --user -u UNIT -b -n 200` for user units) and the last
-200 kernel lines (`sudo journalctl -k -b -n 200`). Use `-b -1` after reboot if
-the previous journal is available. Keep samples and raw logs on the host and
-share redacted measurements in the rollout issue.
-
-If a confirmed canary workload is stalled, stop it from its owning terminal or
-service and repeat the independent probes. With evidence saved, use the local
-console to restart T3 or perform a controlled reboot if necessary. Record which
-action restored each route and compare the effective limits before resuming
-load. Leave the canary pending if the host cannot be reached or any gate remains
-unverified.
+Every action runs this repository's bootstrap first, reusing installed locked
+tools and converging dependencies for the current branch. `warm` performs only
+that setup. No global `ws` or `personal` launcher is required. Setup may install
+tools on first use; application logins remain per-machine prerequisites.
+Configuration actions affect the current machine.
 
 ### Exact shared tool versions (generated from mise.toml)
 
@@ -506,53 +393,6 @@ domain: `infra-*` commands are thin clients of cloud infrastructure (for example
 `infra-vault run` reads cloud Vault; their contracts are in https://www.chrisvouga.dev/llms-cloud.txt),
 and `workstation` configures this machine. `bun run personal commands --json` is
 the agent catalog. See [`packages/personal-cli/README.md`](https://github.com/crvouga-organization/personal/blob/main/packages/personal-cli/README.md).
-
----
-
-## Developer fleet and private AI proxy (homelab)
-
-The fleet (one macOS manager, stateless Ubuntu workers), T3 provider instances,
-Beszel monitoring and the private CLIProxyAPI service are managed by
-[homelab](https://github.com/crvouga-organization/homelab); none of that code lives here.
-This repository holds only this fleet's configuration, [`fleet.json`](https://github.com/crvouga-organization/personal/blob/main/fleet.json), and the
-homelab commit it runs, [`fleet.revision`](https://github.com/crvouga-organization/personal/blob/main/fleet.revision). From the checkout:
-
-```sh
-bun run fleet:preview        # homelab converge --dry-run: what a sync would change
-bun run fleet:sync           # homelab converge: the manager, then every worker
-bun run fleet:health         # read-only: check --workers, t3 and, on the manager, proxy status
-bun run fleet:repair         # homelab repair: a plan; --apply --yes executes it
-bun run fleet <command>      # any other homelab command, for example t3-reconcile --dry-run
-bun run fleet:commands       # the command catalog and agent contract
-bun run cliproxy help        # homelab proxy help
-```
-
-The same commands are T3 project actions (`bash scripts/dev/project-action.sh
-fleet-preview | fleet-sync | fleet-status | fleet-health | fleet-repair |
-fleet-t3-status | infra-cliproxy`). `fleet-sync` runs `converge` on the manager;
-started on a worker it hands off to the manager over SSH. `converge`,
-`converge-local`, `t3-reconcile` and `t3-remove` apply when invoked: only
-`--dry-run` previews. `repair` previews until `--apply --yes`. `converge --dry-run`
-does not publish the global mise config.
-
-Never edit homelab, a checkout it owns or a file it manages on a machine. A
-defect or a missing feature is an issue at
-https://github.com/crvouga-organization/homelab/issues, without credentials, hostnames,
-accounts, domains or `fleet.json` contents.
-
-This repository always runs the latest homelab command. `fleet.revision` is the
-head of homelab's default branch. homelab is not a library: nothing here imports
-it. The homelab latest workflow moves the pin hourly and auto-merges; `bun run
-fleet:latest` does it locally. Never pin an older homelab. `fleet.json`
-`state.prefix` stays
-`dev-fleet`: it is the live bucket key.
-
-Change fleet behaviour in homelab; the pin picks it up. Change machines,
-endpoints or secret locations in `fleet.json`. The proxy runs only on the fleet
-manager; it is not a hosted app and is never deployed to Railway. The cloud pieces
-it uses (its Cloudflare tunnel hostname, its Vault keys and the encrypted R2 backup
-of its provider state) are OpenTofu-owned and out of scope here: the fleet reads
-them and never creates or changes them.
 
 ---
 
