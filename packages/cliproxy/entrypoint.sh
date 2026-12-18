@@ -123,8 +123,10 @@ restore() {
   touch "$DATA/.initialized"
 }
 
+# `--latest 1` answers [] when nothing matches; the positional `latest` makes
+# restic 0.20 exit 1 instead, which would stop every first start.
 snapshot_exists() {
-  found=$(restic_run snapshots --json --host "$1" --tag "$2" latest 2>/dev/null) ||
+  found=$(restic_run snapshots --json --latest 1 --group-by host --host "$1" --tag "$2" 2>/dev/null) ||
     fail 'Listing snapshots failed'
   [ "$found" != '[]' ] && [ -n "$found" ]
 }
