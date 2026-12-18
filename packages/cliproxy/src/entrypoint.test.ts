@@ -61,15 +61,17 @@ test('render refuses short or shared keys', () => {
 });
 
 // A stand-in restic: snapshots live under $FAKE/<host>, as restic would
-// restore them below the target directory.
+// restore them below the target directory. Like restic 0.20, \`snapshots\`
+// with a positional \`latest\` that matches nothing exits 1.
 const FAKE_RESTIC = `#!/bin/sh
 for arg in "$@"; do
+  [ "$arg" = latest ] && latest=1
   case "$prev" in --host) host="$arg" ;; --target) target="$arg" ;; esac
   prev="$arg"
 done
 case "$3" in
   cat) [ -f "$FAKE/reachable" ] ;;
-  snapshots) if [ -d "$FAKE/$host" ]; then echo '[{"id":"x"}]'; else echo '[]'; fi ;;
+  snapshots) if [ -d "$FAKE/$host" ]; then echo '[{"id":"x"}]'; elif [ -n "$latest" ]; then exit 1; else echo '[]'; fi ;;
   restore) cp -R "$FAKE/$host/." "$target/" ;;
   *) exit 0 ;;
 esac
