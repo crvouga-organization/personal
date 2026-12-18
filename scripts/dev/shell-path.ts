@@ -79,7 +79,7 @@ export function configurePosixShellPath(
  */
 function removeManagedPathBlocks(text: string): string {
   return text.replace(
-    /^# (?:homelab toolchain|dev-fleet toolchain|crvouga\/workspace toolchain|pinned tool shims first \((?:homelab|dev-fleet|crvouga\/workspace), keep this last\)|a worker's agent commands(?: before them)? \((?:homelab|dev-fleet)(?:, keep this last)?\))\n(?:export PATH=[^\n]*\n?|case [\s\S]*?^esac\n?|if [\s\S]*?^fi\n?)/gm,
+    /^# (?:[\w./-]+ toolchain|pinned tool shims first \([^)\n]+, keep this last\)|a worker's agent commands(?: before them)? \([^)\n]+(?:, keep this last)?\))\n(?:export PATH=[^\n]*\n?|case [\s\S]*?^esac\n?|if [\s\S]*?^fi\n?)/gm,
     ''
   );
 }
@@ -98,7 +98,7 @@ export function configureShellPath(): void {
   if (existsSync(fish)) {
     const current = readFileSync(fish, 'utf8');
     const next = current.replace(
-      /^# (?:homelab|dev-fleet|crvouga\/workspace) toolchain\nfish_add_path --prepend [^\n]*\n?/gm,
+      /^# [\w./-]+ toolchain\nfish_add_path --prepend [^\n]*\n?/gm,
       ''
     );
     if (next !== current) writeFileSync(fish, next);

@@ -1,13 +1,11 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-
 import { launchdPlist } from '../platform/launchd';
 import { systemdUnits } from '../platform/systemd-user';
 import { diskCheck, healthChecks, parseProbe } from './machine-health';
 import { failureKeys, notificationFor } from './history';
 import {
   expandHome,
-  inventoryPath,
+  loadInventory,
   parseInventory,
   shortName,
   type NetCheck,
@@ -33,10 +31,10 @@ const HOST: NetHost = {
   t3Port: 3773,
 };
 
-test('checked-in inventory parses', () => {
-  const hosts = parseInventory(readFileSync(inventoryPath(), 'utf8'));
-  expect(hosts.length).toBeGreaterThan(0);
-  expect(new Set(hosts.map((h) => h.alias)).size).toBe(hosts.length);
+test('a hosts document parses and a missing file is empty', () => {
+  const hosts = parseInventory(JSON.stringify({ hosts: [HOST] }));
+  expect(hosts).toEqual([HOST]);
+  expect(loadInventory('/no/such/workstation-hosts.json')).toEqual([]);
 });
 
 test('parseInventory rejects bad hosts', () => {

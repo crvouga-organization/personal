@@ -1,13 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import type { DoctorCheck } from '../doctor';
-import { workspaceRoot } from '../paths';
 
 export type NetHostOs = 'macOS' | 'linux' | 'windows';
 
-/** One machine from the canonical Fleet definition. */
+/** One machine this workstation connects to. */
 export type NetHost = {
   readonly alias: string;
   readonly tailscaleName: string;
@@ -21,8 +20,16 @@ export type NetHost = {
 /** A doctor-style check, grouped by the machine it is about. */
 export type NetCheck = DoctorCheck & { readonly group: string };
 
-export function inventoryPath(): string {
-  return join(workspaceRoot(), 'fleet.json');
+/** Local hosts file. `WORKSTATION_HOSTS` overrides the default path. */
+export function inventoryPath(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  home: string = homedir()
+): string {
+  const override = env['WORKSTATION_HOSTS']?.trim();
+  if (override) return override;
+  const configHome =
+    env['XDG_CONFIG_HOME']?.trim() || join(home, '.config');
+  return join(configHome, 'workstation', 'hosts.json');
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -64,44 +71,18 @@ function parseHost(raw: unknown): NetHost {
   };
 }
 
-function projectFleet(raw: Record<string, unknown>): NetHost[] {
-  const workers = raw['workers'];
-  if (!Array.isArray(workers))
-    throw new Error('fleet.json: "workers" must be an array');
-  const hosts: NetHost[] = [];
-  for (const worker of workers) {
-    if (!isRecord(worker))
-      throw new Error('fleet.json: each worker must be an object');
-    const network = worker['network'];
-    if (!isRecord(network)) continue;
-    const os = parseOs(worker);
-    const tailscaleName = requireString(network, 'tailscaleName');
-    const ssh = worker['ssh'];
-    hosts.push({
-      alias: typeof ssh === 'string' && ssh.length > 0 ? ssh : tailscaleName,
-      tailscaleName,
-      sshPort: requirePort(network, 'sshPort'),
-      user: requireString(network, 'user'),
-      identityFile: '',
-      os,
-      t3Port: requirePort(network, 't3Port'),
-    });
-  }
-  return hosts;
-}
-
 /** Parse and validate the inventory JSON. Pure — unit-tested. */
 export function parseInventory(text: string): NetHost[] {
   const parsed: unknown = JSON.parse(text);
-  if (isRecord(parsed) && parsed['version'] === 3) return projectFleet(parsed);
   if (!isRecord(parsed) || !Array.isArray(parsed['hosts'])) {
     throw new Error('net/hosts.json: expected { "hosts": [...] }');
   }
   return parsed['hosts'].map(parseHost);
 }
 
-export function loadInventory(): NetHost[] {
-  return parseInventory(readFileSync(inventoryPath(), 'utf8'));
+export function loadInventory(path: string = inventoryPath()): NetHost[] {
+  if (!existsSync(path)) return [];
+  return parseInventory(readFileSync(path, 'utf8'));
 }
 
 /** `~/x` → absolute path under the current home directory. */

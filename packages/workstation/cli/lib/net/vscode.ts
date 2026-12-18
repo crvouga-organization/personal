@@ -9,8 +9,7 @@ type Env = Readonly<Record<string, string | undefined>>;
 
 /**
  * VS Code user `settings.json`, or `null` when unknown on this OS. Lives here
- * because VS Code is workstation configuration: homelab's `Platform` stopped
- * describing it in 0.9.
+ * because VS Code paths are workstation configuration.
  */
 export function vscodeSettingsPath(
   platform: PlatformName,
