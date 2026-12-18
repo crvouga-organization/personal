@@ -15,8 +15,6 @@ export function agentGuide(release: Release) {
       workstation:
         'This machine’s tools, agent profiles and launcher lifecycle',
     },
-    fleet:
-      'Fleet machines, T3 provider instances and the CLI proxy are managed by homelab (https://github.com/crvouga/homelab), not this CLI. From the checkout: bun run fleet:preview | fleet:sync | fleet:health | fleet:repair | cliproxy, or bun run fleet <command>. Report homelab defects as issues there; never patch it.',
     configuration: {
       workspace:
         '--workspace PATH, PERSONAL_WORKSPACE, closest ancestor mise.toml, then current directory',

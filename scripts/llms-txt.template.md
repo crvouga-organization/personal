@@ -4,15 +4,15 @@
 
 | Your task is about… | Guide | URL |
 | --- | --- | --- |
-| A **developer machine**: installing or updating tools (mise, Bun, Node, Docker engine, CLIs), workstation config, the `personal` CLI, the Ubuntu developer fleet / homelab `converge`, T3, the private fleet AI proxy (CLIProxyAPI), Beszel, Turborepo caching, disposable test databases | **LOCAL development infrastructure** | {{localGuideUrl}} |
+| A **developer machine**: installing or updating tools (mise, Bun, Node, Docker engine, CLIs), workstation config, the `personal` CLI, Turborepo caching, disposable test databases | **LOCAL development infrastructure** | {{localGuideUrl}} |
 | An **app's cloud resources**: Vault/OpenBao secrets, `DATABASE_URL` / PostgreSQL, the R2 object store, hosting on Railway with GHCR images, DNS/TLS on `*.{{zone}}`, GitHub OIDC in CI, Google sign-in via the auth relay, `[hosting]` / `[secrets]` / `[database]` / `[storage]` / `[auth]` issues | **CLOUD app infrastructure** | {{cloudGuideUrl}} |
 
 ## How to tell them apart
 
-- **Local** = runs on, or configures, a computer someone develops on. Owned by mise, `packages/workstation` and homelab (with this repository's `fleet.json`). Never provisions anything in the cloud.
+- **Local** = runs on, or configures, a computer someone develops on. Owned by mise and `packages/workstation`. Never provisions anything in the cloud.
 - **Cloud** = OpenTofu-managed resources that hosted apps use. Owned only by OpenTofu in `{{infraRepo}}` and changed only through a GitHub issue and a reviewed PR. Never configures a machine.
 - **`dev` does not mean local.** The Vault `dev` config, the `dev` bucket, the `dev` `DATABASE_URL` and the nonproduction auth relay are **cloud**. Reading them from a laptop (`personal infra-vault run`) is a cloud task.
-- **Machines consume cloud credentials; they do not own them.** A fleet node logging into Vault is a local task that reads a cloud secret. Changing the secret, its policy or its token is a cloud task.
+- **Machines consume cloud credentials; they do not own them.** Logging into Vault from a developer machine is a local task that reads a cloud secret. Changing the secret, its policy or its token is a cloud task.
 - **A developer machine is never a hosting target**, and a hosted app never depends on a developer machine.
 - A task that seems to need both is two tasks. Do the local part with the local guide and the cloud part with the cloud guide, and keep their commands, credentials and terminology apart.
 

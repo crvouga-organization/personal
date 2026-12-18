@@ -31,8 +31,8 @@ $Temp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $Temp | Out-Null
 $Bin = "$HOME\.local\bin"
 # $MiseVersion is the minimum and the version installed when mise is missing or
-# older. A newer mise is kept: on a fleet machine homelab owns it and its
-# global config may require that newer version.
+# older. A newer mise is kept: a machine whose global config requires that
+# newer version would break if this pin replaced it.
 $MiseIsCurrent = $false
 if (Test-Path "$Bin\mise.exe") {
   $Installed = ((& "$Bin\mise.exe" --version 2>$null) -split '\s+')[0]

@@ -67,12 +67,13 @@ personal workstation cleanup --protect 'vite' --protect 'storybook'
 
 ### Machine connectivity (`personal workstation net`)
 
-`personal workstation net` keeps every machine reachable from every other: Tailscale, SSH,
-T3 Code and VS Code Remote-SSH. The machines live in the checked-in
-canonical `fleet.json` at the repository root (alias, Tailscale name, SSH port/user,
-OS, T3 port), so every machine gets the same view. Private keys are never
-committed: manager identity paths remain local. Hosts without an explicit
-identity use existing SSH configuration or Tailscale SSH; login is checked separately.
+`personal workstation net` checks Tailscale, SSH, T3 Code and VS Code Remote-SSH
+for this machine and for hosts listed in `~/.config/workstation/hosts.json`
+(`WORKSTATION_HOSTS` overrides that path). The file is `{ "hosts": [ ... ] }`
+with `alias`, `tailscaleName`, `sshPort`, `user`, `identityFile`, `os`
+(`macOS`, `linux` or `windows`) and `t3Port`. Private keys stay on the machine.
+Hosts without an identity file use existing SSH configuration or Tailscale SSH;
+login is checked separately. An absent file checks this machine only.
 
 `personal workstation net check` is read-only. For each host it checks, in order:
 
@@ -96,7 +97,7 @@ as a remote. Exit code 1 means at least one check failed.
 - `tailscale` / `code` wrappers in the global bin dir when the apps are installed but their CLIs are not on `PATH`
 - the background check (`personal workstation net watch install`): a launchd agent on macOS or a systemd user timer on Linux that runs `personal workstation net check --notify --quiet` every 5 minutes and posts a desktop notification when failures appear or clear. History: `<cache>/ws/net/check.log`.
 
-Adding a fleet machine: add it to `fleet.json`, then run `bash scripts/dev/project-action.sh fleet-sync` on the manager (`homelab converge` enrolls it). Workstation network diagnostics consume that same file; private connection overrides remain local.
+Add a host by editing the local hosts file, then run `personal workstation net fix`.
 
 ## Shared machine toolchain
 
@@ -121,13 +122,6 @@ embeds the machine runbook and an exact version table from the manifest. It is
 separate from the cloud app infrastructure guide. The site's `/llms.txt`
 provides the entry link. Run `bun run llms:sync` when changing setup instructions
 or tool pins, then `bun run check:llms` to verify all published copies.
-
-## Fleet
-
-Fleet machines, IDEs, the T3 mesh, the CLI proxy and monitoring are managed by
-[homelab](https://github.com/crvouga/homelab) (this repository pins it in
-`fleet.revision` and configures it in `fleet.json`). homelab no longer manages
-agent CLIs, providers, logins or T3 provider instances.
 
 Docker runtime setup on macOS is exposed through
 `personal workstation tools docker-setup`. The adapter runs the shared,

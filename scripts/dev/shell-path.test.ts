@@ -129,7 +129,7 @@ test.skipIf(!existsSync('/bin/bash'))(
     const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
     writeFileSync(
       startup,
-      `# user config\n# pinned tool shims first (homelab, keep this last)\nexport PATH=${quote(shims)}:"$PATH"\n`
+      `# user config\n# pinned tool shims first (external, keep this last)\nexport PATH=${quote(shims)}:"$PATH"\n`
     );
     try {
       configurePosixShellPath(bin, shims, home, home);

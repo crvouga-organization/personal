@@ -42,10 +42,6 @@ bun run vault:edit           # interactive secret editor (--dry-run, --demo)
 
 [CI](.github/workflows/ci.yml) gates every PR and calls [Deploy](.github/workflows/deploy.yml) on `main`. [Maintenance](.github/workflows/maintenance.yml) runs daily health and update PRs.
 
-## Fleet
-
-Developer machines are managed by [homelab](https://github.com/crvouga/homelab); this repo holds only `fleet.json` and the pinned `fleet.revision`. Use `bun run fleet:preview` (`converge --dry-run`), `fleet:sync` (`converge`) and `fleet:health`.
-
 ## Agent guides
 
 [llms-local.txt](llms-local.txt) (machines and toolchain) and [llms-cloud.txt](llms-cloud.txt) (cloud apps) are generated from templates; [llms.txt](llms.txt) routes between them. Regenerate with `bun run llms:sync`.

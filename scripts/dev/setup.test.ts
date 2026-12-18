@@ -179,7 +179,7 @@ test('every base tool has locked artifacts for every supported OS/architecture',
   }
 });
 
-test('a global config published by homelab is left as the fleet published it', async () => {
+test('a global config published by another owner is left unchanged', async () => {
   const { mkdtempSync, mkdirSync, writeFileSync, rmSync } =
     await import('node:fs');
   const { tmpdir } = await import('node:os');
@@ -188,8 +188,8 @@ test('a global config published by homelab is left as the fleet published it', a
   const dir = join(temp, 'global');
   const source = join(temp, 'source');
   const markers = [
-    '# Managed by homelab bootstrap/setup.ts\n[tools]\n',
-    '# Managed by dev-fleet bootstrap/setup.ts\n[tools]\n',
+    '# Managed by other-owner bootstrap/setup.ts\n[tools]\n',
+    '# Managed by previous-fleet bootstrap/setup.ts\n[tools]\n',
   ];
   try {
     mkdirSync(dir);

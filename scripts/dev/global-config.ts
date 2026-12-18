@@ -12,11 +12,6 @@ import { homedir } from 'node:os';
 
 const MARKER = '# Managed by crvouga/workspace scripts/dev/setup.ts\n';
 const MANAGED = /^# Managed by \S+ \S*setup\.ts\n/;
-/** homelab publishes its own pinned toolchain config on every converge.
- * A machine that has not converged since the rename still carries the
- * dev-fleet marker; both belong to the fleet and must be left alone.
- */
-const FLEET_OWNED = /^# Managed by (?:dev-fleet|homelab) /;
 export const workspaceRoot = join(import.meta.dirname, '../..');
 
 export function globalConfigDir(): string {
@@ -45,9 +40,8 @@ export function assertManagedConfig(dir: string): void {
   }
 }
 
-/** False when the machine is in the fleet: its global config belongs to
- * homelab and is left as converge published it. This checkout's pins still
- * apply inside the checkout, through its own mise.toml.
+/** False when another owner published the global config. This checkout's pins
+ * still apply inside the checkout, through its own mise.toml.
  */
 export function publishGlobalConfig(
   dir: string,
@@ -55,8 +49,10 @@ export function publishGlobalConfig(
 ): boolean {
   assertManagedConfig(dir);
   const path = join(dir, 'config.toml');
-  if (existsSync(path) && FLEET_OWNED.test(readFileSync(path, 'utf8')))
-    return false;
+  if (existsSync(path)) {
+    const current = readFileSync(path, 'utf8');
+    if (MANAGED.test(current) && !current.startsWith(MARKER)) return false;
+  }
   mkdirSync(dir, { recursive: true });
   const config = readFileSync(join(root, 'mise.toml'), 'utf8');
   if (!existsSync(path) || readFileSync(path, 'utf8') !== MARKER + config)

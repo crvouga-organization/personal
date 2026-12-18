@@ -33,42 +33,35 @@ test('legacy domain tasks forward to personal rather than independent CLIs', () 
   for (const name of ['password-manager', 'health', 'health:fix', 'domains']) {
     expect(scripts[name]).toStartWith('bun run personal ');
   }
-  // Fleet tasks run the pinned homelab command (or move that pin to the
-  // latest homelab), not personal.
-  for (const name of Object.keys(scripts).filter(
-    (name) => name === 'cliproxy' || /^fleet(:|$)/.test(name)
-  ))
-    expect(scripts[name]).toMatch(
-      /^sh scripts\/dev\/fleet(-health|-latest)?\.sh/
-    );
+  for (const name of Object.keys(scripts)) {
+    expect(name).not.toMatch(/^fleet(:|$)/);
+    expect(name).not.toBe('cliproxy');
+  }
 });
 
-test('homelab stays a pinned command and is not imported', () => {
-  for (const name of readdirSync(join(root, 'packages'))) {
-    const path = join(root, 'packages', name, 'package.json');
-    if (!existsSync(path)) continue;
-    expect(readFileSync(path, 'utf8'), path).not.toContain(
-      '@crvouga/' + 'homelab'
-    );
-  }
-  const marker = '@crvouga/' + 'homelab';
+test('this repository does not name or invoke an external fleet registry', () => {
   const offenders: string[] = [];
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+      if (
+        entry.name === 'node_modules' ||
+        entry.name === 'dist' ||
+        entry.name === '.git'
+      )
+        continue;
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(path);
         continue;
       }
-      if (!/\.(ts|tsx|mjs|js)$/.test(entry.name)) continue;
+      if (entry.isSymbolicLink()) continue;
+      if (!/\.(ts|tsx|mjs|js|md|sh|ps1|yml|yaml|json|txt)$/.test(entry.name))
+        continue;
       const text = readFileSync(path, 'utf8');
-      if (text.includes(`${marker}/src`) || text.includes(`from '${marker}`))
-        offenders.push(path);
+      if (new RegExp('home' + 'lab', 'i').test(text)) offenders.push(path);
     }
   };
-  walk(join(root, 'packages'));
-  walk(join(root, 'scripts'));
+  walk(root);
   expect(offenders).toEqual([]);
 });
 
