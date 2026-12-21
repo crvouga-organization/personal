@@ -30,13 +30,13 @@ moved {
   to   = cloudflare_dns_record.inference_production
 }
 
-# Attach the Worker before changing the existing proxied record. The
-# discard prefix keeps the hostname on Cloudflare without an origin fallback.
+# Attach the Worker before retargeting the existing proxied CNAME.
+# The fallback stays on Cloudflare and requires the staging bearer.
 resource "cloudflare_dns_record" "inference_production" {
   zone_id = cloudflare_zone.primary.id
   name    = local.inference_staging.production_hostname
-  type    = "AAAA"
-  content = "100::"
+  type    = "CNAME"
+  content = cloudflare_workers_custom_domain.inference_staging.hostname
   ttl     = 1
   proxied = true
 
