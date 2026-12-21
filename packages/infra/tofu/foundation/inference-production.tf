@@ -1,10 +1,11 @@
 resource "cloudflare_workers_script" "inference_production" {
-  account_id         = var.cloudflare_account_id
-  script_name        = "inference"
-  main_module        = cloudflare_workers_script.inference_staging.main_module
-  content_type       = "application/javascript+module"
-  content            = data.http.inference_staging.response_body
-  compatibility_date = cloudflare_workers_script.inference_staging.compatibility_date
+  account_id          = var.cloudflare_account_id
+  script_name         = "inference"
+  main_module         = cloudflare_workers_script.inference_staging.main_module
+  content_type        = "application/javascript+module"
+  content             = data.http.inference_staging.response_body
+  compatibility_date  = cloudflare_workers_script.inference_staging.compatibility_date
+  compatibility_flags = cloudflare_workers_script.inference_staging.compatibility_flags
 
   bindings = sensitive(concat(local.inference_origin_bindings, [
     { type = "plain_text", name = "ALLOW_ANONYMOUS", text = "true" }

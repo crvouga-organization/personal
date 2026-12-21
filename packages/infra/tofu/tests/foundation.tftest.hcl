@@ -304,6 +304,7 @@ run "inference_production_gateway" {
     condition = (
       cloudflare_workers_route.inference_production.pattern == "llm.chrisvouga.dev/*" &&
       cloudflare_workers_route.inference_production.script == cloudflare_workers_script.inference_production.script_name &&
+      contains(cloudflare_workers_script.inference_production.compatibility_flags, "fetch_redirect_error") &&
       cloudflare_dns_record.inference_production.type == "AAAA" &&
       cloudflare_dns_record.inference_production.content == "100::" &&
       cloudflare_dns_record.inference_production.proxied &&
