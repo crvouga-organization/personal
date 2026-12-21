@@ -700,8 +700,8 @@
         "inference_staging": {
           "hostname": "inference-staging.chrisvouga.dev",
           "source": {
-            "revision": "41cd396a1af63e77ea4da6daad0582bd89b03106",
-            "sha256": "78f3be508a973a76b213961de974ba273943ad814eea283a1a698925492fe9e5"
+            "revision": "44e1f842324644e029f47ea1e09861a4d7d6635c",
+            "sha256": "9638ff41a7d6c209b7cb78d525c58436b12161f6aa00448402de4ff32dafed87"
           },
           "client_path": "inference/staging/client",
           "origins": {
