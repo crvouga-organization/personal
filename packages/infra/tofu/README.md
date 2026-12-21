@@ -174,7 +174,7 @@ OpenTofu. The app repository and consumers receive no deployment credentials.
 
 ## Inference staging
 
-The foundation root publishes the checksum-verified Homelab Worker at
+The foundation root publishes the checksum-verified inference Worker at
 `https://inference-staging.chrisvouga.dev`. Both inference endpoints require
 the bearer from `secret/inference/staging/client` (Vault KV v2 CLI path).
 The Worker authenticates to each staging origin with its Cloudflare Access
@@ -185,8 +185,8 @@ documents for each worker. Read `ORIGIN_TOKEN` from
 `secret/inference/staging/origins/<worker-id>` for the local listener and
 `TUNNEL_TOKEN` from `secret/inference/staging/tunnels/<worker-id>` for
 cloudflared. The existing admin policy authorizes these reads. Each connector
-forwards only its designated origin hostname to `127.0.0.1:11436`. The
-connectors and listeners are configured on the Homelab side.
+forwards only its designated origin hostname to `127.0.0.1:11436`. The independent
+worker configuration declares the connectors and listeners.
 
 ## External application ownership
 
