@@ -58,15 +58,15 @@ def translate(v, src, dst):
 
 REDACTED = '\u2022' * 6
 
-def blank_secrets(v, found, name=''):
-    """Secret values live outside settings.json; drop the "saved" markers so a copy shows them as unset."""
+def blank_private_values(v, found, name=''):
+    """Private values live outside settings.json; drop the "saved" markers so a copy shows them as unset."""
     if v == REDACTED:
         found.append(name)
         return ''
     if isinstance(v, list):
-        return [blank_secrets(x, found, name) for x in v]
+        return [blank_private_values(x, found, name) for x in v]
     if isinstance(v, dict):
-        out = {k: blank_secrets(x, found, k) for k, x in v.items()}
+        out = {k: blank_private_values(x, found, k) for k, x in v.items()}
         if 'name' in out and 'value' in out and 'secret' not in out and (out.get('sensitive') or out.get('valueRedacted')):
             found.append(out['name'])
             out['value'] = ''
@@ -90,7 +90,7 @@ def main():
         seen = json.loads(state_file.read_text())
     except Exception:
         seen = {}
-    status = dict(time=time.time(), unreachable=[], approved=[], added=[], review=[], needsSecret=[], missingPath=[])
+    status = dict(time=time.time(), unreachable=[], approved=[], added=[], review=[], blankFields=[], missingPath=[])
     states = {}
     for h in HOSTS:
         try:
@@ -121,14 +121,14 @@ def main():
     for name, st in states.items():
         have = {identity(p['key'], p['row']) for p in st['providers']}
         items = []
-        secrets = {}
+        blank_names = {}  # provider id -> names (never values) of fields to fill in by hand
         for ident, (src, row, key) in pool.items():
             if ident in have:
                 continue
             found = []
-            row = translate(blank_secrets(copy.deepcopy(row), found), states[src]['home'], st['home'])
+            row = translate(blank_private_values(copy.deepcopy(row), found), states[src]['home'], st['home'])
             if found:
-                secrets[key] = found
+                blank_names[key] = found
             items.append(dict(key=key, row=row))
         if items:
             r = run(hosts[name], ['--adopt'], stdin=json.dumps(items))
@@ -137,13 +137,13 @@ def main():
                 status['added'] += ['%s %s' % (name, k) for k in out['added']]
                 status['review'] += ['%s %s: id already used by another provider' % (name, k) for k in out['skipped']]
                 status['missingPath'] += ['%s %s' % (name, k) for k in out['missing']]
-                for k, v in secrets.items():
+                for k, v in blank_names.items():
                     if k in out['added']:
-                        status['needsSecret'].append('%s %s: %s' % (name, k, ', '.join(v)))
+                        status['blankFields'].append('%s %s: %s' % (name, k, ', '.join(v)))
             else:
                 status['review'].append('%s: could not add providers' % name)
     pending = ROOT / 'hub-followups.log'
-    notes = status['needsSecret'] + status['missingPath']
+    notes = status['blankFields'] + status['missingPath']
     if notes:
         with open(pending, 'a') as f:
             f.write(''.join(time.strftime('%F %T ') + n + '\n' for n in notes))
