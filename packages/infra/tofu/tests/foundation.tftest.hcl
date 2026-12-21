@@ -295,3 +295,20 @@ run "inference_staging_gateway" {
     error_message = "The pinned module must serve only the staging domain and its origins must require the Access service identity."
   }
 }
+
+run "inference_production_gateway" {
+  command = plan
+
+  assert {
+    condition = (
+      cloudflare_workers_route.inference_production.pattern == "llm.chrisvouga.dev/*" &&
+      cloudflare_workers_route.inference_production.script == cloudflare_workers_script.inference_production.script_name &&
+      cloudflare_dns_record.inference_production.type == "AAAA" &&
+      cloudflare_dns_record.inference_production.content == "100::" &&
+      cloudflare_dns_record.inference_production.proxied &&
+      !cloudflare_workers_script_subdomain.inference_production.enabled &&
+      !cloudflare_workers_script_subdomain.inference_production.previews_enabled
+    )
+    error_message = "Production inference must route at the edge without a tunnel-backed DNS fallback."
+  }
+}

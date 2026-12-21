@@ -188,6 +188,15 @@ cloudflared. The existing admin policy authorizes these reads. Each connector
 forwards only its designated origin hostname to `127.0.0.1:11436`. The independent
 worker configuration declares the connectors and listeners.
 
+## Production inference
+
+The production route at `https://llm.chrisvouga.dev` uses the same authenticated
+Ubuntu origins. Its API accepts anonymous client requests, and the worker
+credentials stay at the edge. The proxied discard address gives the hostname
+a DNS record without providing a fallback origin. Apply this route after
+testing staging chat through every origin. Retire the old gateway after
+production completes discovery and chat directly at the edge.
+
 ## External application ownership
 
 External application repositories own their database schemas and migrations,

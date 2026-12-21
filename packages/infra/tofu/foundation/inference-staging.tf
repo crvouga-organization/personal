@@ -1,5 +1,11 @@
 locals {
   inference_staging = local.config.cloudflare.inference_staging
+  inference_origin_bindings = [
+    { type = "plain_text", name = "ORIGINS", text = jsonencode({ for id, origin in cloudflare_dns_record.inference_staging : id => "https://${origin.name}" }) },
+    { type = "secret_text", name = "ORIGIN_TOKENS", text = jsonencode({ for id, token in random_password.inference_staging_origin : id => token.result }) },
+    { type = "secret_text", name = "ACCESS_CLIENT_ID", text = cloudflare_zero_trust_access_service_token.inference_staging.client_id },
+    { type = "secret_text", name = "ACCESS_CLIENT_SECRET", text = cloudflare_zero_trust_access_service_token.inference_staging.client_secret }
+  ]
 }
 
 data "http" "inference_staging" {
@@ -96,13 +102,9 @@ resource "cloudflare_workers_script" "inference_staging" {
   content            = data.http.inference_staging.response_body
   compatibility_date = "2026-01-01"
 
-  bindings = sensitive([
-    { type = "secret_text", name = "CLIENT_TOKEN", text = random_password.inference_staging_client.result },
-    { type = "plain_text", name = "ORIGINS", text = jsonencode({ for id, origin in cloudflare_dns_record.inference_staging : id => "https://${origin.name}" }) },
-    { type = "secret_text", name = "ORIGIN_TOKENS", text = jsonencode({ for id, token in random_password.inference_staging_origin : id => token.result }) },
-    { type = "secret_text", name = "ACCESS_CLIENT_ID", text = cloudflare_zero_trust_access_service_token.inference_staging.client_id },
-    { type = "secret_text", name = "ACCESS_CLIENT_SECRET", text = cloudflare_zero_trust_access_service_token.inference_staging.client_secret }
-  ])
+  bindings = sensitive(concat(local.inference_origin_bindings, [
+    { type = "secret_text", name = "CLIENT_TOKEN", text = random_password.inference_staging_client.result }
+  ]))
 
   lifecycle { prevent_destroy = true }
 }

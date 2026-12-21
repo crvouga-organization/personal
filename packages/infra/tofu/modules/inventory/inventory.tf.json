@@ -541,13 +541,6 @@
               "ttl": 1,
               "proxied": true
             },
-            "llm.chrisvouga.dev_CNAME": {
-              "name": "llm.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "c04e2181-0102-4ce2-9609-59d2749a8c4f.cfargotunnel.com",
-              "ttl": 1,
-              "proxied": true
-            },
             "lm-studio.chrisvouga.dev_CNAME": {
               "name": "lm-studio.chrisvouga.dev",
               "type": "CNAME",
@@ -699,8 +692,9 @@
         },
         "inference_staging": {
           "hostname": "inference-staging.chrisvouga.dev",
+          "production_hostname": "llm.chrisvouga.dev",
           "source": {
-            "revision": "41cd396a1af63e77ea4da6daad0582bd89b03106",
+            "revision": "93d85da88389186a91eeb843e99d262050b6f7ce",
             "sha256": "78f3be508a973a76b213961de974ba273943ad814eea283a1a698925492fe9e5"
           },
           "client_path": "inference/staging/client",
