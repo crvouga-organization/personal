@@ -132,6 +132,21 @@ class Policy(Home):
         self.assertEqual(json.loads(other_settings.read_text())['providerInstances']['claude_new']['config']['homePath'], str(other / 'x'))
         self.assertEqual(hub()['added'], [])
 
+    def test_hub_never_copies_or_records_private_values(self):
+        other = self.home / 'other'; other_settings, _ = self.machine(other)
+        row = dict(driver='claudeAgent', displayName='Claude — new', enabled=True, environment=[
+            dict(name='API_TOKEN', value='private-value', sensitive=True)])
+        d = json.loads(self.settings.read_text()); d['providerInstances']['claude_new'] = row; self.settings.write_text(json.dumps(d))
+        d = json.loads(self.baseline.read_text()); d['claude_new'] = row; self.baseline.write_text(json.dumps(d))
+        env = dict(os.environ, T3_HUB_HOSTS=json.dumps([dict(name=n, home=str(h)) for n, h in (('a', self.home), ('b', other))]))
+        r = subprocess.run([sys.executable, '-B', str(HERE / 'hub.py')], capture_output=True, text=True, env=env)
+        self.assertEqual(json.loads(r.stdout)['blankFields'], ['b claude_new: API_TOKEN'])
+        state = self.home / '.local/share/t3-provider-policy'
+        written = r.stdout + r.stderr + ''.join(p.read_text() for p in state.glob('hub-*'))
+        written += ''.join(p.read_bytes().decode('utf-8', 'replace') for p in other.rglob('*') if p.is_file())
+        self.assertIn('API_TOKEN', written)
+        self.assertNotIn('private-value', written)
+
 class Setup(Home):
     def test_schedules_run_tracked_files(self):
         for label in install.JOBS:
