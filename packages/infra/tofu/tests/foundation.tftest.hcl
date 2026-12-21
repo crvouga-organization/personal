@@ -271,3 +271,27 @@ run "bundled_worker_routes_and_bindings" {
     error_message = "Workers must serve from the managed routes rather than workers.dev."
   }
 }
+
+run "inference_staging_gateway" {
+  command = plan
+  assert {
+    condition = toset(keys(cloudflare_zero_trust_tunnel_cloudflared.inference_staging)) == toset(["mac-mini-asahi", "mac-studio-asahi", "ms-a2-2"]) && alltrue([
+      for id, tunnel in cloudflare_zero_trust_tunnel_cloudflared_config.inference_staging :
+      tunnel.config.ingress[0].service == "http://127.0.0.1:11436" &&
+      tunnel.config.ingress[0].hostname == cloudflare_zero_trust_access_application.inference_staging[id].domain &&
+      tunnel.config.ingress[1].service == "http_status:404" &&
+      length(tunnel.config.ingress) == 2
+    ])
+    error_message = "Each staging origin must have a dedicated Access application and a tunnel with only loopback ingress and a final 404."
+  }
+  assert {
+    condition = (
+      cloudflare_zero_trust_access_policy.inference_staging.decision == "non_identity" &&
+      cloudflare_workers_script.inference_staging.main_module == "worker.mjs" &&
+      cloudflare_workers_custom_domain.inference_staging.hostname == "inference-staging.chrisvouga.dev" &&
+      !cloudflare_workers_script_subdomain.inference_staging.enabled &&
+      !cloudflare_workers_script_subdomain.inference_staging.previews_enabled
+    )
+    error_message = "The pinned module must serve only the staging domain and its origins must require the Access service identity."
+  }
+}
