@@ -89,12 +89,13 @@ data "cloudflare_zero_trust_tunnel_cloudflared_token" "inference_staging" {
 }
 
 resource "cloudflare_workers_script" "inference_staging" {
-  account_id         = var.cloudflare_account_id
-  script_name        = "inference-staging"
-  main_module        = "worker.mjs"
-  content_type       = "application/javascript+module"
-  content            = data.http.inference_staging.response_body
-  compatibility_date = "2026-01-01"
+  account_id          = var.cloudflare_account_id
+  script_name         = "inference-staging"
+  main_module         = "worker.mjs"
+  content_type        = "application/javascript+module"
+  content             = data.http.inference_staging.response_body
+  compatibility_date  = "2026-01-01"
+  compatibility_flags = ["fetch_redirect_error"]
 
   bindings = sensitive([
     { type = "secret_text", name = "CLIENT_TOKEN", text = random_password.inference_staging_client.result },

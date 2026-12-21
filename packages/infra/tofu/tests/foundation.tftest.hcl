@@ -288,6 +288,7 @@ run "inference_staging_gateway" {
     condition = (
       cloudflare_zero_trust_access_policy.inference_staging.decision == "non_identity" &&
       cloudflare_workers_script.inference_staging.main_module == "worker.mjs" &&
+      contains(cloudflare_workers_script.inference_staging.compatibility_flags, "fetch_redirect_error") &&
       cloudflare_workers_custom_domain.inference_staging.hostname == "inference-staging.chrisvouga.dev" &&
       !cloudflare_workers_script_subdomain.inference_staging.enabled &&
       !cloudflare_workers_script_subdomain.inference_staging.previews_enabled
