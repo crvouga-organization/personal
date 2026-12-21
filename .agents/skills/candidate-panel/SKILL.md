@@ -1,1 +1,0 @@
-../../commands/candidate-panel.md

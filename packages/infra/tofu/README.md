@@ -407,7 +407,7 @@ through the main-branch CI/deployment path; never apply from a feature branch.
 The conditional untaint step in `.github/actions/tofu/action.yml` is retained
 for Railway provider 0.6.2. That provider can create a service and volume, then
 return a null volume read-back and leave the existing service tainted. The
-step inspects state and only untaints `fleet-controller`, `zoomies` and `cli-proxy` when
+step inspects state and only untaints `fleet-controller` and `zoomies` when
 marked tainted; the ordinary refreshed saved plan and `prevent_destroy`
 remain authoritative. Remove this compatibility step only after a provider
 upgrade proves volume creation/read-back and subsequent plans are stable.
@@ -448,21 +448,6 @@ gh workflow run maintenance.yml --ref <diagnostic-branch> -f task=storage-metada
 This reads production object headers and bucket lock rules without printing
 object contents, credentials or signed URLs. It never changes the ownership
 record, retention rules or stored data.
-
-## CLI proxy
-
-`cli-proxy.chrisvouga.dev` is the `cli-proxy` Railway service
-([packages/cliproxy](../../cliproxy/README.md)): an ordinary inventory service
-with a volume, a Railway custom domain and a DNS-only CNAME, like Zoomies. Its
-keys and restic password are `CLIPROXY_FLEET_*` fields of `secret/personal/prd`.
-
-The service replaced a connector on a developer machine. The removal blocks in
-`foundation/retired-local-tunnels.tf` and `vault/retired-local-tunnels.tf`
-forgot that connector's Cloudflare tunnel `cli-proxy` and Vault document
-`secret/cliproxy-fleet/tunnel` without destroying them, and the services root
-imported the existing `cli-proxy.chrisvouga.dev` record instead of creating a
-second one. Delete the tunnel and the document by hand once the old connector
-is stopped.
 
 ## Dashboard public hostname
 

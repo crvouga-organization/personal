@@ -15,7 +15,6 @@ COPY package.json bun.lock tsconfig.strict.json ./
 COPY packages/portfolio/package.json ./packages/portfolio/
 COPY packages/assert/package.json ./packages/assert/
 COPY packages/admin-ui/package.json ./packages/admin-ui/
-COPY packages/cliproxy/package.json ./packages/cliproxy/
 COPY packages/auth-relay/package.json ./packages/auth-relay/
 COPY packages/personal-cli/package.json ./packages/personal-cli/
 COPY packages/infra/package.json ./packages/infra/

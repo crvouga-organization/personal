@@ -1,10 +1,6 @@
 {
   "import": [
     {
-      "to": "module.service[\"cli-proxy\"].cloudflare_dns_record.traffic",
-      "id": "83db052d18159889dd290724ac7d52d9/a0c02c15fa644036a388a9bff6e0b44d"
-    },
-    {
       "to": "module.service[\"portfolio\"].cloudflare_dns_record.traffic",
       "id": "83db052d18159889dd290724ac7d52d9/a34829a2533d115d4b3b1d055cc173c6"
     },

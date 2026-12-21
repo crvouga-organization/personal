@@ -316,7 +316,7 @@ run "proxy_tunnel_credential_is_retired" {
   command = plan
   assert {
     condition     = !contains(keys(vault_kv_secret_v2.local_tunnel), "cli-proxy")
-    error_message = "The CLI proxy runs on Railway and has no connector credential."
+    error_message = "The removed CLI proxy has no connector credential."
   }
 }
 

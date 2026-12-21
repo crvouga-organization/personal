@@ -6,7 +6,6 @@ import { errorMessage, mapLimit, type HealthContext } from "./context.js";
 import { fail, pass, skip, warn, type CheckResult } from "./report.js";
 import { tunnelHostnames } from "./targets.js";
 import { checkVolumes } from './check-volumes.js';
-import { checkCliProxyAuthentication } from './check-cliproxy.js';
 
 const CONCURRENCY = 6;
 /** Cloudflare's answer when a tunnel has no connected connector. */
@@ -75,7 +74,7 @@ export async function checkServices(ctx: HealthContext): Promise<readonly CheckR
     ...(ctx.config.cloudflare?.redirects ?? []).map((redirect) => () => checkRedirect(ctx, redirect)),
   ];
   const results = await mapLimit(probes, CONCURRENCY, (probe) => probe());
-  return [...results, ...await checkCliProxyAuthentication(ctx), ...await checkVolumes(ctx)];
+  return [...results, ...await checkVolumes(ctx)];
 }
 
 /**
