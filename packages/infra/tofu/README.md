@@ -474,9 +474,11 @@ This reads production object headers and bucket lock rules without printing
 object contents, credentials or signed URLs. It never changes the ownership
 record, retention rules or stored data.
 
-## Retired workstation dashboard
+## Workstation dashboard
 
-The Beszel dashboard DNS, tunnel and Vault connector document are retired.
-The dedicated backup bucket is retained for recovery. The existing
+The Beszel hostname routes through a managed Cloudflare tunnel to the
+manager's native hub on loopback port 8090. The manager reads the connector
+token from an isolated Vault document. The dedicated backup bucket is
+retained for recovery. The existing
 `fleet-worker-ms-a2-1` token keeps its policy name so it does not need to be
 reissued.

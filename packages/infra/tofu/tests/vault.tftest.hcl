@@ -86,6 +86,7 @@ override_data {
       r2_access_key_id     = "r2-key"
       r2_secret_access_key = "r2-secret"
       router_token         = "router-token"
+      local_tunnel_tokens  = { beszel = "fixture-beszel-tunnel" }
       inference_staging_credentials = {
         client_token  = "fixture-client"
         origin_tokens = { for id in ["mac-mini-asahi", "mac-studio-asahi", "ms-a2-2"] : id => "fixture-origin-${id}" }
@@ -324,11 +325,11 @@ run "proxy_tunnel_credential_is_retired" {
   }
 }
 
-run "dashboard_tunnel_credential_is_retired" {
+run "dashboard_tunnel_credential_is_isolated" {
   command = plan
   assert {
-    condition     = !contains(keys(vault_kv_secret_v2.local_tunnel), "beszel")
-    error_message = "The workstation dashboard has no connector credential."
+    condition     = vault_kv_secret_v2.local_tunnel["beszel"].name == "beszel/tunnel"
+    error_message = "The workstation dashboard has an isolated connector credential."
   }
 }
 

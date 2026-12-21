@@ -35,31 +35,3 @@ removed {
   from = cloudflare_dns_record.retired_cli_proxy
   lifecycle { destroy = false }
 }
-
-# Retire the workstation-hosted dashboard while retaining its backup storage.
-moved {
-  from = cloudflare_zero_trust_tunnel_cloudflared.additional["beszel"]
-  to   = cloudflare_zero_trust_tunnel_cloudflared.retired_beszel
-}
-removed {
-  from = cloudflare_zero_trust_tunnel_cloudflared.retired_beszel
-  lifecycle { destroy = true }
-}
-
-moved {
-  from = cloudflare_zero_trust_tunnel_cloudflared_config.additional["beszel"]
-  to   = cloudflare_zero_trust_tunnel_cloudflared_config.retired_beszel
-}
-removed {
-  from = cloudflare_zero_trust_tunnel_cloudflared_config.retired_beszel
-  lifecycle { destroy = true }
-}
-
-moved {
-  from = cloudflare_dns_record.local_tunnel["beszel"]
-  to   = cloudflare_dns_record.retired_beszel
-}
-removed {
-  from = cloudflare_dns_record.retired_beszel
-  lifecycle { destroy = true }
-}

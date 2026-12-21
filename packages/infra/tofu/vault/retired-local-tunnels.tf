@@ -12,13 +12,3 @@ removed {
   from = vault_kv_secret_v2.retired_cli_proxy_tunnel
   lifecycle { destroy = false }
 }
-
-# Retire the workstation-hosted dashboard while retaining its backup storage.
-moved {
-  from = vault_kv_secret_v2.local_tunnel["beszel"]
-  to   = vault_kv_secret_v2.retired_beszel
-}
-removed {
-  from = vault_kv_secret_v2.retired_beszel
-  lifecycle { destroy = true }
-}
