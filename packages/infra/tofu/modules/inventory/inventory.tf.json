@@ -695,26 +695,6 @@
                 "enabled": false
               }
             }
-          },
-          "beszel": {
-            "name": "beszel",
-            "hostname": "beszel.chrisvouga.dev",
-            "credential_path": "beszel/tunnel",
-            "config": {
-              "ingress": [
-                {
-                  "hostname": "beszel.chrisvouga.dev",
-                  "service": "http://hub:8090",
-                  "origin_request": {}
-                },
-                {
-                  "service": "http_status:404"
-                }
-              ],
-              "warp_routing": {
-                "enabled": false
-              }
-            }
           }
         },
         "bundled_workers": {},
@@ -1399,13 +1379,6 @@
           }
         ],
         "kv_keys": [
-          {
-            "name": "BESZEL_FLEET_AUTH",
-            "configs": ["prd"],
-            "used_by": ["fleet-monitoring"],
-            "required": true,
-            "generated": true
-          },
           {
             "name": "FLEET_CONTROLLER_ADMIN_TOKEN",
             "configs": ["prd"],
