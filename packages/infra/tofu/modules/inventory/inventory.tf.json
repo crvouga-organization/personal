@@ -671,6 +671,26 @@
           }
         },
         "additional_tunnels": {
+          "beszel": {
+            "name": "beszel",
+            "hostname": "beszel.chrisvouga.dev",
+            "credential_path": "beszel/tunnel",
+            "config": {
+              "ingress": [
+                {
+                  "service": "http://127.0.0.1:8090",
+                  "hostname": "beszel.chrisvouga.dev",
+                  "origin_request": {}
+                },
+                {
+                  "service": "http_status:404"
+                }
+              ],
+              "warp_routing": {
+                "enabled": false
+              }
+            }
+          },
           "llm": {
             "name": "llm",
             "config": {

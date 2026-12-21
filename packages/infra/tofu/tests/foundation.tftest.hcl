@@ -220,11 +220,11 @@ run "proxy_tunnel_is_retired" {
   }
 }
 
-run "dashboard_public_route_is_retired" {
+run "dashboard_public_route_is_managed" {
   command = plan
   assert {
-    condition     = !contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "beszel") && !contains(keys(cloudflare_dns_record.local_tunnel), "beszel")
-    error_message = "The workstation dashboard has no managed tunnel or DNS record."
+    condition     = contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "beszel") && cloudflare_dns_record.local_tunnel["beszel"].proxied
+    error_message = "The workstation dashboard has a managed tunnel and proxied DNS record."
   }
   assert {
     condition     = contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "llm")
