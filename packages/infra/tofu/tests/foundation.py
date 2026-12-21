@@ -65,6 +65,23 @@ def plan(directory, test, live=False):
                     or line.startswith("Success!")))
 
 
+def validate_import_addresses():
+    # Mock plans omit imports. Check real adoption declarations before planning.
+    foundation = tofu_root / "foundation"
+    imports = json.loads((foundation / "imports.tf.json").read_text())["import"]
+    moved_from = {
+        address
+        for source in foundation.glob("*.tf")
+        for address in re.findall(r"(?m)^moved \{\s*\n\s*from\s*=\s*(.+)$", source.read_text())
+    }
+    stale = sorted(moved_from.intersection(entry["to"] for entry in imports))
+    if stale:
+        raise RuntimeError("Import targets moved to new addresses: " + ", ".join(stale))
+
+
+validate_import_addresses()
+
+
 with tempfile.TemporaryDirectory(prefix="workspace-tofu-foundation-") as directory:
     plan(directory, tests.read_text())
 with tempfile.TemporaryDirectory(prefix="workspace-tofu-foundation-live-") as directory:
