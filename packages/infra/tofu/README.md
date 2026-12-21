@@ -449,6 +449,9 @@ This reads production object headers and bucket lock rules without printing
 object contents, credentials or signed URLs. It never changes the ownership
 record, retention rules or stored data.
 
-## Dashboard public hostname
+## Retired workstation dashboard
 
-Inventory `cloudflare.additional_tunnels.beszel` declares the remotely configured tunnel for the dashboard at `beszel.chrisvouga.dev`; its `credential_path` opts into foundation-owned proxied DNS and the isolated `secret/beszel/tunnel` document. The hub runs on the machine that reads the token with the operator's own Vault session; no managed policy grants that document. The `fleet-worker-ms-a2-1` token keeps its `beszel-hub-read` policy name, which now grants only what `personal-read` does, because changing a managed token's policies reissues it.
+The Beszel dashboard DNS, tunnel and Vault connector document are retired.
+The dedicated backup bucket is retained for recovery. The existing
+`fleet-worker-ms-a2-1` token keeps its policy name so it does not need to be
+reissued.

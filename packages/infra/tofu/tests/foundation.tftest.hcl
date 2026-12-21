@@ -220,15 +220,15 @@ run "proxy_tunnel_is_retired" {
   }
 }
 
-run "dashboard_public_route" {
+run "dashboard_public_route_is_retired" {
   command = plan
   assert {
-    condition     = cloudflare_dns_record.local_tunnel["beszel"].name == "beszel.chrisvouga.dev" && cloudflare_dns_record.local_tunnel["beszel"].proxied
-    error_message = "The dashboard hostname must use Cloudflare HTTPS to the managed tunnel."
+    condition     = !contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "beszel") && !contains(keys(cloudflare_dns_record.local_tunnel), "beszel")
+    error_message = "The workstation dashboard has no managed tunnel or DNS record."
   }
   assert {
-    condition     = cloudflare_zero_trust_tunnel_cloudflared_config.additional["beszel"].config.ingress[0].service == "http://hub:8090"
-    error_message = "Tunnel traffic must reach the Beszel hub inside its Compose network."
+    condition     = contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "llm")
+    error_message = "The inference API still has its managed tunnel."
   }
 }
 
