@@ -697,6 +697,19 @@
             }
           }
         },
+        "inference_staging": {
+          "hostname": "inference-staging.chrisvouga.dev",
+          "source": {
+            "revision": "41cd396a1af63e77ea4da6daad0582bd89b03106",
+            "sha256": "78f3be508a973a76b213961de974ba273943ad814eea283a1a698925492fe9e5"
+          },
+          "client_path": "inference/staging/client",
+          "origins": {
+            "mac-mini-asahi": "inference-staging-mac-mini-asahi.chrisvouga.dev",
+            "mac-studio-asahi": "inference-staging-mac-studio-asahi.chrisvouga.dev",
+            "ms-a2-2": "inference-staging-ms-a2-2.chrisvouga.dev"
+          }
+        },
         "bundled_workers": {},
         "redirect_ruleset_name": "Redirect rules ruleset"
       },
