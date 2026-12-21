@@ -1,0 +1,15 @@
+{
+  "hosts": ["worker-1", "worker-2"],
+  "codexLogins": {
+    "codex": {
+      "email": "second@example.com",
+      "home": ".codex-accounts/second",
+      "shadow": true
+    },
+    "codex_2": {
+      "email": "main@example.com",
+      "home": ".codex",
+      "shadow": false
+    }
+  }
+}

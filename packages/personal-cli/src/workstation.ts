@@ -15,7 +15,7 @@ export function registerWorkstation(
     .allowUnknownOption()
     .addHelpText(
       'after',
-      '\nDomains: tools, openrouter, net.\nLocal operations: status, doctor, cleanup, install, uninstall, update, vault.\nExamples: personal workstation tools check --json --non-interactive\nLeaf operations/help require the personal checkout and Bun. Use --workspace PATH or PERSONAL_WORKSPACE.\nInspect leaf --help for mutation controls.'
+      '\nDomains: tools, openrouter, net, providers.\nLocal operations: status, doctor, cleanup, install, uninstall, update, vault.\nExamples: personal workstation tools check --json --non-interactive\nLeaf operations/help require the personal checkout and Bun. Use --workspace PATH or PERSONAL_WORKSPACE.\nInspect leaf --help for mutation controls.'
     )
     .action(
       async (
