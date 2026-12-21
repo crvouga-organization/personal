@@ -678,7 +678,7 @@
             "config": {
               "ingress": [
                 {
-                  "service": "http://127.0.0.1:8090",
+                  "service": "http://hub:8090",
                   "hostname": "beszel.chrisvouga.dev",
                   "origin_request": {}
                 },
