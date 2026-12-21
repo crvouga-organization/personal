@@ -477,8 +477,9 @@ record, retention rules or stored data.
 ## Workstation dashboard
 
 The Beszel hostname routes through a managed Cloudflare tunnel to the
-manager's native hub on loopback port 8090. The manager reads the connector
-token from an isolated Vault document. The dedicated backup bucket is
+hub container on the fleet's anchor worker. Its connector runs in the same
+Compose project and reaches the hub by its service name on port 8090. The
+anchor reads the connector token from an isolated Vault document. The dedicated backup bucket is
 retained for recovery. The existing
 `fleet-worker-ms-a2-1` token keeps its policy name so it does not need to be
 reissued.
