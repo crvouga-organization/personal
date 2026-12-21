@@ -49,6 +49,5 @@ crash.log
 # Content-validated formatting results.
 .cache/prettier
 
-packages/portfolio/eval/out/
 
 /packages/infra/tofu/foundation/worker-bundles/

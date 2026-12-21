@@ -109,7 +109,7 @@ Each role now has a cited market research of what its readers scan for. `/gaps/`
 57. **open** — Engagement terms for contract work: W2, 1099 or corp-to-corp; rate band or "on request"; earliest start. The contractor research scores this as a screening item and it is the only criterion graded missing outright.
 58. **open** — Certifications: the contractor research notes the AWS Solutions Architect certification as a common screen. Worth it only if you plan to pursue contract work; the market findings rate certifications below hands-on evidence for senior roles.
 
-## Raised by the candidate panel (2026-11-30) — `eval/`
+## Questions raised on 2026-11-30
 
 48. **answered from public evidence** — gamezilla offline conflict resolution: edits queue on the device and replay on the server's confirmed order, so a later edit or deletion by someone else is never overwritten by an earlier save's confirmation (`specs/sync-engine/note-conflicts.feature`; the gamezilla case study in `src/knowledge/case-studies/`).
 49. **answered from public evidence** — Outside use: headless-combobox has 46 GitHub stars and 265 npm downloads in the last month (2026-11-30); emulates has 5 stars. → `src/knowledge/measured/evidence.ts`

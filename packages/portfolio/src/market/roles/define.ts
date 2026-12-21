@@ -1,7 +1,7 @@
 /**
  * A target role: which slice of the job market it is, who reads for it, and
  * the hand-written pitch written for those readers. One file per role in this
- * directory. The evaluation panel (`eval/`) uses each one as a hiring brief.
+ * directory.
  */
 import type { Context, JobFamily, SegmentLevel } from '../landscape-types';
 

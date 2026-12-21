@@ -31,3 +31,13 @@ removed {
   from = module.retired_router
   lifecycle { destroy = true }
 }
+
+# Destroy the proxy instance without changing protection on active services.
+moved {
+  from = module.service["cli-proxy"]
+  to   = module.retired_cli_proxy
+}
+removed {
+  from = module.retired_cli_proxy
+  lifecycle { destroy = true }
+}
