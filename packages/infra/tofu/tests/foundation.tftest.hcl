@@ -216,7 +216,7 @@ run "proxy_tunnel_is_retired" {
   command = plan
   assert {
     condition     = !contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "cli-proxy") && !contains(keys(cloudflare_dns_record.local_tunnel), "cli-proxy")
-    error_message = "The CLI proxy runs on Railway; it gets no tunnel and its hostname belongs to the services root."
+    error_message = "The removed CLI proxy has no managed local tunnel or DNS record."
   }
 }
 

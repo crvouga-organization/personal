@@ -226,7 +226,9 @@ resource "vault_kv_secret_v2" "personal" {
   # contains them. Do not remove unrelated application values from that export.
   data_json = jsonencode(merge({
     for name, value in var.secrets[each.key] : name => value
-    if !contains(["TURBO_TOKEN", "TURBO_API", "TURBO_TEAM", "FLEET_ADMIN_TOKEN", "FLEET_SESSION_SECRET", "FLEET_ROLE_TOKEN_HASHES", "MOCKINGBIRD_FLEET_OPERATOR_TOKEN"], name)
+    if !contains(["TURBO_TOKEN", "TURBO_API", "TURBO_TEAM", "FLEET_ADMIN_TOKEN", "FLEET_SESSION_SECRET", "FLEET_ROLE_TOKEN_HASHES", "MOCKINGBIRD_FLEET_OPERATOR_TOKEN",
+      "CLIPROXY_FLEET_CLIENT_API_KEY", "CLIPROXY_FLEET_MANAGEMENT_KEY", "CLIPROXY_FLEET_RESTIC_PASSWORD"
+    ], name)
   }, local.managed_values[each.key]))
   lifecycle {
     prevent_destroy = true
