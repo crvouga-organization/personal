@@ -192,8 +192,8 @@ worker configuration declares the connectors and listeners.
 
 The production route at `https://llm.chrisvouga.dev` uses the same authenticated
 Ubuntu origins. Its API accepts anonymous client requests, and the worker
-credentials stay at the edge. The proxied discard address gives the hostname
-a DNS record without providing a fallback origin. Apply this route after
+credentials stay at the edge. The existing proxied CNAME points to the
+authenticated staging Worker, so it has no dependency on the old tunnel. Apply this route after
 testing staging chat through every origin. Retire the old gateway after
 production completes discovery and chat directly at the edge.
 
