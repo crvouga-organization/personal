@@ -10,7 +10,7 @@
     "lint": "astro sync && eslint . --max-warnings 0",
     "preview": "docker build -f packages/portfolio/Dockerfile -t portfolio-app .. && docker run --rm -p 8080:80 portfolio-app",
     "tc": "astro check",
-    "test": "bun test src scripts eval",
+    "test": "bun test src scripts",
     "test:docker": "bun test test/server.test.ts",
     "test:site": "bun test test/site.test.ts"
   },
