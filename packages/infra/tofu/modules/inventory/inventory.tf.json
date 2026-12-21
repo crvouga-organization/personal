@@ -721,6 +721,7 @@
           "origins": {
             "mac-mini-asahi": "inference-staging-mac-mini-asahi.chrisvouga.dev",
             "mac-studio-asahi": "inference-staging-mac-studio-asahi.chrisvouga.dev",
+            "ms-a2-1": "inference-staging-ms-a2-1.chrisvouga.dev",
             "ms-a2-2": "inference-staging-ms-a2-2.chrisvouga.dev"
           }
         },

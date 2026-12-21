@@ -275,7 +275,7 @@ run "bundled_worker_routes_and_bindings" {
 run "inference_staging_gateway" {
   command = plan
   assert {
-    condition = toset(keys(cloudflare_zero_trust_tunnel_cloudflared.inference_staging)) == toset(["mac-mini-asahi", "mac-studio-asahi", "ms-a2-2"]) && alltrue([
+    condition = toset(keys(cloudflare_zero_trust_tunnel_cloudflared.inference_staging)) == toset(["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"]) && alltrue([
       for id, tunnel in cloudflare_zero_trust_tunnel_cloudflared_config.inference_staging :
       tunnel.config.ingress[0].service == "http://127.0.0.1:11436" &&
       tunnel.config.ingress[0].hostname == cloudflare_zero_trust_access_application.inference_staging[id].domain &&
