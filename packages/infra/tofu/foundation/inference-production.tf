@@ -30,13 +30,14 @@ moved {
   to   = cloudflare_dns_record.inference_production
 }
 
-# The route answers every request, so the record only has to be proxied. The
-# placeholder reaches nothing should the route ever be missing.
+# The route answers every request, so the record only has to be proxied. The apex
+# holds the placeholder address and reaches nothing should the route ever be
+# missing. It stays a CNAME: the provider replaces a record to change its type.
 resource "cloudflare_dns_record" "inference_production" {
   zone_id = cloudflare_zone.primary.id
   name    = local.inference_staging.production_hostname
-  type    = "A"
-  content = local.config.cloudflare.placeholder_ipv4
+  type    = "CNAME"
+  content = cloudflare_dns_record.redirect.name
   ttl     = 1
   proxied = true
 
