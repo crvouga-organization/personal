@@ -301,8 +301,9 @@ run "inference_production_gateway" {
       cloudflare_workers_route.inference_production.script == cloudflare_workers_script.inference_production.script_name &&
       contains(cloudflare_workers_script.inference_production.compatibility_flags, "fetch_redirect_error") &&
       cloudflare_workers_script.inference_production.main_module == "worker.mjs" &&
-      cloudflare_dns_record.inference_production.type == "A" &&
-      cloudflare_dns_record.inference_production.content == "192.0.2.1" &&
+      cloudflare_dns_record.inference_production.type == "CNAME" &&
+      cloudflare_dns_record.inference_production.content == cloudflare_dns_record.redirect.name &&
+      cloudflare_dns_record.redirect.content == "192.0.2.1" &&
       cloudflare_dns_record.inference_production.proxied &&
       !cloudflare_workers_script_subdomain.inference_production.enabled &&
       !cloudflare_workers_script_subdomain.inference_production.previews_enabled
