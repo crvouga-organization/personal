@@ -25,26 +25,6 @@
       "id": "83db052d18159889dd290724ac7d52d9"
     },
     {
-      "to": "cloudflare_dns_record.additional[\"filestash.chrisvouga.dev_A\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/d760fe8f5cb2571de63366def5696072"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"pgweb.chrisvouga.dev_A\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/c8ddc12360b5f02110ce145445ed97c5"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"_acme-challenge.filestash.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/e546ab6f21dacfc1e088bf35476223ac"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"_acme-challenge.pgweb.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/004483b037dc0938e31e55049aa78065"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"dozzle.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/2138f76d0111b0ba6fd64b3507635c28"
-    },
-    {
       "to": "cloudflare_dns_record.additional[\"links.resend.chrisvouga.dev_CNAME\"]",
       "id": "83db052d18159889dd290724ac7d52d9/644eb27d57349814ff4a099fe4b5663c"
     },
@@ -53,44 +33,12 @@
       "id": "83db052d18159889dd290724ac7d52d9/490be4024ff51bf2fcd212c5a18fa09d"
     },
     {
-      "to": "cloudflare_dns_record.additional[\"lm-studio.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/7e1611bc62712825c8c1e62a4b2ed4b1"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"netdata.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/c58f5964fc651b598849220a3bbefbb8"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"openai.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/9226262b3a6bafa70e1d39a9e1d91d64"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"orchestrator.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/568a324d3a36ede18f6fc1cbfcc128ca"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"svelte.headlesscombobox.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/5b063632d99755441f9fa581fe27d576"
-    },
-    {
-      "to": "cloudflare_dns_record.additional[\"vllm.chrisvouga.dev_CNAME\"]",
-      "id": "83db052d18159889dd290724ac7d52d9/e12299a130d4e6c5f80ee98905b3027b"
-    },
-    {
       "to": "cloudflare_dns_record.additional[\"resend.chrisvouga.dev_MX\"]",
       "id": "83db052d18159889dd290724ac7d52d9/f978f9c18982994645b36c4fdc611f2b"
     },
     {
       "to": "cloudflare_dns_record.additional[\"send.resend.chrisvouga.dev_MX\"]",
       "id": "83db052d18159889dd290724ac7d52d9/79bcf845b418d79bf841c38518dd827f"
-    },
-    {
-      "to": "cloudflare_zero_trust_tunnel_cloudflared.additional[\"llm\"]",
-      "id": "2698e76355a8c8d1ee21e15fa9fd44f7/c04e2181-0102-4ce2-9609-59d2749a8c4f"
-    },
-    {
-      "to": "cloudflare_zero_trust_tunnel_cloudflared_config.additional[\"llm\"]",
-      "id": "2698e76355a8c8d1ee21e15fa9fd44f7/c04e2181-0102-4ce2-9609-59d2749a8c4f"
     },
     {
       "to": "railway_project.workspace",
@@ -111,10 +59,6 @@
     {
       "to": "cloudflare_ruleset.redirects",
       "id": "zones/83db052d18159889dd290724ac7d52d9/0f4a4b7e7e63431cbce6a2bb2cee3aa7"
-    },
-    {
-      "to": "cloudflare_ruleset.custom[\"firewall\"]",
-      "id": "zones/83db052d18159889dd290724ac7d52d9/242468406a594f919a70a41bf3291d80"
     },
     {
       "to": "github_repository_file.publish[\"violets-garden\"]",

@@ -172,13 +172,16 @@ foundation. Approval of a source update happens through the inventory PR. The
 production workflow uses the existing `CF_API_TOKEN` Actions secret for
 OpenTofu. The app repository and consumers receive no deployment credentials.
 
-## Inference staging
+## Inference gateway
 
 The foundation root publishes the checksum-verified inference Worker at
-`https://inference-staging.chrisvouga.dev`. Both inference endpoints require
-the bearer from `secret/inference/staging/client` (Vault KV v2 CLI path).
-The Worker authenticates to each staging origin with its Cloudflare Access
-service identity and that origin's own bearer.
+`https://llm.chrisvouga.dev`. Its API accepts anonymous client requests, and the
+worker credentials stay at the edge. A route attaches the Worker; the proxied
+record behind it is a placeholder. The Worker authenticates to each origin with
+its Cloudflare Access service identity and that origin's own bearer.
+
+There is no staging gateway. The origins, their tunnels and their Vault
+documents still have `staging` in their names but serve production.
 
 The existing encrypted foundation and Vault roots deliver separate KV v2
 documents for each worker. Read `ORIGIN_TOKEN` from
@@ -187,15 +190,6 @@ documents for each worker. Read `ORIGIN_TOKEN` from
 cloudflared. The existing admin policy authorizes these reads. Each connector
 forwards only its designated origin hostname to `127.0.0.1:11436`. The independent
 worker configuration declares the connectors and listeners.
-
-## Production inference
-
-The production route at `https://llm.chrisvouga.dev` uses the same authenticated
-Ubuntu origins. Its API accepts anonymous client requests, and the worker
-credentials stay at the edge. The existing proxied CNAME points to the
-authenticated staging Worker, so it has no dependency on the old tunnel. Apply this route after
-testing staging chat through every origin. Retire the old gateway after
-production completes discovery and chat directly at the edge.
 
 ## External application ownership
 

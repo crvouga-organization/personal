@@ -499,87 +499,10 @@
         "placeholder_ipv4": "192.0.2.1",
         "dns": {
           "records": {
-            "filestash.chrisvouga.dev_A": {
-              "name": "filestash.chrisvouga.dev",
-              "type": "A",
-              "content": "66.241.124.34",
-              "ttl": 1,
-              "proxied": false
-            },
-            "pgweb.chrisvouga.dev_A": {
-              "name": "pgweb.chrisvouga.dev",
-              "type": "A",
-              "content": "66.241.124.132",
-              "ttl": 1,
-              "proxied": false
-            },
-            "_acme-challenge.filestash.chrisvouga.dev_CNAME": {
-              "name": "_acme-challenge.filestash.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "filestash.chrisvouga.dev.gmyxjrn.flydns.net",
-              "ttl": 1,
-              "proxied": false
-            },
-            "_acme-challenge.pgweb.chrisvouga.dev_CNAME": {
-              "name": "_acme-challenge.pgweb.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "pgweb.chrisvouga.dev.26yr5j5.flydns.net",
-              "ttl": 1,
-              "proxied": false
-            },
-            "dozzle.chrisvouga.dev_CNAME": {
-              "name": "dozzle.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "origin.chrisvouga.dev",
-              "ttl": 1,
-              "proxied": true
-            },
             "links.resend.chrisvouga.dev_CNAME": {
               "name": "links.resend.chrisvouga.dev",
               "type": "CNAME",
               "content": "links1.resend-dns.com",
-              "ttl": 1,
-              "proxied": true
-            },
-            "lm-studio.chrisvouga.dev_CNAME": {
-              "name": "lm-studio.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "403cc4e7-9c77-4864-bfab-02b4dcf7aa46.cfargotunnel.com",
-              "ttl": 1,
-              "proxied": true
-            },
-            "netdata.chrisvouga.dev_CNAME": {
-              "name": "netdata.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "origin.chrisvouga.dev",
-              "ttl": 1,
-              "proxied": true
-            },
-            "openai.chrisvouga.dev_CNAME": {
-              "name": "openai.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "b90278cf-8b86-43ac-8081-81579a647a3b.cfargotunnel.com",
-              "ttl": 1,
-              "proxied": true
-            },
-            "orchestrator.chrisvouga.dev_CNAME": {
-              "name": "orchestrator.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "origin.chrisvouga.dev",
-              "ttl": 1,
-              "proxied": true
-            },
-            "svelte.headlesscombobox.chrisvouga.dev_CNAME": {
-              "name": "svelte.headlesscombobox.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "origin.chrisvouga.dev",
-              "ttl": 1,
-              "proxied": true
-            },
-            "vllm.chrisvouga.dev_CNAME": {
-              "name": "vllm.chrisvouga.dev",
-              "type": "CNAME",
-              "content": "3ad67333-bc04-4125-aacb-c423edc71535.cfargotunnel.com",
               "ttl": 1,
               "proxied": true
             },
@@ -634,42 +557,7 @@
             "status": 301
           }
         ],
-        "custom_rulesets": {
-          "firewall": {
-            "name": "default",
-            "description": "",
-            "kind": "zone",
-            "phase": "http_request_firewall_custom",
-            "rules": [
-              {
-                "action": "skip",
-                "expression": "(http.host eq \"lm-studio.chrisvouga.dev\")",
-                "description": "cursor-llm-allow: skip bot/WAF for lm-studio.chrisvouga.dev",
-                "enabled": true,
-                "action_parameters": {
-                  "phases": [
-                    "http_ratelimit",
-                    "http_request_sbfm",
-                    "http_request_firewall_managed"
-                  ],
-                  "products": [
-                    "zoneLockdown",
-                    "uaBlock",
-                    "bic",
-                    "hot",
-                    "securityLevel",
-                    "rateLimit",
-                    "waf"
-                  ],
-                  "ruleset": "current"
-                },
-                "logging": {
-                  "enabled": true
-                }
-              }
-            ]
-          }
-        },
+        "custom_rulesets": {},
         "additional_tunnels": {
           "beszel": {
             "name": "beszel",
@@ -690,34 +578,14 @@
                 "enabled": false
               }
             }
-          },
-          "llm": {
-            "name": "llm",
-            "config": {
-              "ingress": [
-                {
-                  "service": "http://127.0.0.1:1234",
-                  "hostname": "llm.chrisvouga.dev",
-                  "origin_request": {}
-                },
-                {
-                  "service": "http_status:404"
-                }
-              ],
-              "warp_routing": {
-                "enabled": false
-              }
-            }
           }
         },
         "inference_staging": {
-          "hostname": "inference-staging.chrisvouga.dev",
           "production_hostname": "llm.chrisvouga.dev",
           "source": {
             "revision": "78d55235609f9a165b96980eb4599c34128cd0f3",
             "sha256": "b0fbe68f6d3fdc41da894071f24682b408035149097e3a816666bed8bb1def88"
           },
-          "client_path": "inference/staging/client",
           "origins": {
             "mac-mini-asahi": "inference-staging-mac-mini-asahi.chrisvouga.dev",
             "mac-studio-asahi": "inference-staging-mac-studio-asahi.chrisvouga.dev",
@@ -783,7 +651,7 @@
             "actions_secrets": ["DOCKER_USERNAME", "DOCKER_PASSWORD"]
           },
           "headless-combobox": {
-            "description": "\u26a1\ufe0fZero dependencies \ud83d\udd0c Framework agnostic \ud83d\udcaa TypeScript \ud83e\udde0 Headless Combobox",
+            "description": "⚡️Zero dependencies 🔌 Framework agnostic 💪 TypeScript 🧠 Headless Combobox",
             "homepage": "https://headlesscombobox.chrisvouga.dev",
             "default_branch": "main",
             "topics": [
@@ -802,12 +670,12 @@
             "secret_scanning_push_protection": "enabled",
             "environments": [
               "Production",
-              "Production \u2013 headless-autocomplete",
-              "Production \u2013 headless-autocomplete-example",
-              "Production \u2013 headless-combobox",
-              "Production \u2013 headless-combobox-demo-svelte",
-              "Production \u2013 headless-combobox-example-react",
-              "Production \u2013 headless-combobox-example-svelte",
+              "Production – headless-autocomplete",
+              "Production – headless-autocomplete-example",
+              "Production – headless-combobox",
+              "Production – headless-combobox-demo-svelte",
+              "Production – headless-combobox-example-react",
+              "Production – headless-combobox-example-svelte",
               "projects / production"
             ],
             "actions_secrets": ["DOCKER_USERNAME", "DOCKER_PASSWORD"]
@@ -889,9 +757,9 @@
             "secret_scanning_push_protection": "enabled",
             "environments": [
               "production",
-              "Production \u2013 moviefinder-app-react",
-              "Production \u2013 moviefinder-app-react-rc4s",
-              "Production \u2013 moviefinder.app",
+              "Production – moviefinder-app-react",
+              "Production – moviefinder-app-react-rc4s",
+              "Production – moviefinder.app",
               "projects / production"
             ],
             "actions_secrets": ["DOCKER_USERNAME", "DOCKER_PASSWORD"]
