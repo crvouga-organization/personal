@@ -227,8 +227,8 @@ run "dashboard_public_route_is_managed" {
     error_message = "The workstation dashboard has a managed tunnel and proxied DNS record."
   }
   assert {
-    condition     = contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "llm")
-    error_message = "The inference API still has its managed tunnel."
+    condition     = toset(keys(cloudflare_zero_trust_tunnel_cloudflared.additional)) == toset(["beszel"])
+    error_message = "Only the dashboard has a managed local tunnel."
   }
 }
 
