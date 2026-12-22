@@ -1,9 +1,10 @@
 # Domains remain at Squarespace
 
 The Cloudflare registrar/DNS consolidation was cancelled on 2026-10-14.
-All 14 domains remain managed through Squarespace Domains. Registry RDAP identifies
-`voteonit.app` as Tucows (IANA 69); that existing reseller arrangement is retained.
-The other registrations remain with Squarespace registrar entities. The cancellation preserved the original nameservers;
+All 14 domains remain managed through Squarespace Domains, registered with
+Squarespace registrar entities. `voteonit.app` was held through the Tucows reseller
+(IANA 69) until December 2026, when registry RDAP began reporting Squarespace
+Domains II LLC (IANA 895). The cancellation preserved the original nameservers;
 Cloudflare DNS remains in use for `chrisvouga.dev`, `gamezilla.app`,
 `moviefinder.app` and `normalizer.app`. Registrar ownership and DNS hosting are
 separate services.
@@ -22,6 +23,14 @@ checks Squarespace registration/transfer locks, retained delegations, DNSSEC and
 web endpoints. Missing Cloudflare credentials are reported as skipped API checks;
 public registration and delegation checks still run. Desired policy remains in
 `tofu/modules/inventory/inventory.tf.json`.
+
+## `emulates.dev` delegation
+
+The self-contained [emulates](https://github.com/crvouga-organization/emulates)
+project moved its hosting to Cloudflare in December 2026, and `emulates.dev` is now
+delegated to Cloudflare nameservers (registry change 2026-12-15). Its zone is not
+managed here; the inventory records the delegation only so health can detect
+further changes. The baseline statements below predate this change.
 
 ## Accepted unused-domain DNSSEC change
 
