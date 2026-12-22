@@ -579,8 +579,8 @@
         "inference_staging": {
           "production_hostname": "llm.chrisvouga.dev",
           "source": {
-            "revision": "78d55235609f9a165b96980eb4599c34128cd0f3",
-            "sha256": "b0fbe68f6d3fdc41da894071f24682b408035149097e3a816666bed8bb1def88"
+            "revision": "49c1ed4a2b23975dc67dcfd1363aff49bdc01ce5",
+            "sha256": "a3e6f9fff2b5588d8c53fcfdace829daecc1fdb9f96365ee2b4f4622825ae886"
           },
           "origins": {
             "mac-mini-asahi": "inference-staging-mac-mini-asahi.chrisvouga.dev",
