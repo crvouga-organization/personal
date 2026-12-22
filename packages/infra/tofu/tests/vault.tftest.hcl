@@ -88,7 +88,6 @@ override_data {
       router_token         = "router-token"
       local_tunnel_tokens  = { beszel = "fixture-beszel-tunnel" }
       inference_staging_credentials = {
-        client_token  = "fixture-client"
         origin_tokens = { for id in ["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"] : id => "fixture-origin-${id}" }
         tunnel_tokens = { for id in ["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"] : id => "fixture-tunnel-${id}" }
       }
@@ -356,8 +355,6 @@ run "inference_staging_vault_isolation" {
   command = plan
   assert {
     condition = (
-      vault_kv_secret_v2.inference_staging_client.name == "inference/staging/client" &&
-      jsondecode(vault_kv_secret_v2.inference_staging_client.data_json).CLIENT_TOKEN == "fixture-client" &&
       alltrue([for id in ["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"] :
         vault_kv_secret_v2.inference_staging_origin[id].name == "inference/staging/origins/${id}" &&
         jsondecode(vault_kv_secret_v2.inference_staging_origin[id].data_json) == { ORIGIN_TOKEN = "fixture-origin-${id}" } &&
@@ -365,6 +362,6 @@ run "inference_staging_vault_isolation" {
         jsondecode(vault_kv_secret_v2.inference_staging_tunnel[id].data_json) == { TUNNEL_TOKEN = "fixture-tunnel-${id}" }
       ])
     )
-    error_message = "The client bearer, each origin bearer, and each connector token must have separate Vault documents."
+    error_message = "Each origin bearer and each connector token must have separate Vault documents."
   }
 }

@@ -1,3 +1,5 @@
+# The origins of the production gateway. They keep the name they were created
+# with: renaming a tunnel or its Vault documents would disconnect a worker.
 locals {
   inference_staging = local.config.cloudflare.inference_staging
   inference_origin_bindings = [
@@ -17,11 +19,6 @@ data "http" "inference_staging" {
       error_message = "The pinned inference Worker source is missing or does not match its approved checksum."
     }
   }
-}
-
-resource "random_password" "inference_staging_client" {
-  length  = 48
-  special = false
 }
 
 resource "random_password" "inference_staging_origin" {
@@ -94,41 +91,9 @@ data "cloudflare_zero_trust_tunnel_cloudflared_token" "inference_staging" {
   tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.inference_staging[each.key].id
 }
 
-resource "cloudflare_workers_script" "inference_staging" {
-  account_id          = var.cloudflare_account_id
-  script_name         = "inference-staging"
-  main_module         = "worker.mjs"
-  content_type        = "application/javascript+module"
-  content             = data.http.inference_staging.response_body
-  compatibility_date  = "2026-01-01"
-  compatibility_flags = ["fetch_redirect_error"]
-
-  bindings = sensitive(concat(local.inference_origin_bindings, [
-    { type = "secret_text", name = "CLIENT_TOKEN", text = random_password.inference_staging_client.result }
-  ]))
-
-  lifecycle { prevent_destroy = true }
-}
-
-resource "cloudflare_workers_script_subdomain" "inference_staging" {
-  account_id       = var.cloudflare_account_id
-  script_name      = cloudflare_workers_script.inference_staging.script_name
-  enabled          = false
-  previews_enabled = false
-}
-
-resource "cloudflare_workers_custom_domain" "inference_staging" {
-  account_id = var.cloudflare_account_id
-  zone_id    = cloudflare_zone.primary.id
-  hostname   = local.inference_staging.hostname
-  service    = cloudflare_workers_script.inference_staging.script_name
-  lifecycle { prevent_destroy = true }
-}
-
 output "inference_staging_credentials" {
   sensitive = true
   value = {
-    client_token = random_password.inference_staging_client.result
     origin_tokens = {
       for id, token in random_password.inference_staging_origin : id => token.result
     }

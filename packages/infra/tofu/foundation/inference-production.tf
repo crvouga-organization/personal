@@ -1,11 +1,11 @@
 resource "cloudflare_workers_script" "inference_production" {
   account_id          = var.cloudflare_account_id
   script_name         = "inference"
-  main_module         = cloudflare_workers_script.inference_staging.main_module
+  main_module         = "worker.mjs"
   content_type        = "application/javascript+module"
   content             = data.http.inference_staging.response_body
-  compatibility_date  = cloudflare_workers_script.inference_staging.compatibility_date
-  compatibility_flags = cloudflare_workers_script.inference_staging.compatibility_flags
+  compatibility_date  = "2026-01-01"
+  compatibility_flags = ["fetch_redirect_error"]
 
   bindings = sensitive(concat(local.inference_origin_bindings, [
     { type = "plain_text", name = "ALLOW_ANONYMOUS", text = "true" }
@@ -30,13 +30,13 @@ moved {
   to   = cloudflare_dns_record.inference_production
 }
 
-# Attach the Worker before retargeting the existing proxied CNAME.
-# The fallback stays on Cloudflare and requires the staging bearer.
+# The route answers every request, so the record only has to be proxied. The
+# placeholder reaches nothing should the route ever be missing.
 resource "cloudflare_dns_record" "inference_production" {
   zone_id = cloudflare_zone.primary.id
   name    = local.inference_staging.production_hostname
-  type    = "CNAME"
-  content = cloudflare_workers_custom_domain.inference_staging.hostname
+  type    = "A"
+  content = local.config.cloudflare.placeholder_ipv4
   ttl     = 1
   proxied = true
 

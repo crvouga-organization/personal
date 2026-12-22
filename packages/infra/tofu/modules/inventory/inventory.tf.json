@@ -711,13 +711,11 @@
           }
         },
         "inference_staging": {
-          "hostname": "inference-staging.chrisvouga.dev",
           "production_hostname": "llm.chrisvouga.dev",
           "source": {
             "revision": "78d55235609f9a165b96980eb4599c34128cd0f3",
             "sha256": "b0fbe68f6d3fdc41da894071f24682b408035149097e3a816666bed8bb1def88"
           },
-          "client_path": "inference/staging/client",
           "origins": {
             "mac-mini-asahi": "inference-staging-mac-mini-asahi.chrisvouga.dev",
             "mac-studio-asahi": "inference-staging-mac-studio-asahi.chrisvouga.dev",

@@ -272,7 +272,7 @@ run "bundled_worker_routes_and_bindings" {
   }
 }
 
-run "inference_staging_gateway" {
+run "inference_origins" {
   command = plan
   assert {
     condition = toset(keys(cloudflare_zero_trust_tunnel_cloudflared.inference_staging)) == toset(["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"]) && alltrue([
@@ -282,18 +282,13 @@ run "inference_staging_gateway" {
       tunnel.config.ingress[1].service == "http_status:404" &&
       length(tunnel.config.ingress) == 2
     ])
-    error_message = "Each staging origin must have a dedicated Access application and a tunnel with only loopback ingress and a final 404."
+    error_message = "Each inference origin must have a dedicated Access application and a tunnel with only loopback ingress and a final 404."
   }
   assert {
     condition = (
-      cloudflare_zero_trust_access_policy.inference_staging.decision == "non_identity" &&
-      cloudflare_workers_script.inference_staging.main_module == "worker.mjs" &&
-      contains(cloudflare_workers_script.inference_staging.compatibility_flags, "fetch_redirect_error") &&
-      cloudflare_workers_custom_domain.inference_staging.hostname == "inference-staging.chrisvouga.dev" &&
-      !cloudflare_workers_script_subdomain.inference_staging.enabled &&
-      !cloudflare_workers_script_subdomain.inference_staging.previews_enabled
+      cloudflare_zero_trust_access_policy.inference_staging.decision == "non_identity"
     )
-    error_message = "The pinned module must serve only the staging domain and its origins must require the Access service identity."
+    error_message = "The inference origins must require the Access service identity."
   }
 }
 
@@ -305,8 +300,9 @@ run "inference_production_gateway" {
       cloudflare_workers_route.inference_production.pattern == "llm.chrisvouga.dev/*" &&
       cloudflare_workers_route.inference_production.script == cloudflare_workers_script.inference_production.script_name &&
       contains(cloudflare_workers_script.inference_production.compatibility_flags, "fetch_redirect_error") &&
-      cloudflare_dns_record.inference_production.type == "CNAME" &&
-      cloudflare_dns_record.inference_production.content == cloudflare_workers_custom_domain.inference_staging.hostname &&
+      cloudflare_workers_script.inference_production.main_module == "worker.mjs" &&
+      cloudflare_dns_record.inference_production.type == "A" &&
+      cloudflare_dns_record.inference_production.content == "192.0.2.1" &&
       cloudflare_dns_record.inference_production.proxied &&
       !cloudflare_workers_script_subdomain.inference_production.enabled &&
       !cloudflare_workers_script_subdomain.inference_production.previews_enabled
