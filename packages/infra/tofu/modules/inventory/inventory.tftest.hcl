@@ -58,7 +58,7 @@ run "services_contract" {
 run "squarespace_domain_contract" {
   command = plan
   assert {
-    condition     = length(output.config.domains) == 14 && alltrue([for spec in values(output.config.domains) : spec.domain_manager == "squarespace" && contains(["69", "895", "3827"], spec.registrar_iana_id)])
+    condition     = length(output.config.domains) == 14 && alltrue([for spec in values(output.config.domains) : spec.domain_manager == "squarespace" && contains(["895", "3827"], spec.registrar_iana_id)])
     error_message = "All 14 registrations must remain at Squarespace."
   }
   assert {

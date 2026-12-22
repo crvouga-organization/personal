@@ -87,16 +87,12 @@
             },
             {
               "url": "https://www.emulates.dev/",
-              "status": 200
+              "status": 301,
+              "location": "https://emulates.dev/"
             }
           ],
           "availability": "best-effort",
-          "nameservers": [
-            "nsc1.squarespacedns.com",
-            "nsc2.squarespacedns.com",
-            "nsc3.squarespacedns.com",
-            "nsc4.squarespacedns.com"
-          ],
+          "nameservers": ["carioca.ns.cloudflare.com", "dan.ns.cloudflare.com"],
           "domain_manager": "squarespace",
           "registrar_iana_id": "895"
         },
@@ -419,7 +415,7 @@
             "ns04.squarespacedns.com"
           ],
           "domain_manager": "squarespace",
-          "registrar_iana_id": "69"
+          "registrar_iana_id": "895"
         }
       },
       "image_owner": "crvouga",
