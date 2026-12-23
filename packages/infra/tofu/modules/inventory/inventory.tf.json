@@ -597,6 +597,12 @@
         "environment": "production",
         "region": "us-west2"
       },
+      "applications": {
+        "state_bucket": "crvouga-application-state",
+        "workflow": ".github/workflows/app.yml",
+        "stack_workflow": ".github/workflows/stack.yml",
+        "ref": "refs/heads/main"
+      },
       "github": {
         "org": "crvouga-organization",
         "infra_repo": "crvouga-organization/personal",

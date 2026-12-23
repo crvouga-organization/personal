@@ -92,6 +92,10 @@ override_data {
         tunnel_tokens = { for id in ["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"] : id => "fixture-tunnel-${id}" }
       }
       database_url = "postgres://owner:secret@db.example.net/app?sslmode=require"
+      application_deployer = {
+        RAILWAY_TOKEN    = "fixture-railway"
+        STATE_PASSPHRASE = "fixture-application-state-passphrase"
+      }
       auth_console_database = {
         production    = "postgres://console-prd:secret@db.example.net/app?sslmode=verify-full"
         nonproduction = "postgres://console-dev:secret@db.example.net/app?sslmode=verify-full"
@@ -363,5 +367,38 @@ run "inference_staging_vault_isolation" {
       ])
     )
     error_message = "Each origin bearer and each connector token must have separate Vault documents."
+  }
+}
+
+run "application_contract" {
+  command = plan
+  override_resource {
+    target = vault_jwt_auth_backend.github
+    values = { accessor = "auth_jwt_fixture" }
+  }
+  assert {
+    condition = (
+      jsondecode(vault_kv_secret_v2.deployer.data_json).STATE_PASSPHRASE == "fixture-application-state-passphrase" &&
+      vault_kv_secret_v2.platform["prd"].name == "platform/prd" &&
+      alltrue([for key in keys(jsondecode(vault_kv_secret_v2.platform["prd"].data_json)) : contains(local.platform_keys, key)])
+    )
+    error_message = "Publish deployment credentials and only the shared platform values."
+  }
+  assert {
+    condition = (
+      vault_jwt_auth_backend_role.application["app-deploy"].bound_claims.job_workflow_ref == "crvouga-organization/personal/.github/workflows/app.yml@refs/heads/main,crvouga/personal/.github/workflows/app.yml@refs/heads/main" &&
+      vault_jwt_auth_backend_role.application["stack"].bound_claims.job_workflow_ref == "crvouga-organization/personal/.github/workflows/stack.yml@refs/heads/main,crvouga/personal/.github/workflows/stack.yml@refs/heads/main" &&
+      !contains(keys(vault_jwt_auth_backend_role.application["app-ci"].bound_claims), "job_workflow_ref") &&
+      alltrue([for role in vault_jwt_auth_backend_role.application : role.claim_mappings == tomap({ repository = "repository" })])
+    )
+    error_message = "Deployment credentials go only to the platform's own reusable workflows."
+  }
+  assert {
+    condition = (
+      strcontains(vault_policy.application["app-deploy"].policy, "secret/data/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}/*") &&
+      !strcontains(vault_policy.application["app-ci"].policy, "deployer") &&
+      !strcontains(vault_policy.application["app-ci"].policy, "/prd")
+    )
+    error_message = "Each repository reaches only its own documents; CI reads development values only."
   }
 }
