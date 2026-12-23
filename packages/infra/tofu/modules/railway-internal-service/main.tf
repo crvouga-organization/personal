@@ -25,8 +25,10 @@ resource "railway_service" "this" {
   regions      = [{ region = var.region, num_replicas = try(var.service.railway.replicas, 1) }]
   volume       = try(var.service.railway.volume, null)
   lifecycle {
-    # graphql_mutation.image owns the image; see below.
-    ignore_changes  = [source_image]
+    # graphql_mutation.image owns the image; see below. Railway reads a
+    # volume back as null, so an imported service would otherwise plan a
+    # replacement; a volume is set only when the service is created.
+    ignore_changes  = [source_image, volume]
     prevent_destroy = true
     precondition {
       condition     = try(var.service.railway.volume, null) == null || try(var.service.railway.replicas, 1) == 1
@@ -215,3 +217,4 @@ resource "railway_variable_collection" "this" {
 }
 
 output "id" { value = railway_service.this.id }
+output "variable_names" { value = sort(nonsensitive(keys(var.variables))) }
