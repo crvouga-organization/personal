@@ -113,6 +113,24 @@ vault_run() {
     return 1
   }
 
+  # An application document (<mount>/apps/<owner>/<repo>/<config>) is used
+  # with the values the platform provides for the same config; the
+  # application's own values win.
+  local platform_path=""
+  if [[ "$SECRET_PATH" =~ ^([^/]+)/apps/[^/]+/[^/]+/([^/]+)$ ]]; then
+    platform_path="${BASH_REMATCH[1]}/platform/${BASH_REMATCH[2]}"
+    local platform_json
+    platform_json="$(
+      VAULT_ADDR="$VAULT_ADDR" VAULT_TOKEN="$VAULT_TOKEN" \
+        "$VAULT_REAL_BIN" kv get -format=json "$platform_path" 2>&1
+    )" || {
+      echo "ERROR: Failed to read platform values at ${platform_path}." >&2
+      return 1
+    }
+    secret_json="$(jq -n --argjson platform "$platform_json" --argjson app "$secret_json" \
+      '{data: {data: ($platform.data.data + $app.data.data)}}')"
+  fi
+
   local key_count
   key_count="$(echo "$secret_json" | jq '.data.data | length')"
 
@@ -123,6 +141,7 @@ vault_run() {
 
   if [ "$dry_run" = true ]; then
     echo "Secret path: ${SECRET_PATH}"
+    if [ -n "$platform_path" ]; then echo "Platform values: ${platform_path}"; fi
     echo "Would inject ${key_count} environment variable(s):"
     echo "$secret_json" | jq -r '.data.data | keys[]' | sed 's/^/  /'
     echo "Command: ${cmd[0]}"

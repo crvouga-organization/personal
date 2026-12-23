@@ -64,12 +64,12 @@ test('distributed OpenTofu groups cover exactly the full local suite', () => {
   ]);
   expect(
     groups.filter((command) => command.endsWith(' validate'))
-  ).toHaveLength(9);
+  ).toHaveLength(10);
   expect(
     groups.filter(
       (command) => command.endsWith(' test') && command.startsWith('tofu')
     )
-  ).toHaveLength(6);
+  ).toHaveLength(7);
   for (const init of groups.filter((command) => command.includes(' init ')))
     expect(init).toContain('-backend=false -input=false');
 }, 15_000);
