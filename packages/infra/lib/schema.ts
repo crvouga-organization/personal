@@ -81,28 +81,16 @@ export type RailwayPlatformConfig = {
 
 export type ServiceKind = "railway" | "tunnel";
 
-export type ServiceAliasSpec = {
-  readonly hostname: string;
-  readonly service: string;
-  readonly zone: string;
-  readonly existing_record_id?: string;
-  readonly proxied?: boolean;
-};
-
 export type ServiceSpec = {
   readonly id: string;
   readonly kind?: ServiceKind;
   readonly hostname?: string;
-  readonly internal?: boolean;
   readonly standalone?: boolean;
   readonly railway?: RailwayServiceConfig;
   readonly github_repo?: string;
   readonly source_code_url?: string;
   readonly dockerfile?: string;
   readonly build_context?: string;
-  readonly image?: string;
-  /** Immutable first release; subsequent revisions come from deployment inputs. */
-  readonly initial_image_tag?: string;
   readonly port?: number;
   readonly health_check?: boolean;
   readonly health_path?: string;
@@ -190,13 +178,6 @@ export type VaultConfig = {
   readonly kv_keys?: readonly VaultKvKeySpec[];
 };
 
-export type GithubRepositorySpec = {
-  readonly publisher_file?: string;
-  readonly publish_dispatch?: boolean;
-  readonly default_branch: string;
-  readonly actions_secrets?: readonly string[];
-};
-
 export type GithubMergeGateConfig = {
   readonly repo_settings: { readonly default_branch: string };
   readonly ruleset: { readonly name: string; readonly enforcement: string };
@@ -205,8 +186,6 @@ export type GithubMergeGateConfig = {
 export type GithubConfig = {
   readonly org: string;
   readonly infra_repo: string;
-  /** Application repositories, keyed by repository name under `org`. */
-  readonly repositories?: Readonly<Record<string, GithubRepositorySpec>>;
   readonly pr_ready?: GithubMergeGateConfig;
 };
 
@@ -258,8 +237,18 @@ export type TunnelSpec = {
   readonly secrets?: readonly string[];
 };
 
+/** What application repositories receive to host themselves (packages/infra/app). */
+export type ApplicationsConfig = {
+  readonly state_bucket: string;
+  readonly workflow: string;
+  readonly stack_workflow: string;
+  readonly default_branches: readonly string[];
+  readonly ref: string;
+};
+
 /** OpenTofu inventory consumed by documentation and builds. */
 export type InfraConfig = {
+  readonly applications?: ApplicationsConfig;
   readonly auth_relay?: AuthRelayConfig;
   readonly observability?: ObservabilityConfig;
   readonly domains?: Readonly<Record<string, import('./domains/model.js').DomainSpec>>;
@@ -278,7 +267,6 @@ export type InfraConfig = {
   readonly dedicated_object_stores?: Readonly<Record<string, { readonly bucket: string; readonly prefix?: string; readonly credential_path: string }>>;
   readonly tunnels?: readonly TunnelSpec[];
   readonly services: readonly ServiceSpec[];
-  readonly aliases?: readonly ServiceAliasSpec[];
 };
 
 /** @deprecated Alias — use InfraConfig */

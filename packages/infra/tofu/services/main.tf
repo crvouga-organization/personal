@@ -34,7 +34,7 @@ locals {
       "from_vault.kv.project" = local.config.vault.kv.project
     }, value, value) },
     { for secret in try(service.secrets, []) : secret.name => data.vault_kv_secret_v2.production.data[try(secret.vault_key, secret.name)] },
-    local.otel_enabled && try(service.observability, true) ? {
+    local.otel_enabled ? {
       OTEL_SERVICE_NAME           = service.id
       OTEL_EXPORTER_OTLP_ENDPOINT = data.vault_kv_secret_v2.production.data["OTEL_EXPORTER_OTLP_ENDPOINT"]
       OTEL_EXPORTER_OTLP_HEADERS  = data.vault_kv_secret_v2.production.data["OTEL_EXPORTER_OTLP_HEADERS"]
@@ -43,7 +43,7 @@ locals {
     } : {}
   ) }
   service_images = { for key, service in local.services : key =>
-    try(service.image, "ghcr.io/${local.config.image_owner}/${local.config.image_prefix}-${service.id}:${lookup(var.image_tags, service.id, local.config.default_image_tag)}")
+    "ghcr.io/${local.config.image_owner}/${local.config.image_prefix}-${service.id}:${lookup(var.image_tags, service.id, local.config.default_image_tag)}"
   }
 }
 

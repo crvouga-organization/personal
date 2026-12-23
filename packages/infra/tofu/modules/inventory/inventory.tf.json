@@ -610,7 +610,6 @@
         "default_repository_collaborators": {
           "crvouga": "admin"
         },
-        "repositories": {},
         "pr_ready": {
           "repo_settings": {
             "description": "Personal monorepo and infrastructure for chrisvouga.dev.",
@@ -993,31 +992,31 @@
           {
             "name": "S3_ENDPOINT",
             "configs": ["dev", "prd"],
-            "used_by": ["ci", "9router", "fleet-api", "zoomies"],
+            "used_by": ["ci", "9router", "zoomies"],
             "required": true
           },
           {
             "name": "S3_REGION",
             "configs": ["dev", "prd"],
-            "used_by": ["ci", "9router", "fleet-api", "zoomies"],
+            "used_by": ["ci", "9router", "zoomies"],
             "required": true
           },
           {
             "name": "S3_ACCESS_KEY_ID",
             "configs": ["dev", "prd"],
-            "used_by": ["ci", "9router", "fleet-api", "zoomies"],
+            "used_by": ["ci", "9router", "zoomies"],
             "required": true
           },
           {
             "name": "S3_SECRET_ACCESS_KEY",
             "configs": ["dev", "prd"],
-            "used_by": ["ci", "9router", "fleet-api", "zoomies"],
+            "used_by": ["ci", "9router", "zoomies"],
             "required": true
           },
           {
             "name": "S3_BUCKET",
             "configs": ["dev", "prd"],
-            "used_by": ["ci", "9router", "fleet-api", "zoomies"],
+            "used_by": ["ci", "9router", "zoomies"],
             "required": true
           },
           {
@@ -1270,7 +1269,6 @@
         }
       ],
       "tunnels": [],
-      "aliases": [],
       "observability": {
         "enabled": true,
         "live": false,

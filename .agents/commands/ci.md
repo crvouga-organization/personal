@@ -52,7 +52,7 @@ Health/domain reporting never applies infrastructure. Secret repair uses the
 existing OpenTofu flow; `dry_run=true` plans without applying and `from_vault`
 selects fields to refresh.
 
-External callers should use `publish.yml`; the old `ci.yml` publishing
-interface remains compatible. Successful publishers notify `deploy-service`
-with the exact service id and image revision. Application repositories own
-their code and schemas; infrastructure remains exclusively OpenTofu-owned.
+CI and Deploy serve only this repository. Application repositories host
+themselves through the reusable app workflow (`packages/infra/app/README.md`)
+and own their code and schemas; infrastructure remains exclusively
+OpenTofu-owned.

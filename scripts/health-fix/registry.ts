@@ -79,8 +79,8 @@ export const ADVICE: Advice[] = [
   ),
   when(
     'github',
-    /publish\.yml is missing/,
-    'The application repo owns its publisher workflow: add .github/workflows/publish.yml there (see llms-cloud.txt), or set managed_publisher=false in the inventory.'
+    /ruleset|TOFU_MIGRATION_READY|default branch/,
+    'Repository settings, the ruleset and TOFU_MIGRATION_READY come only from the foundation root: review a saved foundation plan and apply it through the Deploy workflow.'
   ),
   when(
     'domains',

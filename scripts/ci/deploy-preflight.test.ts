@@ -7,13 +7,13 @@ import { rateLimitWait, requiredMoveTargets } from './deploy-preflight';
 const moved = {
   severity: 'error',
   summary: 'Moved resource instances excluded by targeting',
-  // Recorded targets from CI run 40074646707, before Railway was contacted.
+  // Shaped like targets OpenTofu printed in CI, before Railway was contacted.
   detail: `To create a valid plan, either remove your -target=... options altogether or
 add the following additional target options:
   -target="github_repository_file.application_owned_publishers"
   -target="github_repository_file.publish"
   -target="github_repository_ruleset.application_default_branch"
-  -target="github_repository_ruleset.mockingbird_main"
+  -target="github_repository_ruleset.example_main"
 `,
 };
 const diagnostic = (error: unknown) =>
@@ -22,7 +22,7 @@ const targets = [
   'github_repository_file.application_owned_publishers',
   'github_repository_file.publish',
   'github_repository_ruleset.application_default_branch',
-  'github_repository_ruleset.mockingbird_main',
+  'github_repository_ruleset.example_main',
 ];
 
 test('uses all move endpoints requested by OpenTofu, deduplicated', () => {

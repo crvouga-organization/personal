@@ -1,6 +1,6 @@
 /** What the inventory declares, reduced to the hostnames and images checks probe. */
 import type { InfraConfig, ServiceSpec } from "../schema.js";
-import { imagePrefix, isPublicService, isRailwayService } from "../services.js";
+import { imagePrefix, isRailwayService } from "../services.js";
 
 const TUNNEL_TARGET_SUFFIX = ".cfargotunnel.com";
 
@@ -8,7 +8,7 @@ const TUNNEL_TARGET_SUFFIX = ".cfargotunnel.com";
 export function publicRailwayServices(config: InfraConfig): readonly ServiceSpec[] {
   return config.services.filter(
     (service) =>
-      isRailwayService(service) && isPublicService(service) && service.railway?.public !== false && !!service.hostname,
+      isRailwayService(service) && service.railway?.public !== false && !!service.hostname,
   );
 }
 
@@ -38,7 +38,6 @@ export function httpsHostnames(config: InfraConfig): readonly string[] {
   return [
     ...new Set([
       ...publicRailwayServices(config).map((service) => service.hostname as string),
-      ...(config.aliases ?? []).map((alias) => alias.hostname),
       ...tunnelHostnames(config),
       ...redirectHostnames(config),
     ]),
@@ -47,10 +46,7 @@ export function httpsHostnames(config: InfraConfig): readonly string[] {
 
 /** The image reference OpenTofu deploys for a service at the default tag. */
 export function serviceImage(config: InfraConfig, service: ServiceSpec): string {
-  return (
-    service.image ??
-    `ghcr.io/${config.image_owner}/${imagePrefix(config)}-${service.id}:${config.default_image_tag}`
-  );
+  return `ghcr.io/${config.image_owner}/${imagePrefix(config)}-${service.id}:${config.default_image_tag}`;
 }
 
 export function duplicates(values: readonly string[]): readonly string[] {

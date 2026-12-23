@@ -6,81 +6,6 @@ on:
   pull_request: {}
   merge_group: {}
   workflow_dispatch: {}
-  workflow_call:
-    inputs:
-      service_id:
-        description: Service id matching OpenTofu inventory (e.g. portfolio, todo-app).
-        required: true
-        type: string
-      dockerfile:
-        description: Path to Dockerfile relative to context.
-        required: false
-        type: string
-        default: ./Dockerfile
-      context:
-        description: Docker build context.
-        required: false
-        type: string
-        default: .
-      image_owner:
-        description: ghcr.io owner.
-        required: false
-        type: string
-        default: crvouga
-      image_prefix:
-        description: GHCR package prefix (from OpenTofu inventory image_prefix).
-        required: false
-        type: string
-        default: chrisvouga
-      infra_github_repo:
-        description: Infra repo owner/name for deploy dispatch.
-        required: false
-        type: string
-        default: crvouga-organization/personal
-      notify_deploy:
-        description: POST repository_dispatch to infra after push. Set false when
-          chaining deploy.
-        required: false
-        type: boolean
-        default: true
-    secrets:
-      DEPLOY_DISPATCH_TOKEN:
-        description: PAT or GITHUB_TOKEN with repo dispatch to the infra repo.
-        required: false
-      CALLER_GITHUB_TOKEN:
-        description: Caller workflow github.token — GHCR fallback when no platform
-          publish token is supplied.
-        required: false
-      RAILWAY_TOKEN:
-        description: Repo secret — vault bootstrap job only (not passed by callers).
-        required: false
-      CF_API_TOKEN:
-        description: Repo secret — vault bootstrap job only (not passed by callers).
-        required: false
-      DB_CONNECTION_URI:
-        description: Repo secret — vault bootstrap job only (not passed by callers).
-        required: false
-      PLANETSCALE_SERVICE_TOKEN_ID:
-        required: false
-      PLANETSCALE_SERVICE_TOKEN:
-        required: false
-      NEON_API_KEY:
-        required: false
-      TOFU_STATE_PASSPHRASE:
-        required: false
-      TOFU_STATE_ACCESS_KEY:
-        required: false
-      TOFU_STATE_SECRET_KEY:
-        required: false
-      TOFU_VAULT_INPUTS:
-        required: false
-    outputs:
-      image_tag:
-        description: Image tag pushed (commit SHA).
-        value: ${{ jobs.publish.outputs.image_tag }}
-      service_id:
-        description: Service id that was published.
-        value: ${{ jobs.publish.outputs.service_id }}
 permissions:
   contents: read
 # Superseded PR runs are cancelled. Every main, merge-queue and manual run gets
@@ -95,7 +20,6 @@ defaults:
 jobs:
   changes:
     name: Plan checks
-    if: inputs.service_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -148,7 +72,6 @@ jobs:
               - packages/infra/tofu/vault/**
   repository:
     name: Repository checks
-    if: inputs.service_id == ''
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -229,7 +152,6 @@ jobs:
           name: Repository checks
   packages:
     name: Packages (${{ matrix.task }})
-    if: inputs.service_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -434,7 +356,6 @@ jobs:
   optional:
     name: Optional integrations
     continue-on-error: true
-    if: inputs.service_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -461,7 +382,7 @@ jobs:
   # Required merge gate: the fast lanes only. Slow lanes report in Slow checks.
   check:
     name: Check
-    if: always() && inputs.service_id == ''
+    if: always()
     needs:
       - changes
       - repository
@@ -504,7 +425,7 @@ jobs:
   # (failure-issues.yml).
   slow:
     name: Slow checks
-    if: always() && inputs.service_id == '' && github.event_name != 'pull_request'
+    if: always() && github.event_name != 'pull_request'
     needs:
       - changes
       - auth
@@ -545,7 +466,7 @@ jobs:
     name: Deploy
     if: "!cancelled() && needs.check.result == 'success' && needs.slow.result ==
       'success' && github.event_name == 'push' && github.ref ==
-      'refs/heads/main' && inputs.service_id == ''"
+      'refs/heads/main'"
     needs:
       - check
       - slow
@@ -559,15 +480,13 @@ jobs:
   # keeps one sticky comment per same-repo PR with the latest CI results.
   pr_report:
     name: Update PR comment
-    if: "!cancelled() && inputs.service_id == '' && github.event_name ==
+    if: "!cancelled() && github.event_name ==
       'pull_request' && github.event.pull_request.head.repo.full_name ==
       github.repository && github.actor != 'dependabot[bot]'"
     needs: [changes, repository, packages, infra, optional, check]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # contents: read only: sibling repos call this workflow via workflow_call
-    # with narrow permissions, and a nested job may not request more than the
-    # caller grants. Issue/comment writes use the DEPLOY_DISPATCH_TOKEN PAT.
+    # Issue/comment writes use the DEPLOY_DISPATCH_TOKEN PAT.
     permissions:
       contents: read
     steps:
@@ -596,14 +515,12 @@ jobs:
   # `ci-failed` + `ready` issue per failing job on main and closes it when the job passes again.
   failure_issues:
     name: Open or close failure issues
-    if: "!cancelled() && inputs.service_id == '' && github.event_name == 'push' &&
+    if: "!cancelled() && github.event_name == 'push' &&
       github.ref == 'refs/heads/main'"
     needs: [changes, repository, packages, infra, auth, portfolio_urls, optional, check, slow, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # contents: read only: sibling repos call this workflow via workflow_call
-    # with narrow permissions, and a nested job may not request more than the
-    # caller grants. Issue/comment writes use the DEPLOY_DISPATCH_TOKEN PAT.
+    # Issue/comment writes use the DEPLOY_DISPATCH_TOKEN PAT.
     permissions:
       contents: read
     concurrency:
@@ -628,21 +545,3 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
           SUMMARIES: summaries
         run: bun scripts/ci/failure-issues.ts
-  publish:
-    name: Publish
-    if: inputs.service_id != ''
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/publish.yml
-    with:
-      service_id: ${{ inputs.service_id }}
-      dockerfile: ${{ inputs.dockerfile }}
-      context: ${{ inputs.context }}
-      image_owner: ${{ inputs.image_owner }}
-      image_prefix: ${{ inputs.image_prefix }}
-      infra_github_repo: ${{ inputs.infra_github_repo }}
-      notify_deploy: ${{ inputs.notify_deploy }}
-    secrets:
-      DEPLOY_DISPATCH_TOKEN: ${{ secrets.DEPLOY_DISPATCH_TOKEN }}
-      CALLER_GITHUB_TOKEN: ${{ secrets.CALLER_GITHUB_TOKEN }}

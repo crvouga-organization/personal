@@ -130,12 +130,6 @@ export function infraGithubRepo(config: ServicesConfig): string {
   return repo;
 }
 
-export function isPublicService(service: ServiceSpec): boolean {
-  assert.record(service, "service spec must be a record");
-  assert.nonEmptyString(service.id, "service id must be non-empty");
-  return service.internal !== true;
-}
-
 export function isRailwayService(service: ServiceSpec): boolean {
   assert.record(service, "service spec must be a record");
   return (service.kind ?? "railway") === "railway";
@@ -164,24 +158,13 @@ function validateService(service: ServiceSpec): void {
     return;
   }
 
-  // A service that runs a published third-party image has nothing to build.
-  if (service.image) {
-    if (service.github_repo || service.dockerfile) {
-      throw new Error(`Service "${service.id}" has an external image and must not declare github_repo or dockerfile`);
-    }
-  } else {
-    if (!service.github_repo || !service.source_code_url) {
-      throw new Error(`Service "${service.id}" missing github_repo or source_code_url`);
-    }
-    if (!service.dockerfile || service.build_context === undefined) {
-      throw new Error(`Service "${service.id}" missing dockerfile or build_context`);
-    }
+  if (!service.github_repo || !service.source_code_url) {
+    throw new Error(`Service "${service.id}" missing github_repo or source_code_url`);
   }
-  if (service.internal) {
-    if (service.hostname) {
-      throw new Error(`Service "${service.id}" is internal but has hostname`);
-    }
-  } else if (service.railway?.public !== false) {
+  if (!service.dockerfile || service.build_context === undefined) {
+    throw new Error(`Service "${service.id}" missing dockerfile or build_context`);
+  }
+  if (service.railway?.public !== false) {
     if (!service.hostname) {
       throw new Error(`Service "${service.id}" missing hostname`);
     }

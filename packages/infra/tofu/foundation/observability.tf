@@ -91,7 +91,7 @@ locals {
   synthetic = { for key, value in local.grafana : key => value.synthetic_monitoring if try(value.synthetic_monitoring.enabled, false) }
   monitored = length(local.synthetic) == 0 ? {} : {
     for service in local.config.services : service.id => "https://${service.hostname}${try(service.health_path, "/")}"
-    if try(service.kind, "railway") == "railway" && !try(service.internal, false) && try(service.health_check, true) && try(service.hostname, "") != ""
+    if try(service.kind, "railway") == "railway" && try(service.health_check, true) && try(service.hostname, "") != ""
   }
 }
 

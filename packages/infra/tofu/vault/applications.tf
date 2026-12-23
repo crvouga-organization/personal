@@ -40,9 +40,6 @@ locals {
     app-deploy = <<-HCL
       path "${vault_mount.secret.path}/data/platform/deployer" { capabilities = ["read"] }
       path "${vault_mount.secret.path}/data/platform/+" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/metadata/platform/handoff" { capabilities = ["list"] }
-      path "${vault_mount.secret.path}/data/platform/handoff/*" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/metadata/platform/handoff/*" { capabilities = ["delete"] }
       path "${vault_mount.secret.path}/data/apps/${local.repository_path}/*" { capabilities = ["read"] }
       path "${vault_mount.secret.path}/data/registry/apps/${local.repository_path}" { capabilities = ["create", "update", "read"] }
       path "${vault_mount.secret.path}/metadata/registry/apps/${local.repository_path}" { capabilities = ["read"] }

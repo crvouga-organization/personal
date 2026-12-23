@@ -10,9 +10,9 @@
  *
  * `BOUNDARY` fails generation when one guide picks up the other's content.
  * Every value an integrator
- * copies — hostnames, Vault paths, OIDC role, buckets, key names, the publish
- * workflow, publisher inputs, the services — is read from its source of truth here, so
- * the file cannot drift. Template tokens:
+ * copies — hostnames, Vault paths, OIDC roles, buckets, key names, the
+ * application hosting contract, the platform's own services — is read from its
+ * source of truth here, so the file cannot drift. Template tokens:
  *
  *   {{name}}          scalar from `values()`
  *   {{block:name}}    multi-line block from `blocks()`
@@ -25,7 +25,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { stringify as stringifyYaml } from 'yaml';
 import {
   imagePrefix,
   infraGithubRepo,
@@ -35,10 +35,6 @@ import {
   type InfraConfig,
   type ServiceSpec,
 } from '../packages/infra/lib/services.js';
-import {
-  PUBLISH_WORKFLOW_PATH,
-  renderPublishWorkflow,
-} from '../packages/infra/lib/publish-workflow.js';
 import { secretHint } from './secret-integrations.js';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -74,10 +70,10 @@ const BOUNDARY: Record<'local' | 'cloud', readonly string[]> = {
   // Cloud-only content that must never appear in the local guide.
   local: [
     '## 1. Vault',
-    '[hosting] <id>',
-    'repository_dispatch',
+    '[portfolio] <id>',
+    'hosting.json',
     'hashicorp/vault-action',
-    'DEPLOY_DISPATCH_TOKEN',
+    'app-release',
     'S3_BUCKET',
     'OIDC_CLIENT_ID',
     'AUTH_RELAY_AGENT_TOKEN',
@@ -94,29 +90,17 @@ const BOUNDARY: Record<'local' | 'cloud', readonly string[]> = {
     'workstation tools sync',
   ],
 };
-const EXAMPLE_SERVICE_ID = 'my-app';
 const APPLICATION_DATABASE_SECRET = 'DATABASE_URL';
-
-type WorkflowInput = {
-  description?: string;
-  required?: boolean;
-  type?: string;
-  default?: unknown;
-};
-
-type PublishWorkflow = {
-  on: {
-    workflow_call: {
-      inputs: Record<string, WorkflowInput>;
-      secrets: Record<string, { description?: string }>;
-    };
-  };
-};
+/** The hosting contract application repositories follow. */
+const APP_CONTRACT = 'packages/infra/app/README.md';
+/** Where the application Vault roles and shared platform values are declared. */
+const APP_VAULT = 'packages/infra/tofu/vault/applications.tf';
+const APP_ROLES = { ci: 'app-ci', release: 'app-release' } as const;
+/** Every repository's own Vault documents, by GitHub OIDC repository claim. */
+const APP_PROJECT = 'apps/<owner>/<repo>';
 
 type Context = {
   config: InfraConfig;
-  publisher: PublishWorkflow;
-  deploy: { on: { repository_dispatch: { types: string[] } } };
   scripts: Record<string, string>;
 };
 
@@ -195,20 +179,56 @@ function policyPaths(ctx: Context, policy: string): string[] {
   return paths;
 }
 
-function oidcSecrets(ctx: Context, keys: readonly string[]): string {
+function oidcSecrets(
+  ctx: Context,
+  entries: readonly (readonly [project: string, key: string])[]
+): string {
   const { kv } = need(ctx.config.vault, 'vault');
-  const path = `${kv.mount}/data/${kv.project}/prd`;
-  const width = Math.max(...keys.map((k) => k.length));
-  return keys
-    .map((k, i) => {
-      const sep = i === keys.length - 1 ? '' : ' ;';
-      return `${path} ${k.padEnd(width)} | ${k}${sep}`;
+  const paths = entries.map(([project]) => `${kv.mount}/data/${project}/dev`);
+  const width = Math.max(...paths.map((p) => p.length));
+  return entries
+    .map(([, key], i) => {
+      const sep = i === entries.length - 1 ? '' : ' ;';
+      return `${paths[i]!.padEnd(width)} ${key} | ${key}${sep}`;
     })
     .join('\n');
 }
 
+/** Application roles and shared values, checked against the Vault root. */
+function appVault(): { platformKeys: string[] } {
+  const source = read(APP_VAULT);
+  for (const role of Object.values(APP_ROLES))
+    if (!new RegExp(`^\\s+${role}\\s+=`, 'm').test(source))
+      fail(`${APP_VAULT} declares no ${role} role`);
+  const list = need(
+    /platform_keys\s*=\s*\[([^\]]*)\]/.exec(source)?.[1],
+    `platform_keys in ${APP_VAULT}`
+  );
+  const platformKeys = [...list.matchAll(/"([A-Z0-9_]+)"/g)].map((m) => m[1]!);
+  if (platformKeys.length === 0) fail(`empty platform_keys in ${APP_VAULT}`);
+  return { platformKeys };
+}
+
+/** A fenced block (`lang`) of the hosting contract, verbatim. */
+function contractBlock(lang: string): string {
+  return need(
+    new RegExp(`^\`\`\`${lang}\n([\\s\\S]*?)^\`\`\`$`, 'm').exec(
+      read(APP_CONTRACT)
+    )?.[1],
+    `${lang} block in ${APP_CONTRACT}`
+  ).trimEnd();
+}
+
+/** The manifest field table of the hosting contract, verbatim. */
+function contractFields(): string {
+  return need(
+    /Fields:\n\n((?:\|.*\n)+)/.exec(read(APP_CONTRACT))?.[1],
+    `field table in ${APP_CONTRACT}`
+  ).trimEnd();
+}
+
 function values(ctx: Context): Record<string, string> {
-  const { config, publisher, deploy } = ctx;
+  const { config } = ctx;
   const vault = need(config.vault, 'vault');
   const infraRepo = infraGithubRepo(config);
   const { path: jwtPath, role } = jwtRole(ctx);
@@ -225,13 +245,8 @@ function values(ctx: Context): Record<string, string> {
     'postgres.projects OpenBao storage entry'
   );
   const org = need(config.github?.org, 'github.org');
-  const dispatchSecret = 'DEPLOY_DISPATCH_TOKEN';
-  for (const name of [dispatchSecret, 'CALLER_GITHUB_TOKEN']) {
-    need(
-      publisher.on.workflow_call.secrets[name],
-      `publish.yml workflow_call secret ${name}`
-    );
-  }
+  const applications = need(config.applications, 'applications');
+  appVault();
   return {
     infraRepo,
     authProductionOrigin: `https://${need(config.auth_relay?.instances.production?.hostname, 'auth production hostname')}`,
@@ -265,7 +280,7 @@ function values(ctx: Context): Record<string, string> {
     jwtPolicy: role.policy,
     jwtRefBinding: role.bound_ref
       ? `The role additionally requires ref \`${role.bound_ref}\`.`
-      : 'The existing role permits branch and pull-request jobs in these repositories.',
+      : 'It permits branch and pull-request jobs of that repository only.',
     jwtTtl: need(role.ttl, 'jwt role ttl'),
     runtimeTokenPolicy: token.policy,
     runtimeTokenPeriod: token.period,
@@ -274,44 +289,22 @@ function values(ctx: Context): Record<string, string> {
     railwayProject: config.railway.project,
     railwayRegion: config.railway.region,
     imagePrefix: imagePrefix(config),
-    ghcrPattern: `ghcr.io/${config.image_owner}/${imagePrefix(config)}-<id>`,
-    dispatchSecret,
-    dispatchEvent: need(
-      deploy.on.repository_dispatch.types[0],
-      'deploy.yml repository_dispatch type'
+    ghcrPattern: `ghcr.io/${config.image_owner}/${imagePrefix(config)}-<name>`,
+    appProject: APP_PROJECT,
+    appCiRole: APP_ROLES.ci,
+    appReleaseRole: APP_ROLES.release,
+    appWorkflow: need(applications.workflow, 'applications.workflow'),
+    appDefaultBranches: applications.default_branches.map(code).join(' / '),
+    appStateBucket: need(
+      applications.state_bucket,
+      'applications.state_bucket'
     ),
-    publishWorkflowPath: PUBLISH_WORKFLOW_PATH,
+    platformKeys: appVault().platformKeys.map(code).join(', '),
   };
-}
-
-function exampleService(ctx: Context): Record<string, unknown> {
-  const { config } = ctx;
-  const example = {
-    id: EXAMPLE_SERVICE_ID,
-    kind: 'railway',
-    hostname: `${EXAMPLE_SERVICE_ID}.${config.zone}`,
-    github_repo: `${config.github?.org ?? config.image_owner}/${EXAMPLE_SERVICE_ID}`,
-    source_code_url: `https://github.com/${config.github?.org ?? config.image_owner}/${EXAMPLE_SERVICE_ID}`,
-    dockerfile: './Dockerfile',
-    build_context: '.',
-    port: 8080,
-    health_check: true,
-    health_path: '/health',
-    env: { PORT: '8080' },
-    secrets: [{ name: 'DATABASE_URL', source: 'vault' }],
-  };
-  // Every field in the example must be one the deployed services use, so a renamed
-  // OpenTofu inventory field breaks this check instead of silently misleading.
-  const used = new Set(config.services.flatMap((s) => Object.keys(s)));
-  for (const key of Object.keys(example)) {
-    if (!used.has(key))
-      fail(`example service field "${key}" is unused in OpenTofu inventory`);
-  }
-  return example;
 }
 
 function blocks(ctx: Context): Record<string, string> {
-  const { config, publisher } = ctx;
+  const { config } = ctx;
   const vault = need(config.vault, 'vault');
   const v = values(ctx);
   const { role } = jwtRole(ctx);
@@ -379,7 +372,7 @@ function blocks(ctx: Context): Record<string, string> {
         [
           'Hosting',
           `Railway project \`${config.railway.project}\` at \`*.${config.zone}\``,
-          'Prebuilt GHCR image published by the shared workflow (§5)',
+          "The repository's own `hosting.json` and the reusable app workflow (§4)",
         ],
       ]
     ),
@@ -395,7 +388,7 @@ function blocks(ctx: Context): Record<string, string> {
     vaultYaml: stringifyYaml({
       addr: v.vaultAddr,
       mount: vault.kv.mount,
-      project: vault.kv.project,
+      project: APP_PROJECT,
       config: 'dev',
     }).trimEnd(),
     oidcExample: [
@@ -409,10 +402,13 @@ function blocks(ctx: Context): Record<string, string> {
       `      url: ${v.vaultAddr}`,
       '      method: jwt',
       `      path: ${v.jwtPath}`,
-      `      role: ${role.name}`,
+      `      role: ${APP_ROLES.ci}`,
       `      jwtGithubAudience: ${v.vaultAddr}`,
       '      secrets: |',
-      ...oidcSecrets(ctx, ['DATABASE_URL', 'SOME_KEY'])
+      ...oidcSecrets(ctx, [
+        ['platform', APPLICATION_DATABASE_SECRET],
+        [APP_PROJECT, 'SOME_KEY'],
+      ])
         .split('\n')
         .map((l) => `        ${l}`),
     ].join('\n'),
@@ -427,30 +423,9 @@ function blocks(ctx: Context): Record<string, string> {
       ['Var', 'Meaning'],
       s3Keys.map((k) => [code(k), secretHint(k)])
     ),
-    serviceExample: JSON.stringify(exampleService(ctx), null, 2),
-    publishWorkflow: renderPublishWorkflow(
-      [
-        {
-          id: EXAMPLE_SERVICE_ID,
-          dockerfile: './Dockerfile',
-          build_context: '.',
-        },
-      ],
-      {
-        infraRepo: v.infraRepo!,
-        imagePrefix: imagePrefix(config),
-        imageOwner: config.image_owner,
-      }
-    ).trimEnd(),
-    workflowCallInputs: table(
-      ['Input', 'Required', 'Default', 'Meaning'],
-      Object.entries(publisher.on.workflow_call.inputs).map(([name, input]) => [
-        code(name),
-        input.required ? 'yes' : '',
-        input.default === undefined ? '' : code(String(input.default)),
-        input.description ?? '',
-      ])
-    ),
+    appManifest: contractBlock('json'),
+    appWorkflowCall: contractBlock('yaml'),
+    appFields: contractFields(),
     services: table(
       [
         'Service id',
@@ -466,9 +441,7 @@ function blocks(ctx: Context): Record<string, string> {
         s.source_code_url
           ? `[${s.github_repo}](${s.source_code_url})`
           : (s.github_repo ?? ''),
-        s.image
-          ? `external image ${code(s.image)}`
-          : `${code(s.dockerfile ?? '')} (${code(s.build_context ?? '')})`,
+        `${code(s.dockerfile ?? '')} (${code(s.build_context ?? '')})`,
         String(s.port ?? ''),
         code(serviceHealthPath(s) ?? 'none'),
       ])
@@ -533,10 +506,6 @@ function context(): Context {
     config: loadServicesConfig(
       join(ROOT, 'packages/infra/tofu/modules/inventory/inventory.tf.json')
     ),
-    publisher: parseYaml(
-      read('.github/workflows/publish.yml')
-    ) as PublishWorkflow,
-    deploy: parseYaml(read('.github/workflows/deploy.yml')),
     scripts: (
       JSON.parse(read('package.json')) as { scripts: Record<string, string> }
     ).scripts,

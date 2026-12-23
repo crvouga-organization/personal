@@ -70,9 +70,9 @@ test('skips and unmatched failures get advice, never a fixer', () => {
         tunnels: [['llm.example.dev', 'warn', 'connector offline (HTTP 530)']],
         github: [
           [
-            'publisher a/b',
+            'ruleset main',
             'fail',
-            '.github/workflows/publish.yml is missing on main',
+            'ruleset not found; the default branch is unprotected',
           ],
         ],
       })
@@ -84,6 +84,6 @@ test('skips and unmatched failures get advice, never a fixer', () => {
   expect(manual.map((m) => m.advice)).toEqual([
     expect.stringContaining('Not checked'),
     expect.stringContaining('cloudflared'),
-    expect.stringContaining('publisher workflow'),
+    expect.stringContaining('foundation root'),
   ]);
 });

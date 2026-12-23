@@ -56,18 +56,16 @@ function referenceChecks(ctx: HealthContext): CheckResult[] {
   });
 
   const infraRepo = infraGithubRepo(config);
-  const org = config.github?.org ?? infraRepo.split("/")[0];
-  const managed = new Set([infraRepo, ...Object.keys(config.github?.repositories ?? {}).map((name) => `${org}/${name}`)]);
-  const unmanaged = config.services.flatMap((service) =>
-    service.github_repo && !managed.has(service.github_repo)
-      ? [`${service.id} builds from unmanaged repository ${service.github_repo}`]
+  const foreign = config.services.flatMap((service) =>
+    service.github_repo && service.github_repo !== infraRepo
+      ? [`${service.id} builds from ${service.github_repo}; applications host themselves`]
       : [],
   );
 
   return [
     verdict("redirect targets", brokenRedirects, `${redirects.length} redirect(s) resolve to a service`),
     verdict("tunnel services", brokenTunnels, `${tunnels.length} managed tunnel(s) match their service`),
-    verdict("service repositories", unmanaged, `every service builds from one of ${managed.size} managed repositories`),
+    verdict("service repositories", foreign, `every service builds from ${infraRepo}`),
   ];
 }
 

@@ -1,13 +1,11 @@
 import { expect, test } from 'bun:test';
-import { imageBuilds, locallyBuilt, publishImages } from './publish';
+import { imageBuilds, publishImages } from './publish';
 import {
   loadServicesConfig,
   deployableServices,
-  infraGithubRepo,
 } from '../../packages/infra/lib/services';
 const config = loadServicesConfig();
 const ids = deployableServices(config)
-  .filter((s) => s.github_repo === infraGithubRepo(config))
   .slice(0, 2)
   .map((s) => s.id);
 
@@ -100,19 +98,4 @@ test('build credentials use a secret mount and never enter Docker arguments', ()
     if (original === undefined) delete process.env.PORTFOLIO_GITHUB_TOKEN;
     else process.env.PORTFOLIO_GITHUB_TOKEN = original;
   }
-});
-
-test('external services in a deployment are deployed by tag, not rebuilt here', () => {
-  const external = {
-    ...deployableServices(config)[0]!,
-    id: 'external',
-    github_repo: 'elsewhere/app',
-  };
-  const withExternal = { ...config, services: [...config.services, external] };
-  expect(locallyBuilt(withExternal, [...ids, external.id])).toEqual(ids);
-  expect(locallyBuilt(withExternal, [external.id])).toEqual([]);
-  // Unknown ids still reach imageBuilds, which rejects them.
-  expect(locallyBuilt(config, ['missing-service'])).toEqual([
-    'missing-service',
-  ]);
 });
