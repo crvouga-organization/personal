@@ -91,8 +91,6 @@ export type ServiceAliasSpec = {
 
 export type ServiceSpec = {
   readonly id: string;
-  /** Optional resource generation key; preserve public ids across retirement. */
-  readonly state_key?: string;
   readonly kind?: ServiceKind;
   readonly hostname?: string;
   readonly internal?: boolean;

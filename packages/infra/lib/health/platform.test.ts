@@ -99,7 +99,8 @@ describe("vault", () => {
     for (const environment of ["dev", "prd"]) {
       expect(requiredKvKeys(loadServicesConfig(), environment)).toEqual(expect.arrayContaining(["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"]));
     }
-    expect(requiredKvKeys(loadServicesConfig(), "dev")).not.toContain("DATABASE_URL");
+    // The platform provides the shared database to every application in both environments.
+    expect(requiredKvKeys(loadServicesConfig(), "dev")).toContain("DATABASE_URL");
   });
 });
 
