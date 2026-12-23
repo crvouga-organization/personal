@@ -4,10 +4,11 @@ The platform knows no application. A repository hosts itself by keeping two
 files of its own; nothing in this repository changes when an application is
 added, changed or retired.
 
-## 1. `platform.json`
+## 1. `hosting.json`
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/crvouga-organization/personal/main/packages/infra/app/hosting.schema.json",
   "services": {
     "web": {
       "build": { "dockerfile": "./Dockerfile", "context": "." },
@@ -21,6 +22,11 @@ added, changed or retired.
   }
 }
 ```
+
+The schema, [`hosting.schema.json`](hosting.schema.json), is the definition:
+the app workflow validates every manifest against it, and the `$schema` line
+gives editors completion and checking. It is served at
+<https://raw.githubusercontent.com/crvouga-organization/personal/main/packages/infra/app/hosting.schema.json>.
 
 Each key of `services` is the Railway service name and the image name
 (`ghcr.io/crvouga/chrisvouga-<name>`). Fields:

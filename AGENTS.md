@@ -69,7 +69,7 @@ Use `bun run infra[:state|:bootstrap|:vault|:services] <OpenTofu command>`. All 
 
 Vault paths: `secret/data/personal/{dev|prd}`. Update secret inputs through the vault OpenTofu root. Never commit tokens, passwords, initialization credentials, state, plans or secret tfvars. The bootstrap state contains unseal material and must remain encrypted and backed up.
 
-Coupling points one way: application repositories depend on this platform, never the reverse. They own their code, schemas, migrations, validation, `platform.json` and `secret/apps/<owner>/<repo>` values, and deploy through the reusable app workflow into their own state (see `packages/infra/app/README.md`). Never name an application, its repository, hostnames, secrets or tables in this repository's inventory, OpenTofu, workflows or tests.
+Coupling points one way: application repositories depend on this platform, never the reverse. They own their code, schemas, migrations, validation, `hosting.json` and `secret/apps/<owner>/<repo>` values, and deploy through the reusable app workflow into their own state (see `packages/infra/app/README.md`). Never name an application, its repository, hostnames, secrets or tables in this repository's inventory, OpenTofu, workflows or tests.
 
 Never patch dependencies. Never disable structural size limits in ESLint; refactor instead.
 

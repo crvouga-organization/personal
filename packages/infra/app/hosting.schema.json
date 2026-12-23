@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/crvouga-organization/personal/main/packages/infra/app/hosting.schema.json",
+  "title": "hosting.json",
+  "description": "An application repository's hosting on the personal platform (packages/infra/app/README.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["services"],
+  "properties": {
+    "$schema": {
+      "description": "This schema's URL, for editors.",
+      "type": "string"
+    },
+    "services": {
+      "description": "Each key is the Railway service name and the image name (ghcr.io/crvouga/chrisvouga-<name>).",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,62}$" },
+      "additionalProperties": { "$ref": "#/$defs/service" }
+    }
+  },
+  "$defs": {
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port"],
+      "oneOf": [{ "required": ["build"] }, { "required": ["image"] }],
+      "properties": {
+        "build": {
+          "description": "Build this image from the repository on every deployment.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dockerfile": {
+              "description": "Default ./Dockerfile.",
+              "type": "string",
+              "minLength": 1
+            },
+            "context": {
+              "description": "Default the repository root.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "image": {
+          "description": "A published image to run as it is.",
+          "type": "string",
+          "minLength": 1
+        },
+        "hostname": {
+          "description": "Public hostname in a platform zone. Without it the service is reachable only as <name>.railway.internal.",
+          "$ref": "#/$defs/hostname"
+        },
+        "aliases": {
+          "description": "More public hostnames, in any platform zone.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hostname", "zone"],
+            "properties": {
+              "hostname": { "$ref": "#/$defs/hostname" },
+              "zone": { "$ref": "#/$defs/hostname" },
+              "proxied": { "type": "boolean" }
+            }
+          }
+        },
+        "port": {
+          "description": "The port the service listens on.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "health_check": {
+          "description": "false turns off Railway's deployment health check (default true).",
+          "type": "boolean"
+        },
+        "health_path": {
+          "description": "Health check path (default /); deployments also probe it publicly.",
+          "type": "string",
+          "pattern": "^/"
+        },
+        "env": {
+          "description": "Plain configuration.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/variable" },
+          "additionalProperties": { "type": "string" }
+        },
+        "secrets": {
+          "description": "Values from secret/apps/<owner>/<repo>/prd: a list keeps each name, an object maps an environment variable to a document key.",
+          "$ref": "#/$defs/references"
+        },
+        "platform": {
+          "description": "Values the platform provides in secret/platform/prd: a list or a rename map, as for secrets.",
+          "oneOf": [
+            {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/platform_key" }
+            },
+            {
+              "type": "object",
+              "propertyNames": { "$ref": "#/$defs/variable" },
+              "additionalProperties": { "$ref": "#/$defs/platform_key" }
+            }
+          ]
+        },
+        "observability": {
+          "description": "false leaves out the OpenTelemetry variables (default true).",
+          "type": "boolean"
+        },
+        "railway": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "replicas": { "type": "integer", "minimum": 1 },
+            "sleep": { "description": "Sleep when idle.", "type": "boolean" },
+            "volume": {
+              "description": "Created once; never replaced or deleted by a deployment.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "mount_path"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "mount_path": { "type": "string", "pattern": "^/" }
+              }
+            },
+            "start_command": { "type": "string", "minLength": 1 },
+            "draining_seconds": { "type": "integer", "minimum": 0 },
+            "health_timeout_seconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "database": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "replication_role": {
+              "description": "Creates a logical-replication role on the shared database. Keep its URL in the repository's own document.",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            }
+          }
+        }
+      }
+    },
+    "hostname": {
+      "type": "string",
+      "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+    },
+    "variable": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "references": {
+      "oneOf": [
+        {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/variable" }
+        },
+        {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/variable" },
+          "additionalProperties": { "$ref": "#/$defs/variable" }
+        }
+      ]
+    },
+    "platform_key": {
+      "enum": [
+        "DATABASE_URL",
+        "S3_ENDPOINT",
+        "S3_REGION",
+        "S3_BUCKET",
+        "S3_ACCESS_KEY_ID",
+        "S3_SECRET_ACCESS_KEY",
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "OTEL_EXPORTER_OTLP_HEADERS",
+        "OTEL_RESOURCE_ATTRIBUTES"
+      ]
+    }
+  }
+}
