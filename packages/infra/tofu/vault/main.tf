@@ -70,6 +70,13 @@ resource "vault_jwt_auth_backend" "github" {
   lifecycle { prevent_destroy = true }
 }
 
+# The platform's own workflows read secret/personal/*: only the infrastructure
+# repository (under either owner alias) may assume these roles. Other
+# repositories use the application roles in applications.tf.
+locals {
+  platform_repository_claim = join(",", [for owner in local.github_owners : "${owner}/${split("/", local.config.github.infra_repo)[1]}"])
+}
+
 resource "vault_jwt_auth_backend_role" "github" {
   for_each          = { for role in local.vault.auth.jwt.roles : role.name => role }
   backend           = vault_jwt_auth_backend.github.path
@@ -78,7 +85,7 @@ resource "vault_jwt_auth_backend_role" "github" {
   user_claim        = each.value.user_claim
   bound_audiences   = [local.vault_addr]
   bound_claims_type = "glob"
-  bound_claims = merge({ repository = join(",", [for owner in local.github_owners : "${owner}/*"]) },
+  bound_claims = merge({ repository = local.platform_repository_claim },
     try(each.value.bound_ref, null) == null ? {} : { ref = each.value.bound_ref },
   try(each.value.bound_claims, {}))
   token_policies          = [each.value.policy]

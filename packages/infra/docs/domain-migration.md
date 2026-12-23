@@ -26,8 +26,7 @@ public registration and delegation checks still run. Desired policy remains in
 
 ## `emulates.dev` delegation
 
-The self-contained [emulates](https://github.com/crvouga-organization/emulates)
-project moved its hosting to Cloudflare in December 2026, and `emulates.dev` is now
+`emulates.dev` moved its hosting to Cloudflare in December 2026 and is now
 delegated to Cloudflare nameservers (registry change 2026-12-15). Its zone is not
 managed here; the inventory records the delegation only so health can detect
 further changes. The baseline statements below predate this change.

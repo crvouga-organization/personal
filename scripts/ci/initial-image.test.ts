@@ -21,11 +21,7 @@ const step = action.runs.steps.find(
     candidate.name === 'Preserve deployed image revisions'
 );
 
-function preserve(
-  selected: string[] = [],
-  tag = '',
-  tags?: Record<string, string>
-): unknown {
+function preserve(selected: string[] = [], tag = ''): unknown {
   const directory = mkdtempSync(join(tmpdir(), 'initial-image-'));
   const inventory = join(directory, 'packages/infra/tofu/modules/inventory');
   mkdirSync(inventory, { recursive: true });
@@ -36,9 +32,8 @@ function preserve(
         inventory: {
           default_image_tag: 'latest',
           services: [
-            { id: 'existing', initial_image_tag: 'outdated-initial' },
-            { id: 'new-app', initial_image_tag: 'reviewed-commit' },
-            { id: 'legacy-default' },
+            { id: 'existing' },
+            { id: 'new-service' },
             { id: 'standalone', standalone: true },
             { id: 'tunnel', kind: 'tunnel' },
           ],
@@ -64,7 +59,6 @@ function preserve(
         TOFU_ROOT: 'services',
         SERVICE_IDS: JSON.stringify(selected),
         IMAGE_TAG: tag,
-        ...(tags ? { IMAGE_TAGS: JSON.stringify(tags) } : {}),
         GITHUB_ENV: output,
       },
     });
@@ -77,28 +71,16 @@ function preserve(
   }
 }
 
-test('first activation uses the reviewed image while preserving existing releases', () => {
+test('a new service starts at the default revision while existing releases are preserved', () => {
   expect(preserve()).toEqual({
     existing: 'live-commit',
-    'new-app': 'reviewed-commit',
-    'legacy-default': 'latest',
+    'new-service': 'latest',
   });
 });
 
-test('later publisher dispatch replaces only the selected release', () => {
-  expect(preserve(['new-app'], 'next-commit')).toEqual({
+test('a release replaces only the selected revision', () => {
+  expect(preserve(['new-service'], 'next-commit')).toEqual({
     existing: 'live-commit',
-    'new-app': 'next-commit',
-    'legacy-default': 'latest',
-  });
-});
-
-test('one run rolls every recovered request at its own revision', () => {
-  expect(
-    preserve(['new-app', 'existing'], 'next-commit', { existing: 'recovered' })
-  ).toEqual({
-    existing: 'recovered',
-    'new-app': 'next-commit',
-    'legacy-default': 'latest',
+    'new-service': 'next-commit',
   });
 });

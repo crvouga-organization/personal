@@ -5,7 +5,7 @@ import { loadServicesConfig } from '../packages/infra/lib/services';
 test('deployment requests cannot reactivate the retired hosting entry', () => {
   expect(() =>
     deploymentPlan(loadServicesConfig(), {
-      event: 'repository_dispatch',
+      event: 'workflow_dispatch',
       action: 'deploy',
       paths: [],
       sha: 'retirement-fixture',

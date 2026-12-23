@@ -13,7 +13,6 @@ export const CONFIG: InfraConfig = {
   github: {
     org: "acme",
     infra_repo: "acme/workspace",
-    repositories: { app: { default_branch: "main", actions_secrets: ["DOCKER_PASSWORD"] } },
     pr_ready: { repo_settings: { default_branch: "main" }, ruleset: { name: "main", enforcement: "active" } },
   },
   cloudflare: {
@@ -77,8 +76,8 @@ export const CONFIG: InfraConfig = {
     {
       id: "web",
       hostname: "www.example.dev",
-      github_repo: "acme/app",
-      source_code_url: "https://github.com/acme/app",
+      github_repo: "acme/workspace",
+      source_code_url: "https://github.com/acme/workspace",
       dockerfile: "./Dockerfile",
       build_context: ".",
       port: 80,

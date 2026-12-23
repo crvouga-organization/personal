@@ -171,11 +171,6 @@ describe("storage", () => {
 describe("github", () => {
   const routes: Routes = {
     [`${GITHUB}/repos/acme/workspace`]: { body: { default_branch: "main", archived: false } },
-    [`${GITHUB}/repos/acme/app`]: { body: { default_branch: "main", archived: false } },
-    [`${GITHUB}/repos/acme/workspace/actions/secrets`]: { body: { secrets: [{ name: "DEPLOY_DISPATCH_TOKEN" }] } },
-    [`${GITHUB}/repos/acme/app/actions/secrets`]: {
-      body: { secrets: [{ name: "DEPLOY_DISPATCH_TOKEN" }, { name: "DOCKER_PASSWORD" }] },
-    },
     [`${GITHUB}/repos/acme/workspace/actions/variables/TOFU_MIGRATION_READY`]: { body: { value: "true" } },
     [`${GITHUB}/repos/acme/workspace/rulesets`]: { body: [{ name: "main", enforcement: "active" }] },
     [`${GITHUB}/repos/acme/workspace/actions/workflows/deploy.yml/runs`]: { body: { workflow_runs: [{ event: "workflow_dispatch", conclusion: "success", run_number: 1, updated_at: "2026-10-10T00:00:00Z" }] } },
@@ -210,20 +205,6 @@ describe("github", () => {
     expect(statusOf(results, "pipeline ci.yml")).toBe("warn");
   });
 
-  test("publisher probes follow the repository's declared workflow path", async () => {
-    const ctx = fakeContext({ fetch: fakeFetch({
-      ...routes,
-      [`${GITHUB}/repos/acme/app/contents/.github/workflows/publish.yml`]: { status: 404 },
-      [`${GITHUB}/repos/acme/app/contents/.github/workflows/publish-image.yml`]: { status: 200 },
-    }) });
-    const config = { ...ctx.config, github: { ...ctx.config.github!,
-      repositories: { app: { default_branch: "main", publisher_file: ".github/workflows/publish-image.yml" } },
-    } };
-    const results = await checkGithub({ ...ctx, config });
-    expect(statusOf(results, "publisher acme/app")).toBe("pass");
-    expect(results.find(result => result.name === "publisher acme/app")!.detail).toContain("publish-image.yml");
-  });
-
   test("without a token, or with a rejected one, everything is skipped", async () => {
     const results = await checkGithub(fakeContext({ githubToken: () => undefined }));
     expect(results.map((result) => result.status)).toEqual(["skip"]);
@@ -231,14 +212,12 @@ describe("github", () => {
     expect(rejected.map((result) => result.status)).toEqual(["skip"]);
   });
 
-  test("broken wiring fails: branch, publisher, dispatch secret, migration gate, ruleset, pipeline", async () => {
+  test("broken wiring fails: branch, migration gate, ruleset, pipeline", async () => {
     const results = await checkGithub(
       fakeContext({
         fetch: fakeFetch({
           ...routes,
-          [`${GITHUB}/repos/acme/app`]: { body: { default_branch: "master", archived: false } },
-          [`${GITHUB}/repos/acme/app/contents/.github/workflows/publish.yml`]: { status: 404 },
-          [`${GITHUB}/repos/acme/app/actions/secrets`]: { body: { secrets: [{ name: "DOCKER_PASSWORD" }] } },
+          [`${GITHUB}/repos/acme/workspace`]: { body: { default_branch: "master", archived: false } },
           [`${GITHUB}/repos/acme/workspace/actions/variables/TOFU_MIGRATION_READY`]: { body: { value: "false" } },
           [`${GITHUB}/repos/acme/workspace/rulesets`]: { body: [] },
           [`${GITHUB}/repos/acme/workspace/actions/workflows/ci.yml/runs`]: {
@@ -248,28 +227,13 @@ describe("github", () => {
       }),
     );
     for (const name of [
-      "repo acme/app",
-      "publisher acme/app",
-      "secrets acme/app",
+      "repo acme/workspace",
       "variable TOFU_MIGRATION_READY",
       "ruleset main",
       "pipeline ci.yml",
     ]) {
       expect(statusOf(results, name)).toBe("fail");
     }
-  });
-
-  test("an absent optional secret warns; a token that cannot list secrets skips", async () => {
-    const warned = await checkGithub(
-      fakeContext({
-        fetch: fakeFetch({ ...routes, [`${GITHUB}/repos/acme/app/actions/secrets`]: { body: { secrets: [{ name: "DEPLOY_DISPATCH_TOKEN" }] } } }),
-      }),
-    );
-    expect(statusOf(warned, "secrets acme/app")).toBe("warn");
-    const hidden = await checkGithub(
-      fakeContext({ fetch: fakeFetch({ ...routes, [`${GITHUB}/repos/acme/app/actions/secrets`]: { status: 403 } }) }),
-    );
-    expect(statusOf(hidden, "secrets acme/app")).toBe("skip");
   });
 });
 

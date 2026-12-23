@@ -14,7 +14,6 @@ import { probeHttp, serviceHealthUrl } from "../lib/service-health.js";
 import {
   deployableServices,
   isAlwaysOn,
-  isPublicService,
   loadServicesConfig,
   type ServiceSpec,
   type ServicesConfig,
@@ -83,7 +82,7 @@ function healthCheckServices(config: ServicesConfig, args: Args): readonly Servi
   const pool = args.allPublic ? deployableServices(config) : config.services;
   assert.array(pool, "health check pool must be an array");
   const services = pool.filter((service) => {
-    if (!service.health_check || !isPublicService(service) || !service.hostname) return false;
+    if (!service.health_check || !service.hostname) return false;
     if (args.ids.length > 0) return args.ids.includes(service.id);
     if (args.allPublic) return true;
     return isAlwaysOn(service);

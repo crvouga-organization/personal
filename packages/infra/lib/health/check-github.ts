@@ -1,18 +1,16 @@
 /**
- * GitHub control plane the deploy pipeline depends on: repositories, publisher
- * workflows, dispatch secrets, the merge gate and the last production run.
- * Full settings drift is the OpenTofu plan's job; these are the load-bearing parts.
+ * GitHub control plane the deploy pipeline depends on: this repository, the
+ * migration gate, the merge gate and the last production run. Application
+ * repositories manage themselves. Full settings drift is the OpenTofu plan's
+ * job; these are the load-bearing parts.
  */
-import type { GithubMergeGateConfig, InfraConfig } from "../schema.js";
+import type { GithubMergeGateConfig } from "../schema.js";
 import { infraGithubRepo } from "../services.js";
-import { asRecord, asStrings, errorMessage, getJson, mapLimit, type HealthContext, type JsonResponse } from "./context.js";
+import { asRecord, errorMessage, getJson, mapLimit, type HealthContext, type JsonResponse } from "./context.js";
 import { fail, pass, skip, warn, type CheckResult } from "./report.js";
-import { missingFrom } from "./targets.js";
 
 const API = "https://api.github.com";
 const CONCURRENCY = 6;
-const PUBLISHER_PATH = ".github/workflows/publish.yml";
-const DISPATCH_SECRET = "DEPLOY_DISPATCH_TOKEN";
 const MIGRATION_VARIABLE = "TOFU_MIGRATION_READY";
 const PIPELINE_WORKFLOWS = ["ci.yml", "deploy.yml"];
 
@@ -38,41 +36,9 @@ async function guarded(name: string, probe: () => Promise<CheckResult>): Promise
   }
 }
 
-type ManagedRepo = {
-  readonly fullName: string;
-  readonly defaultBranch: string;
-  readonly publisherPath: string;
-  readonly application: boolean;
-  readonly secrets: readonly string[];
-  readonly hostsService: boolean;
-};
+type Repository = { readonly fullName: string; readonly defaultBranch: string };
 
-export function managedRepositories(config: InfraConfig): readonly ManagedRepo[] {
-  const infraRepo = infraGithubRepo(config);
-  const org = config.github?.org ?? (infraRepo.split("/")[0] as string);
-  const hosting = new Set(config.services.flatMap((service) => (service.github_repo ? [service.github_repo] : [])));
-  const applications = Object.entries(config.github?.repositories ?? {}).map(([name, spec]) => ({
-    fullName: `${org}/${name}`,
-    defaultBranch: spec.default_branch,
-    publisherPath: spec.publisher_file ?? PUBLISHER_PATH,
-    application: true,
-    secrets: spec.actions_secrets ?? [],
-    hostsService: hosting.has(`${org}/${name}`),
-  }));
-  return [
-    {
-      fullName: infraRepo,
-      defaultBranch: config.github?.pr_ready?.repo_settings.default_branch ?? "main",
-      publisherPath: PUBLISHER_PATH,
-      application: false,
-      secrets: [],
-      hostsService: hosting.has(infraRepo),
-    },
-    ...applications,
-  ];
-}
-
-function checkRepository(api: GithubApi, repo: ManagedRepo): Promise<CheckResult> {
+function checkRepository(api: GithubApi, repo: Repository): Promise<CheckResult> {
   const name = `repo ${repo.fullName}`;
   return guarded(name, async () => {
     const res = await api(`/repos/${repo.fullName}`);
@@ -83,34 +49,6 @@ function checkRepository(api: GithubApi, repo: ManagedRepo): Promise<CheckResult
     return body["default_branch"] === repo.defaultBranch
       ? pass(name, `default branch ${repo.defaultBranch}`)
       : fail(name, `default branch is ${String(body["default_branch"])}, inventory declares ${repo.defaultBranch}`);
-  });
-}
-
-function checkPublisher(api: GithubApi, repo: ManagedRepo): Promise<CheckResult> {
-  const name = `publisher ${repo.fullName}`;
-  return guarded(name, async () => {
-    const res = await api(`/repos/${repo.fullName}/contents/${repo.publisherPath}?ref=${encodeURIComponent(repo.defaultBranch)}`);
-    if (res.status === 200) return pass(name, `${repo.publisherPath} on ${repo.defaultBranch}`);
-    return fail(name, res.status === 404 ? `${repo.publisherPath} is missing on ${repo.defaultBranch}` : `HTTP ${res.status}`);
-  });
-}
-
-/** Declared application secrets may be legitimately absent; the dispatch secret may not. */
-function checkSecrets(api: GithubApi, repo: ManagedRepo): Promise<CheckResult> {
-  const name = `secrets ${repo.fullName}`;
-  return guarded(name, async () => {
-    const res = await api(`/repos/${repo.fullName}/actions/secrets?per_page=100`);
-    if (hidden(res.status)) return skip(name, `token may not list Actions secrets (HTTP ${res.status})`);
-    if (res.status !== 200) return fail(name, `HTTP ${res.status}`);
-    const secrets = asRecord(res.body)["secrets"];
-    const present = (Array.isArray(secrets) ? secrets : []).flatMap((secret) => asStrings([asRecord(secret)["name"]]));
-    if (repo.hostsService && !present.includes(DISPATCH_SECRET)) {
-      return fail(name, `${DISPATCH_SECRET} is not set, so this repository cannot trigger deploys`);
-    }
-    const absent = missingFrom(repo.secrets, present);
-    return absent.length === 0
-      ? pass(name, `${present.length} secret(s) set`)
-      : warn(name, `declared but not set: ${absent.join(", ")}`);
   });
 }
 
@@ -150,7 +88,7 @@ function checkPipeline(api: GithubApi, infraRepo: string, branch: string, workfl
     if (hidden(res.status)) return skip(name, `token may not read workflow runs (HTTP ${res.status})`);
     if (res.status !== 200) return fail(name, `HTTP ${res.status}`);
     const runs = asRecord(res.body)["workflow_runs"];
-    const events = workflow === "ci.yml" ? ["push"] : ["schedule", "workflow_dispatch", "repository_dispatch"];
+    const events = workflow === "ci.yml" ? ["push"] : ["schedule", "workflow_dispatch"];
     const run = (Array.isArray(runs) ? runs : []).map(asRecord).find((candidate) => events.includes(String(candidate["event"])));
     if (!run) return warn(name, `no completed run on ${branch}`);
     const label = `run #${String(run["run_number"])} (${String(run["event"])}, ${String(run["updated_at"])})`;
@@ -172,13 +110,13 @@ export async function checkGithub(ctx: HealthContext): Promise<readonly CheckRes
     return [fail("github", `${API} is unreachable: ${errorMessage(err)}`)];
   }
   const infraRepo = infraGithubRepo(ctx.config);
-  const repos = managedRepositories(ctx.config);
-  const workspace = repos[0] as ManagedRepo;
+  const workspace: Repository = {
+    fullName: infraRepo,
+    defaultBranch: ctx.config.github?.pr_ready?.repo_settings.default_branch ?? "main",
+  };
   const ruleset = ctx.config.github?.pr_ready?.ruleset;
   const probes: (() => Promise<CheckResult>)[] = [
-    ...repos.map((repo) => () => checkRepository(api, repo)),
-    ...repos.filter((repo) => repo.application).map((repo) => () => checkPublisher(api, repo)),
-    ...repos.filter((repo) => repo.hostsService || repo.secrets.length > 0).map((repo) => () => checkSecrets(api, repo)),
+    () => checkRepository(api, workspace),
     () => checkMigrationVariable(api, infraRepo),
     ...(ruleset ? [() => checkRuleset(api, infraRepo, ruleset)] : []),
     ...PIPELINE_WORKFLOWS.map((workflow) => () => checkPipeline(api, infraRepo, workspace.defaultBranch, workflow)),

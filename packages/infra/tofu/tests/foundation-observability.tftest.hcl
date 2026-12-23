@@ -10,7 +10,7 @@ run "live_observability_monitors_every_public_service" {
     error_message = "A live stack must install synthetic monitoring."
   }
   assert {
-    condition     = toset(keys(grafana_synthetic_monitoring_check.public)) == toset([for service in local.config.services : service.id if try(service.kind, "railway") == "railway" && !try(service.internal, false) && try(service.health_check, true)])
+    condition     = toset(keys(grafana_synthetic_monitoring_check.public)) == toset([for service in local.config.services : service.id if try(service.kind, "railway") == "railway" && try(service.health_check, true)])
     error_message = "Every public service with a health check must have a synthetic check."
   }
   assert {

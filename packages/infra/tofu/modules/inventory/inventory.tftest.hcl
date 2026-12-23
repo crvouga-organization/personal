@@ -10,12 +10,8 @@ run "services_contract" {
     error_message = "Service addresses must be unique."
   }
   assert {
-    condition     = length(distinct([for service in output.config.services : try(service.state_key, service.id)])) == length(output.config.services)
-    error_message = "Service resource generation keys must be unique."
-  }
-  assert {
-    condition     = alltrue([for service in output.config.services : try(service.internal, false) ? try(service.hostname, null) == null : endswith(service.hostname, output.config.zone)])
-    error_message = "Every hosted service must have a hostname in the managed zone; an internal service has none."
+    condition     = alltrue([for service in output.config.services : endswith(service.hostname, output.config.zone)])
+    error_message = "Every hosted service must have a hostname in the managed zone."
   }
   assert {
     condition     = toset([for store in output.config.object_stores : store.bucket]) == toset(["crvouga-development", "crvouga-production"])
@@ -44,10 +40,6 @@ run "services_contract" {
   assert {
     condition     = output.config.cloudflare.zone_settings.ssl == "strict" && output.config.cloudflare.dns_settings.zone_mode == "standard"
     error_message = "Cloudflare TLS and DNS policy must remain explicit desired state."
-  }
-  assert {
-    condition     = length(output.config.github.repositories) == 0
-    error_message = "Every application repository and its default branch must be declared."
   }
   assert {
     condition     = one(output.config.postgres.projects).cluster_size == "PS_5_AWS_ARM" && one(output.config.postgres.projects).replicas == 0 && one(output.config.postgres.projects).region == "us-east"
@@ -98,7 +90,7 @@ run "email_service_contract" {
 run "private_caches_retired" {
   command = plan
   assert {
-    condition     = !contains([for service in output.config.services : service.id], "turborepo") && !contains([for key in output.config.vault.kv_keys : key.name], "TURBO_TOKEN") && !contains([for alias in output.config.aliases : alias.hostname], "turborepo.chrisvouga.dev")
+    condition     = !contains([for service in output.config.services : service.id], "turborepo") && !contains([for key in output.config.vault.kv_keys : key.name], "TURBO_TOKEN")
     error_message = "The private caches must not be hosted or distribute Turbo credentials."
   }
 }
@@ -109,8 +101,11 @@ run "platform_hosts_only_itself" {
   command = plan
   assert {
     condition = alltrue([for service in output.config.services :
-      try(service.github_repo, output.config.github.infra_repo) == output.config.github.infra_repo
-    ]) && length(output.config.aliases) == 0 && length(try(one(output.config.postgres.projects).replication_roles, [])) == 0
+      try(service.kind, "railway") != "railway" || (
+        service.github_repo == output.config.github.infra_repo &&
+        startswith(service.source_code_url, "https://github.com/${output.config.github.infra_repo}/")
+      )
+    ]) && !contains(keys(output.config), "aliases") && !contains(keys(output.config.github), "repositories")
     error_message = "Only this repository's services belong in the inventory."
   }
 }

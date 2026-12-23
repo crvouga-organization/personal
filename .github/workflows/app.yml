@@ -201,15 +201,6 @@ jobs:
           }
       - name: Apply
         run: tofu -chdir="$ROOT" apply -input=false -lock-timeout=15m -parallelism=1 app.tfplan
-      # Transitional (see packages/infra/tofu/app/handoff.tf): once a service is
-      # in this repository's state, its handoff identifiers are spent.
-      - name: Retire adopted handoffs
-        run: |
-          set -euo pipefail
-          for name in $(tofu -chdir="$ROOT" output -json adopted | jq -r '.[]'); do
-            curl -fsS -X DELETE -H "X-Vault-Token: ${VAULT_TOKEN}" "${VAULT_ADDR}/v1/secret/metadata/platform/handoff/${name}"
-            echo "Retired handoff for ${name}."
-          done
       - name: Check public endpoints
         run: |
           set -euo pipefail

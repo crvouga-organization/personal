@@ -144,9 +144,7 @@ export function rolloutTargets(
       return {
         name,
         serviceId: input.ids[name],
-        image:
-          service.image ??
-          `ghcr.io/${config.image_owner}/${config.image_prefix}-${name}:${input.tags[name]}`,
+        image: `ghcr.io/${config.image_owner}/${config.image_prefix}-${name}:${input.tags[name]}`,
         ...(changed ? { after: input.startedAt } : {}),
       };
     })
@@ -170,9 +168,7 @@ async function main() {
     tags: output('services', 'image_tags'),
     changes: JSON.parse(process.env.ROLLOUT_CHANGES!),
     startedAt: Date.parse(process.env.ROLLOUT_STARTED_AT!),
-    explicitSelection: ['repository_dispatch', 'workflow_dispatch'].includes(
-      process.env.GITHUB_EVENT_NAME ?? ''
-    ),
+    explicitSelection: process.env.GITHUB_EVENT_NAME === 'workflow_dispatch',
     revision: process.env.GITHUB_SHA,
   });
   const results = await Promise.allSettled(

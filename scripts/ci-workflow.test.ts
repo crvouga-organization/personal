@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -8,30 +14,25 @@ const read = (path: string) =>
   parse(readFileSync(join(import.meta.dirname, '..', path), 'utf8'));
 const workflow = read('.github/workflows/ci.yml');
 const deploy = read('.github/workflows/deploy.yml');
-const publish = read('.github/workflows/publish.yml');
 const maintenance = read('.github/workflows/maintenance.yml');
 
 test('PR and merge queue checks always report, including documentation-only changes', () => {
   expect(workflow.on.pull_request).toEqual({});
   expect(workflow.on.merge_group).toEqual({});
   expect(workflow.jobs.check.name).toBe('Check');
-  expect(workflow.jobs.check.if).toBe("always() && inputs.service_id == ''");
+  expect(workflow.jobs.check.if).toBe('always()');
   expect(workflow.jobs.fleet).toBeUndefined();
   expect(workflow.jobs.Required).toBeUndefined();
   expect(workflow.jobs.changes.needs).toBeUndefined();
 });
 
-test('sibling callers only publish, forwarding the existing inputs and outputs', () => {
-  expect(workflow.jobs.publish.if).toBe("inputs.service_id != ''");
-  expect(workflow.jobs.publish.uses).toBe('./.github/workflows/publish.yml');
-  for (const key of Object.keys(publish.on.workflow_call.inputs))
-    expect(workflow.jobs.publish.with[key]).toBe('${{ inputs.' + key + ' }}');
-  expect(workflow.on.workflow_call.outputs).toEqual(
-    publish.on.workflow_call.outputs
-  );
-  expect(JSON.stringify(publish.jobs)).not.toMatch(
-    /setup-bun|actions\/tofu|deploy-auth|vault-secrets/
-  );
+test('no repository can call CI or publish through this platform', () => {
+  expect(workflow.on.workflow_call).toBeUndefined();
+  expect(workflow.jobs.publish).toBeUndefined();
+  expect(deploy.on.repository_dispatch).toBeUndefined();
+  expect(
+    existsSync(join(import.meta.dirname, '../.github/workflows/publish.yml'))
+  ).toBe(false);
 });
 
 test('optional integrations cannot suppress core checks or require production credentials', () => {
@@ -92,24 +93,21 @@ test('deployment refuses failed, skipped or cancelled fast and slow gates', () =
     for (const slow of ['success', 'failure', 'skipped', 'cancelled'])
       for (const cancelled of [false, true])
         for (const event of ['push', 'pull_request', 'workflow_dispatch'])
-          for (const ref of ['refs/heads/main', 'refs/heads/feature'])
-            for (const serviceId of ['', 'portfolio']) {
-              const actual = runInNewContext(condition, {
-                cancelled: () => cancelled,
-                success: () => false,
-                needs: { check: { result: check }, slow: { result: slow } },
-                github: { event_name: event, ref },
-                inputs: { service_id: serviceId },
-              });
-              expect(actual).toBe(
-                !cancelled &&
-                  check === 'success' &&
-                  slow === 'success' &&
-                  event === 'push' &&
-                  ref === 'refs/heads/main' &&
-                  serviceId === ''
-              );
-            }
+          for (const ref of ['refs/heads/main', 'refs/heads/feature']) {
+            const actual = runInNewContext(condition, {
+              cancelled: () => cancelled,
+              success: () => false,
+              needs: { check: { result: check }, slow: { result: slow } },
+              github: { event_name: event, ref },
+            });
+            expect(actual).toBe(
+              !cancelled &&
+                check === 'success' &&
+                slow === 'success' &&
+                event === 'push' &&
+                ref === 'refs/heads/main'
+            );
+          }
 });
 
 test('health remains read-only and repair runs only through an explicit main-branch manual task', () => {
@@ -138,36 +136,6 @@ test('health remains read-only and repair runs only through an explicit main-bra
       ).if
     ).toBe("inputs.mode == 'apply'");
 });
-
-for (const [dispatch, caller, expected] of [
-  ['platform-token', 'caller-token', 'platform-token'],
-  ['', 'caller-token', 'caller-token'],
-  ['', '', 'workflow-token'],
-])
-  test(`publishing selects ${expected}`, () => {
-    const directory = mkdtempSync(join(tmpdir(), 'ci-auth-'));
-    const output = join(directory, 'output');
-    try {
-      const step = publish.jobs.publish.steps.find(
-        (s: { id?: string }) => s.id === 'ghcr_auth'
-      );
-      const result = Bun.spawnSync(['bash', '-c', step.run], {
-        env: {
-          ...process.env,
-          DISPATCH_TOKEN: dispatch!,
-          CALLER_TOKEN: caller!,
-          WORKFLOW_TOKEN: 'workflow-token',
-          IMAGE_OWNER: 'crvouga',
-          ACTOR: 'caller',
-          GITHUB_OUTPUT: output,
-        },
-      });
-      expect(result.exitCode).toBe(0);
-      expect(readFileSync(output, 'utf8')).toContain(`password=${expected}`);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  });
 
 test('all core gates are retained across independent validation jobs', () => {
   const steps = Object.values(workflow.jobs).flatMap(
@@ -232,34 +200,6 @@ test('validation preserves the protected main branch constraints', () => {
       }).exitCode
     ).toBe(Number(expected));
   }
-});
-
-test('reusable publisher rejects empty build inputs before authenticating', () => {
-  const script = publish.jobs.publish.steps.find(
-    (step: { name: string }) => step.name === 'Check inputs'
-  ).run;
-  const valid = {
-    service_id: 'service',
-    dockerfile: 'Dockerfile',
-    context: '.',
-    image_owner: 'owner',
-    image_prefix: 'prefix',
-  };
-  for (const field of Object.keys(valid)) {
-    expect(
-      Bun.spawnSync(['bash', '-c', script], {
-        env: {
-          ...process.env,
-          BUILD_INPUTS: JSON.stringify({ ...valid, [field]: '' }),
-        },
-      }).exitCode
-    ).not.toBe(0);
-  }
-  expect(
-    Bun.spawnSync(['bash', '-c', script], {
-      env: { ...process.env, BUILD_INPUTS: JSON.stringify(valid) },
-    }).exitCode
-  ).toBe(0);
 });
 
 test('renamed hosting root keeps the existing shared state while auth retains its explicit instance key', () => {

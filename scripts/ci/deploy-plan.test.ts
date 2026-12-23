@@ -1,14 +1,11 @@
 import { expect, test } from 'bun:test';
-import { deploymentPlan, lostRequests, type DeployRun } from './deploy-plan';
+import { deploymentPlan } from './deploy-plan';
 import {
   loadServicesConfig,
   deployableServices,
-  infraGithubRepo,
 } from '../../packages/infra/lib/services';
 const config = loadServicesConfig();
-const local = deployableServices(config).filter(
-  (s) => s.github_repo === infraGithubRepo(config)
-);
+const local = deployableServices(config);
 const request = {
   event: 'push',
   action: 'auto',
@@ -79,98 +76,25 @@ test('scheduled refresh only rebuilds and deploys portfolio', () => {
   });
 });
 
-test('dispatch selects exactly the requested managed service and revision', () => {
+test('manual deployment selects exactly the requested service and revision', () => {
   expect(
     deploymentPlan(config, {
       ...request,
-      event: 'repository_dispatch',
+      event: 'workflow_dispatch',
       action: 'deploy',
       serviceId: local[0]!.id,
       imageTag: 'revision-42',
     })
   ).toMatchObject({
+    apply: true,
     build: false,
-    platform: false,
     service_ids: [local[0]!.id],
     image_tag: 'revision-42',
     services: true,
   });
 });
 
-test('only service dispatches skip the platform roots', () => {
-  expect(
-    deploymentPlan(config, { ...request, action: 'deploy' }).platform
-  ).toBe(true);
-  expect(
-    deploymentPlan(config, {
-      ...request,
-      paths: ['packages/infra/tofu/services/main.tf'],
-    }).platform
-  ).toBe(true);
-});
-
-const run = (
-  id: number,
-  display_title: string,
-  conclusion: string | null,
-  event = 'repository_dispatch',
-  status = 'completed'
-): DeployRun => ({
-  id,
-  event,
-  status,
-  conclusion,
-  display_title,
-  created_at: `2026-11-22T10:${String(id).padStart(2, '0')}:00Z`,
-});
-
-test('recovers the newest request of each service whose pending run GitHub cancelled', () => {
-  const runs = [
-    run(1, 'deploy-service docs@old', 'cancelled'),
-    run(2, 'deploy-service docs@new', 'cancelled'),
-    run(3, 'deploy-service api@a1', 'cancelled'),
-    run(4, 'deploy-service web@w1', null, 'repository_dispatch', 'queued'),
-    run(
-      5,
-      'deploy-service current@c1',
-      null,
-      'repository_dispatch',
-      'in_progress'
-    ),
-  ];
-  expect(lostRequests(runs, ['docs', 'api', 'web', 'current'], 5)).toEqual({
-    docs: 'new',
-    api: 'a1',
-    web: 'w1',
-  });
-});
-
-test('never overrides a request that ran or a newer manual deployment', () => {
-  const runs = [
-    run(1, 'deploy-service ran@r0', 'cancelled'),
-    run(2, 'deploy-service ran@r1', 'success'),
-    run(3, 'deploy-service broken@b1', 'failure'),
-    run(4, 'deploy-service manual@m1', 'cancelled'),
-    run(5, 'deploy manual@pinned', 'success', 'workflow_dispatch'),
-    run(6, 'deploy-service all-manual@x', 'cancelled'),
-    run(7, 'deploy all@latest', 'success', 'workflow_dispatch'),
-    run(8, 'deploy-service unknown@u1', 'cancelled'),
-    run(9, 'deploy-service', 'cancelled'),
-    run(10, 'deploy-service bad@tag with space', 'cancelled'),
-  ];
-  expect(
-    lostRequests(runs, ['ran', 'broken', 'manual', 'all-manual', 'bad'], 99)
-  ).toEqual({});
-});
-
-test('malformed dispatches cannot redeploy every service or accept arbitrary tags', () => {
-  expect(() =>
-    deploymentPlan(config, {
-      ...request,
-      event: 'repository_dispatch',
-      action: 'deploy',
-    })
-  ).toThrow('requires a service id');
+test('malformed manual requests cannot select unknown services or accept arbitrary tags', () => {
   expect(() =>
     deploymentPlan(config, {
       ...request,
@@ -190,7 +114,7 @@ test('malformed dispatches cannot redeploy every service or accept arbitrary tag
   ).toThrow('Unknown deployment action');
 });
 
-test('manual release supports one local image and refuses external images', () => {
+test('manual release supports one image', () => {
   expect(
     deploymentPlan(config, {
       ...request,
@@ -199,17 +123,6 @@ test('manual release supports one local image and refuses external images', () =
       serviceId: local[0]!.id,
     })
   ).toMatchObject({ build: true, service_ids: [local[0]!.id] });
-  const external = deployableServices(config).find(
-    (s) => s.github_repo !== infraGithubRepo(config)
-  );
-  if (external)
-    expect(() =>
-      deploymentPlan(config, {
-        ...request,
-        action: 'release',
-        serviceId: external.id,
-      })
-    ).toThrow('No locally built');
 });
 
 test('unseal does not rebuild images; automatic recovery can rebuild Vault', () => {

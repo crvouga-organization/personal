@@ -5,7 +5,7 @@
 | Your task is about… | Guide | URL |
 | --- | --- | --- |
 | A **developer machine**: installing or updating tools (mise, Bun, Node, Docker engine, CLIs), workstation config, the `personal` CLI, Turborepo caching, disposable test databases | **LOCAL development infrastructure** | {{localGuideUrl}} |
-| An **app's cloud resources**: Vault/OpenBao secrets, `DATABASE_URL` / PostgreSQL, the R2 object store, hosting on Railway with GHCR images, DNS/TLS on `*.{{zone}}`, GitHub OIDC in CI, Google sign-in via the auth relay, `[hosting]` / `[secrets]` / `[database]` / `[storage]` / `[auth]` issues | **CLOUD app infrastructure** | {{cloudGuideUrl}} |
+| An **app's cloud resources**: Vault/OpenBao secrets, `DATABASE_URL` / PostgreSQL, the R2 object store, hosting on Railway with GHCR images, DNS/TLS on `*.{{zone}}`, GitHub OIDC in CI, Google sign-in via the auth relay, `[portfolio]` / `[secrets]` / `[database]` / `[storage]` / `[auth]` issues | **CLOUD app infrastructure** | {{cloudGuideUrl}} |
 
 ## How to tell them apart
 

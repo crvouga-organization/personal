@@ -387,3 +387,15 @@ run "application_contract" {
     error_message = "Default-branch workflows read their own and shared values, never deployment credentials."
   }
 }
+
+# Only the infrastructure repository reads the platform's own documents; other
+# repositories use the application roles.
+run "platform_roles_bind_only_the_infrastructure_repository" {
+  command = plan
+  assert {
+    condition = alltrue([for role in vault_jwt_auth_backend_role.github :
+      role.bound_claims.repository == "crvouga-organization/personal,crvouga/personal"
+    ]) && contains(keys(vault_jwt_auth_backend_role.github), "github-actions")
+    error_message = "Platform Vault roles must accept only the infrastructure repository, never every repository of the owner."
+  }
+}

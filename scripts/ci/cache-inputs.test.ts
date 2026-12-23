@@ -38,7 +38,7 @@ function fixture(): string {
     copy(`packages/${name}/package.json`);
     copy(`packages/${name}/turbo.json`);
   }
-  for (const name of ['inventory.tf.json', 'publish.yml.tftpl'])
+  for (const name of ['inventory.tf.json', 'outputs.tf'])
     copy(inventory + name);
   return directory;
 }
@@ -89,7 +89,7 @@ function verifyReaders(
   expect(covered).toEqual(readers);
 }
 
-test('inventory and publisher changes invalidate all real readers without rerunning unrelated packages', () => {
+test('inventory module changes invalidate all real readers without rerunning unrelated packages', () => {
   const directory = fixture();
   try {
     const original = plan(directory);
@@ -101,7 +101,7 @@ test('inventory and publisher changes invalidate all real readers without rerunn
     verifyReaders(original, plan(directory));
     writeFileSync(path, content);
     appendFileSync(
-      join(directory, inventory, 'publish.yml.tftpl'),
+      join(directory, inventory, 'outputs.tf'),
       '\n# cache invalidation fixture\n'
     );
     verifyReaders(original, plan(directory));

@@ -50,10 +50,6 @@ mock_provider "vault" {
     target = data.vault_kv_secret_v2.app
     values = { data = { SESSION_SECRET = "session", UPSTREAM = "postgres://replication" } }
   }
-  override_data {
-    target = data.vault_kv_secrets_list_v2.handoff
-    values = { names = [] }
-  }
 }
 
 variables {
@@ -151,18 +147,4 @@ run "rejects_unknown_top_level_fields" {
     manifest = { services = { web = { image = "x", port = 80 } }, service = {} }
   }
   expect_failures = [var.manifest]
-}
-
-# tofu test cannot import, so only the selection is checked: a handoff for a
-# service this manifest does not declare is never adopted.
-run "ignores_other_handoffs" {
-  command = plan
-  override_data {
-    target = data.vault_kv_secrets_list_v2.handoff
-    values = { names = ["other"] }
-  }
-  assert {
-    condition     = length(local.handoff) == 0 && length(local.handoff_aliases) == 0
-    error_message = "Only this manifest's services are adopted."
-  }
 }

@@ -1,15 +1,8 @@
 output "config" {
   value = local.inventory
   precondition {
-    condition = alltrue([for alias in local.inventory.aliases :
-      contains([for service in local.inventory.services : service.id if try(service.kind, "railway") == "railway" && !try(service.standalone, false) && !try(service.internal, false)], alias.service) &&
-      try(local.inventory.domains[alias.zone].manage_zone, false) &&
-      (alias.hostname == alias.zone || endswith(alias.hostname, ".${alias.zone}"))
-      ]) && length(distinct(concat(
-        [for service in local.inventory.services : service.hostname if !try(service.internal, false)],
-        [for alias in local.inventory.aliases : alias.hostname]
-    ))) == length([for service in local.inventory.services : service if !try(service.internal, false)]) + length(local.inventory.aliases)
-    error_message = "Additional domains must be unique, belong to a managed zone and attach to an existing Railway service."
+    condition     = length(distinct([for service in local.inventory.services : service.hostname])) == length(local.inventory.services)
+    error_message = "Every service needs its own hostname."
   }
   precondition {
     condition     = alltrue([for service in local.inventory.services : try(service.railway.registry, null) == null])
