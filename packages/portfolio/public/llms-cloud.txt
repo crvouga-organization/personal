@@ -99,7 +99,6 @@ Reuse these instead of creating duplicates. Adding a key means a human updates t
 
 | Key | Configs | Used by | Required |
 | --- | --- | --- | --- |
-| `FLEET_CONTROLLER_ADMIN_TOKEN` | prd | fleet-api | yes |
 | `ZOOMIES_ENCRYPTION_KEY` | prd | zoomies | yes |
 | `ZOOMIES_BOOTSTRAP_TOKEN` | prd | zoomies, zoomies-setup | yes |
 | `ZOOMIES_BACKUP_PASSPHRASE` | prd | zoomies | yes |
@@ -120,11 +119,7 @@ Reuse these instead of creating duplicates. Adding a key means a human updates t
 | `S3_ACCESS_KEY` | dev, prd | ci |  |
 | `S3_SECRET_KEY` | dev, prd | ci |  |
 | `VAULT_TOKEN` | dev, prd | railway | yes |
-| `DATABASE_URL` | dev, prd | moviefinder, llm-proxy, ci, 9router, pickflix |  |
-| `TMDB_API_READ_ACCESS_TOKEN` | dev, prd | moviefinder, pickflix |  |
-| `TWILIO_ACCOUNT_SID` | dev, prd | moviefinder |  |
-| `TWILIO_AUTH_TOKEN` | dev, prd | moviefinder |  |
-| `TWILIO_SERVICE_SID` | dev, prd | moviefinder |  |
+| `DATABASE_URL` | dev, prd | applications, ci | yes |
 | `CLOUDFLARE_API_TOKEN` | dev, prd | ci, infra |  |
 | `CLOUDFLARE_ACCOUNT_ID` | dev, prd | ci, infra |  |
 | `RAILWAY_TOKEN` | dev, prd | ci, infra |  |
@@ -147,10 +142,6 @@ Reuse these instead of creating duplicates. Adding a key means a human updates t
 | `JWT_SECRET` | prd | 9router | yes |
 | `API_KEY_SECRET` | prd | 9router | yes |
 | `MACHINE_ID_SALT` | prd | 9router | yes |
-| `YOUTUBE_API_KEY` | prd | pickflix | yes |
-| `PICKFLIX_SECRET` | prd | pickflix | yes |
-| `PICKFLIX_SESSION_SECRET` | prd | pickflix | yes |
-| `RESEND_API_KEY` | prd | pickflix | yes |
 | `AUTH_RELAY_SETUP_TOKEN_PRODUCTION` | prd | auth-relay | yes |
 | `AUTH_RELAY_SETUP_TOKEN_NONPRODUCTION` | dev | auth-relay-dev | yes |
 | `AUTH_RELAY_DATABASE_URL` | dev, prd | auth-relay, auth-relay-dev |  |
@@ -158,16 +149,6 @@ Reuse these instead of creating duplicates. Adding a key means a human updates t
 | `AUTH_CONSOLE_CLIENT_SECRET` | dev, prd | auth-relay, auth-relay-dev |  |
 | `AUTH_MANAGER_CLIENT_ID` | dev, prd | auth-relay, auth-relay-dev |  |
 | `AUTH_MANAGER_CLIENT_SECRET` | dev, prd | auth-relay, auth-relay-dev |  |
-| `MOVIEFINDER_AUTH_SECRET` | dev, prd | moviefinder | yes |
-| `LANES_SESSION_SECRET` | dev, prd | lanes | yes |
-| `LANES_GITHUB_WEBHOOK_SECRET` | dev, prd | lanes | yes |
-| `LANES_TOKEN_ENCRYPTION_KEY` | dev, prd | lanes | yes |
-| `LANES_ZERO_API_KEY` | dev, prd | lanes, lanes-zero | yes |
-| `LANES_ZERO_ADMIN_PASSWORD` | dev, prd | lanes-zero | yes |
-| `LANES_GITHUB_CLIENT_ID` | dev, prd | lanes |  |
-| `LANES_GITHUB_CLIENT_SECRET` | dev, prd | lanes |  |
-| `LANES_GITHUB_PUBLIC_TOKEN` | dev, prd | lanes |  |
-| `ZERO_UPSTREAM_DB` | dev, prd | lanes-zero |  |
 | `TAILSCALE_API_TOKEN` | prd | infra | yes |
 
 ### From a developer machine — `personal infra-vault run` (reads cloud Vault)
@@ -667,25 +648,6 @@ Working examples to copy from — each links to its source repo:
 | Service id | Public URL | Repo | Dockerfile (context) | Port | Health |
 | --- | --- | --- | --- | --- | --- |
 | `portfolio` | https://www.chrisvouga.dev | [crvouga-organization/personal](https://github.com/crvouga-organization/personal/tree/main/packages/portfolio) | `packages/portfolio/Dockerfile` (`.`) | 80 | `/` |
-| `moviefinder-app-rust` | https://moviefinder-app-rust.chrisvouga.dev | [crvouga-organization/moviefinder.app-rust](https://github.com/crvouga-organization/moviefinder.app-rust) | `./Dockerfile` (`.`) | 3000 | `/` |
-| `moviefinder-app-react` | https://moviefinder-app-react.chrisvouga.dev | [crvouga-organization/moviefinder.app-react](https://github.com/crvouga-organization/moviefinder.app-react) | `./Dockerfile` (`.`) | 3000 | `/` |
-| `moviefinder-app-clojurescript` | https://moviefinder-app-clojurescript.chrisvouga.dev | [crvouga-organization/moviefinder.app-clojurescript](https://github.com/crvouga-organization/moviefinder.app-clojurescript) | `./Dockerfile` (`.`) | 9630 | `/` |
-| `headless-combobox-svelte-example` | https://svelte-headlesscombobox.chrisvouga.dev | [crvouga-organization/headless-combobox](https://github.com/crvouga-organization/headless-combobox) | `example/svelte/Dockerfile` (`example/svelte`) | 80 | `/` |
-| `headless-combobox-docs` | https://headlesscombobox.chrisvouga.dev | [crvouga-organization/headless-combobox](https://github.com/crvouga-organization/headless-combobox) | `./Dockerfile` (`.`) | 80 | `/` |
-| `todo-app` | https://todo.chrisvouga.dev | [crvouga-organization/todo-v1](https://github.com/crvouga-organization/todo-v1) | `./Dockerfile` (`.`) | 8080 | `/` |
-| `image-service` | https://imageservice.chrisvouga.dev | [crvouga-organization/image-service](https://github.com/crvouga-organization/image-service) | `./Dockerfile` (`.`) | 80 | `/login/send_link` |
-| `connect-four` | https://connectfour.chrisvouga.dev | [crvouga-organization/connect-four](https://github.com/crvouga-organization/connect-four) | `./Dockerfile` (`.`) | 8080 | `/` |
-| `anime-blog` | https://anime.chrisvouga.dev | [crvouga-organization/anime](https://github.com/crvouga-organization/anime) | `./Dockerfile` (`.`) | 80 | `/` |
-| `snake-game` | https://snake.chrisvouga.dev | [crvouga-organization/snake](https://github.com/crvouga-organization/snake) | `./Dockerfile` (`.`) | 80 | `/` |
-| `match-three` | https://matchthree.chrisvouga.dev | [crvouga-organization/match-three](https://github.com/crvouga-organization/match-three) | `./Dockerfile` (`.`) | 80 | `/` |
-| `simon-says` | https://simonsays.chrisvouga.dev | [crvouga-organization/simon-says](https://github.com/crvouga-organization/simon-says) | `./Dockerfile` (`.`) | 80 | `/` |
-| `violets-garden` | https://violetsgarden.chrisvouga.dev | [crvouga-organization/violets-garden](https://github.com/crvouga-organization/violets-garden) | `./Dockerfile` (`.`) | 80 | `/` |
-| `gitty-storybook` | https://gitty-storybook.chrisvouga.dev | [crvouga-organization/gitty](https://github.com/crvouga-organization/gitty) | `Dockerfile.storybook` (`.`) | 80 | `/` |
-| `lanes` | https://lanes.chrisvouga.dev | [crvouga-organization/gitty](https://github.com/crvouga-organization/gitty) | `./Dockerfile` (`.`) | 8787 | `/health` |
-| `llm-proxy` | https://llm-proxy.chrisvouga.dev | [crvouga-organization/llm-server](https://github.com/crvouga-organization/llm-server) | `proxy/Dockerfile` (`proxy`) | 8080 | `/ui` |
-| `pickflix` | https://pickflix.chrisvouga.dev | [crvouga-organization/pickflix-v1](https://github.com/crvouga-organization/pickflix-v1) | `./Dockerfile` (`.`) | 9000 | `/health` |
-| `moviefinder` | https://moviefinder.chrisvouga.dev | [crvouga-organization/moviefinder](https://github.com/crvouga-organization/moviefinder) | `./Dockerfile` (`.`) | 8080 | `/health` |
-| `fleet-api` | https://fleet.chrisvouga.dev | [crvouga-organization/fleet](https://github.com/crvouga-organization/fleet) | `./Dockerfile` (`.`) | 8080 | `/health` |
 | `zoomies` | https://zoomies.chrisvouga.dev | [crvouga-organization/personal](https://github.com/crvouga-organization/personal/tree/main/packages/zoomies) | `packages/zoomies/Dockerfile` (`packages/zoomies`) | 8080 | `/healthz` |
 
 ---

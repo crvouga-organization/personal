@@ -227,38 +227,6 @@ run "zoomies_encryption_key_is_exactly_32_bytes_and_production_only" {
   }
 }
 
-run "reject_missing_youtube_key" {
-  command = plan
-  variables {
-    secrets = {
-      dev = merge({ PORTFOLIO_GITHUB_TOKEN = "dev-token" }, {
-        for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev")
-      })
-      prd = { for name, value in merge(
-        { for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) },
-        { for name in toset(flatten([for service in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.services : [for secret in try(service.secrets, []) : secret.name if !contains([for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name if try(key.generated, false)], secret.name)]])) : name => "test-${name}" }
-      ) : name => value if name != "YOUTUBE_API_KEY" }
-    }
-  }
-  expect_failures = [vault_kv_secret_v2.personal["prd"]]
-}
-
-run "reject_missing_resend_key" {
-  command = plan
-  variables {
-    secrets = {
-      dev = merge({ PORTFOLIO_GITHUB_TOKEN = "dev-token" }, {
-        for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev")
-      })
-      prd = { for name, value in merge(
-        { for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) },
-        { for name in toset(flatten([for service in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.services : [for secret in try(service.secrets, []) : secret.name if !contains([for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name if try(key.generated, false)], secret.name)]])) : name => "test-${name}" }
-      ) : name => value if name != "RESEND_API_KEY" }
-    }
-  }
-  expect_failures = [vault_kv_secret_v2.personal["prd"]]
-}
-
 run "reject_blank_service_credential" {
   command = plan
   variables {
@@ -269,7 +237,7 @@ run "reject_blank_service_credential" {
       prd = { for name, value in merge(
         { for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) },
         { for name in toset(flatten([for service in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.services : [for secret in try(service.secrets, []) : secret.name if !contains([for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name if try(key.generated, false)], secret.name)]])) : name => "test-${name}" }
-      ) : name => name == "TMDB_API_READ_ACCESS_TOKEN" ? "  " : value }
+      ) : name => name == "PORTFOLIO_GITHUB_TOKEN" ? "  " : value }
     }
   }
   expect_failures = [vault_kv_secret_v2.personal["prd"]]
@@ -400,5 +368,14 @@ run "application_contract" {
       !strcontains(vault_policy.application["app-ci"].policy, "/prd")
     )
     error_message = "Each repository reaches only its own documents; CI reads development values only."
+  }
+  assert {
+    condition = (
+      vault_jwt_auth_backend_role.application["app-release"].bound_claims.ref == "refs/heads/main,refs/heads/master" &&
+      vault_jwt_auth_backend_role.application["app-release"].bound_claims.ref_type == "branch" &&
+      !strcontains(vault_policy.application["app-release"].policy, "deployer") &&
+      !strcontains(vault_policy.application["app-release"].policy, "platform/+")
+    )
+    error_message = "Default-branch workflows read their own and shared values, never deployment credentials."
   }
 }

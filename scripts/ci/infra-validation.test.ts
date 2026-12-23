@@ -57,8 +57,6 @@ test('distributed OpenTofu groups cover exactly the full local suite', () => {
     'auth-hosting',
     'cloudflare-dns-settings',
     'domains',
-    'aliases',
-    'domain-retirement',
   ]);
   expect(
     groups.filter((command) => command.endsWith(' validate'))

@@ -18,7 +18,8 @@ const driftRoots = (): readonly Root[] => DRIFT_ROOTS;
 const TOFU_DIR = "packages/infra/tofu";
 const BACKEND_FILE = "backend.backend.json";
 const PLAN_TIMEOUT_MS = 20 * 60 * 1000;
-const MAX_LISTED = 8;
+// Enough to review a large migration from one report; values never appear.
+const MAX_LISTED = 200;
 const SETUP_HINT = "see packages/infra/tofu/README.md";
 
 /** Inputs CI carries between runs; a plan without them would propose a redeploy. */

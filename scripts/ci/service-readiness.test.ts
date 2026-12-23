@@ -17,32 +17,6 @@ import {
 const image = 'ghcr.io/example/movie:new';
 const target = { name: 'movie', serviceId: 'service-id', image };
 
-test('a separate state generation keeps public rollout ids and image names', () => {
-  const config = {
-    ...loadServicesConfig(),
-    services: [{ id: 'application', state_key: 'generation-two' }],
-  };
-  const targets = rolloutTargets(
-    {
-      selected: ['application'],
-      ids: { application: 'service' },
-      tags: { application: 'commit' },
-      changes: [
-        'module.service["generation-two"].railway_variable_collection.this',
-      ],
-      startedAt: 123,
-    },
-    config
-  );
-  expect(targets).toHaveLength(1);
-  expect(targets[0]).toMatchObject({
-    name: 'application',
-    serviceId: 'service',
-    after: 123,
-  });
-  expect(targets[0]!.image).toEndWith('-application:commit');
-});
-
 test('deployment cannot accept missing credentials or failed writer verification', () => {
   for (const status of ['fail', 'skip', 'warn'] as const) {
     expect(() =>
@@ -147,33 +121,11 @@ test('polling waits for activation and fails closed on terminal failure, query f
   ).rejects.toThrow('timed out');
 });
 
-test('an internal service rolls out its external image from its own module', () => {
-  const input = {
-    selected: ['lanes-zero'],
-    ids: { 'lanes-zero': 'service' },
-    tags: { 'lanes-zero': 'latest' },
-    changes: ['module.service["lanes-zero"].railway_service.this'],
-    startedAt: 123,
-  };
-  expect(rolloutTargets(input)).toEqual([]);
-  input.changes = [
-    'module.internal_service["lanes-zero"].railway_service.this',
-  ];
-  expect(rolloutTargets(input)).toEqual([
-    {
-      name: 'lanes-zero',
-      serviceId: 'service',
-      image: 'ghcr.io/rocicorp/zero:1.11.4',
-      after: 123,
-    },
-  ]);
-});
-
 test('rollout targets require a new deployment for changed variables even when the image tag is unchanged', () => {
   const input = {
-    selected: ['moviefinder'],
-    ids: { moviefinder: 'service' },
-    tags: { moviefinder: 'commit' },
+    selected: ['portfolio'],
+    ids: { portfolio: 'service' },
+    tags: { portfolio: 'commit' },
     changes: [] as string[],
     startedAt: 123,
     explicitSelection: true,
@@ -184,20 +136,22 @@ test('rollout targets require a new deployment for changed variables even when t
     rolloutTargets({ ...input, explicitSelection: false, revision: 'commit' })
   ).toHaveLength(1);
   input.changes = [
-    'module.service["moviefinder"].railway_variable_collection.this',
+    'module.platform_service["portfolio"].railway_variable_collection.this',
   ];
   expect(rolloutTargets(input)[0]).toMatchObject({
     after: 123,
-    image: 'ghcr.io/crvouga/chrisvouga-moviefinder:commit',
+    image: 'ghcr.io/crvouga/chrisvouga-portfolio:commit',
   });
   expect(rolloutTargets({ ...input, explicitSelection: false })[0]!.after).toBe(
     123
   );
   input.changes = [
-    'module.service["moviefinder"].cloudflare_dns_record.traffic',
+    'module.platform_service["portfolio"].cloudflare_dns_record.traffic',
   ];
   expect(rolloutTargets(input)[0]!.after).toBeUndefined();
-  input.changes = ['module.service["moviefinder"].graphql_mutation.settings'];
+  input.changes = [
+    'module.platform_service["portfolio"].graphql_mutation.settings',
+  ];
   expect(rolloutTargets({ ...input, explicitSelection: false })).toEqual([]);
   expect(() => rolloutTargets({ ...input, tags: {} })).toThrow(
     'Missing rollout state'

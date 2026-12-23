@@ -103,12 +103,14 @@ test('build credentials use a secret mount and never enter Docker arguments', ()
 });
 
 test('external services in a deployment are deployed by tag, not rebuilt here', () => {
-  const external = deployableServices(config).find(
-    (s) => s.github_repo !== infraGithubRepo(config)
-  );
-  expect(external).toBeDefined();
-  expect(locallyBuilt(config, [...ids, external!.id])).toEqual(ids);
-  expect(locallyBuilt(config, [external!.id])).toEqual([]);
+  const external = {
+    ...deployableServices(config)[0]!,
+    id: 'external',
+    github_repo: 'elsewhere/app',
+  };
+  const withExternal = { ...config, services: [...config.services, external] };
+  expect(locallyBuilt(withExternal, [...ids, external.id])).toEqual(ids);
+  expect(locallyBuilt(withExternal, [external.id])).toEqual([]);
   // Unknown ids still reach imageBuilds, which rejects them.
   expect(locallyBuilt(config, ['missing-service'])).toEqual([
     'missing-service',

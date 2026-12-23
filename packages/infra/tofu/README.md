@@ -185,37 +185,20 @@ cloudflared. The existing admin policy authorizes these reads. Each connector
 forwards only its designated origin hostname to `127.0.0.1:11436`. The independent
 worker configuration declares the connectors and listeners.
 
-## External application ownership
+## Application hosting
 
-External application repositories own their database schemas and migrations,
-image publisher workflows, and application validation. This platform owns the
-shared database and hosting services, DNS, secret delivery, and generic
-repository policy. Keep application behavior out of platform resource logic.
+This repository names no application. An application repository keeps its own
+`platform.json` and calls the reusable [app workflow](../../../.github/workflows/app.yml),
+which applies the generic [app root](app) in a state of its own
+(`apps/<owner>/<repo>.tfstate` in the application state bucket). The repository
+owns its code, schemas, migrations, validation and secret values under
+`secret/apps/<owner>/<repo>/{dev,prd}`; the platform publishes shared values in
+`secret/platform/{dev,prd}`. Vault scopes every application credential by the
+GitHub OIDC repository claim, and the deploy role accepts only the platform's
+reusable workflow on `main`. See [the hosting contract](../app/README.md).
 
-Set `managed_publisher = false` in a repository's inventory entry when it owns
-its publisher. The repository can still call the shared image build/deploy
-workflow. `required_status_checks` declares default-branch checks generically;
-`status_check_integrations` overrides the GitHub Actions integration ID per check
-when another GitHub App supplies a status.
 Vault registry entries with `generated = true` receive independent generated
 secrets in their declared `configs`; their values survive resource renames.
-
-Pickflix's schema and publisher ownership transfers to `crvouga/pickflix-v1`.
-The foundation `removed` blocks use `destroy = false`: applying them only forgets
-ownership, preserving the live `pickflix` schema, tables, data and publisher file.
-The app adopts existing tables in place and supplies its missing primary keys.
-Its migrations remain confined to `pickflix`, without a `public` fallback.
-Apply this ownership handoff before merging the application migration PR, so
-image deployment cannot reconcile the old schema and remove the new keys.
-The branch ruleset and generated credentials move to generic resource addresses;
-review the saved plans to confirm no table destruction, credential rotation,
-workflow overwrite or branch protection removal.
-
-[emulates](https://github.com/crvouga-organization/emulates) is self-contained.
-Its former Railway services, `emulates.dev` zone, `mockingbird-public-fleets`
-Worker, `mockingbird_fleet` schema, and GitHub repository/ruleset/label/secret
-resources have all been retired or handed off (`destroy = false` for the GitHub
-repository resources so the transferred repository keeps its settings intact).
 
 ## Normal operations
 
@@ -223,7 +206,7 @@ repository resources so the transferred repository keeps its settings intact).
 
 CI uses [.github/actions/tofu](../../../.github/actions/tofu/action.yml) for initialization, saved plans and serialized applies. It preserves all existing service image revisions when changing a subset of services. Local services plans must supply the complete deployed `image_tags` map from `tofu output -json image_tags`; incomplete maps fail validation. A service that was just added to the inventory has no output yet: the action and `bun run health --drift` add it at `default_image_tag`, so supply it the same way locally. Application image building remains Docker CI work. All platform images must be public. Railway pulls GHCR images anonymously; the inventory rejects private registry credentials, and `bun run health --only images` verifies anonymous pulls. There is no visibility-setting bypass script or dashboard instruction.
 
-The foundation root is authoritative for this repository's configurable GitHub control plane: metadata and features, default branch, Actions policy and default workflow-token permissions, security scanning, vulnerability alerts, Dependabot security updates, ruleset, collaborators, issue labels, Actions secrets and Actions variables. Application repositories manage their own GitHub settings; the resources this root once held for them are forgotten with `destroy = false`, leaving each repository unchanged. The `main` ruleset requires a pull request, the `Check` check (the temporary `Required` compatibility status stays until migration is verified). This personally owned repository cannot use GitHub merge queues, which require an organization owner. The optional queue block is emitted only when declared in the inventory; required checks remain strict and merges use merge commits. Direct pushes and force pushes stay refused. Git history, pull requests, issues, workflow runs, releases, packages and artifacts are application or collaboration data rather than infrastructure resources.
+The foundation root is authoritative for this repository's configurable GitHub control plane: metadata and features, default branch, Actions policy and default workflow-token permissions, security scanning, vulnerability alerts, Dependabot security updates, ruleset, collaborators, issue labels, Actions secrets and Actions variables. Application repositories manage their own GitHub settings. The `main` ruleset requires a pull request, the `Check` check (the temporary `Required` compatibility status stays until migration is verified). This personally owned repository cannot use GitHub merge queues, which require an organization owner. The optional queue block is emitted only when declared in the inventory; required checks remain strict and merges use merge commits. Direct pushes and force pushes stay refused. Git history, pull requests, issues, workflow runs, releases, packages and artifacts are application or collaboration data rather than infrastructure resources.
 
 The pinned GitHub 6.13.0 provider exposes non-provider secret patterns in its schema but does not send or read that setting. It is deliberately omitted from desired settings until a provider supports its full lifecycle; declaring it produces perpetual drift. Secret scanning and push protection remain explicitly managed. Railway environment reads include both environment and project IDs so the GraphQL provider can preserve every mutation input across refreshes.
 
@@ -273,53 +256,6 @@ displayed and applied once. Apply failures are never replayed automatically.
 Terminal plan failures emit a GitHub error annotation and job summary; the CI
 result job lists failed/cancelled stages instead of leaving a chain of skipped
 jobs as the only deployment signal.
-
-### New application namespace allocation
-
-A service can opt into foundation-owned empty namespace allocation with
-`database_schema` and `manage_database_schema = true`. The generic
-`postgresql_schema.application` resource creates only that namespace and prevents
-its destruction. Application repositories retain exclusive ownership of their
-Atlas migrations, tables and migration history. Existing schemas without this
-opt-in remain externally owned; no legacy schema is adopted implicitly.
-
-The `moviefinder` entry allocates the new namespace for `crvouga/moviefinder` and
-hosts its image in the existing personal Railway project. It preserves all
-three legacy MovieFinder deployments. The foundation already feeds the same
-opaque DATABASE_URL into dev and prd; this change does not alter that platform
-contract or claim separate physical databases. MovieFinder local development
-uses embedded PostgreSQL and never connects to the shared development URL.
-
-`MOVIEFINDER_AUTH_SECRET` is a new generated Vault field, delivered through the
-services alongside DATABASE_URL and TMDB_API_READ_ACCESS_TOKEN. No existing auth
-key or secret input is rotated. Production Google sign-in uses the shared relay
-registration `app-0067b6ae-9579-4afb-8f3c-3be747f4f26f`, registered through the
-authorized production operator console on 2026-10-25. Its callbacks are
-`https://moviefinder.chrisvouga.dev/api/auth/callback/auth-relay` and
-`https://www.moviefinder.app/api/auth/callback/auth-relay`; its lease expires
-2027-10-25 and must be renewed through the relay console before then. The public
-issuer/client ID are projected by the service inventory. Mail remains unconfigured.
-
-The additional `www.moviefinder.app` domain attaches to the same Railway service
-through inventory `aliases`; `moviefinder.chrisvouga.dev`, its application origin
-and its registered authentication callback remain present.
-`MOVIEFINDER_ADDITIONAL_ORIGINS` adds only `https://www.moviefinder.app`; the
-application scopes authentication, cookies and CSRF checks to each exact origin. The existing
-Cloudflare apex redirect preserves paths and query strings when sending
-`moviefinder.app` to `www.moviefinder.app`. The services root owns alias registration,
-verification and traffic DNS. Apply the foundation DNS ownership handoff before
-services imports the existing www record ID and replaces the obsolete AAAA record
-with its Railway CNAME (the pinned provider requires replacement for type changes).
-The alias uses Cloudflare proxying and the zone's explicit `full` TLS mode,
-Railway's documented configuration: browsers validate Cloudflare's certificate,
-and Cloudflare encrypts the origin connection even while Railway's custom-domain
-certificate is blocked by a Let's Encrypt limit. `full` does not validate the
-origin certificate's hostname; the primary zone's `strict` policy is unchanged.
-Domain HTTPS, service readiness, DNS and
-TLS health checks cover the additional hostname.
-
-Apply the approved foundation allocation before running MovieFinder's guarded
-production Atlas workflow. No application DDL is reconciled by this platform.
 
 ## Staged authentication relay
 
@@ -379,7 +315,10 @@ it and let the deploy re-scope the token and rewrite
 
 ## Application retirement
 
-See [application decommissioning](../docs/application-decommission.md) before applying the retirement records. The renamed `services` root continues to use the existing `fleet.tfstate` object; changing that key would detach all unrelated Railway services from their state.
+An application retires itself by deleting its `platform.json` resources and
+running its deploy workflow, which applies the removal in its own state. The
+`services` root hosts only this repository's services and continues to use the
+existing `fleet.tfstate` object; changing that key would detach them from state.
 
 ## Repository rename: workspace → personal
 
@@ -416,20 +355,11 @@ through the main-branch CI/deployment path; never apply from a feature branch.
 The conditional untaint step in `.github/actions/tofu/action.yml` is retained
 for Railway provider 0.6.2. That provider can create a service and volume, then
 return a null volume read-back and leave the existing service tainted. The
-step inspects state and only untaints `fleet-controller` and `zoomies` when
+step inspects state and only untaints `zoomies` when
 marked tainted; the ordinary refreshed saved plan and `prevent_destroy`
 remain authoritative. Remove this compatibility step only after a provider
 upgrade proves volume creation/read-back and subsequent plans are stable.
 A successful untaint does not establish application readiness.
-
-For [issue #172](https://github.com/crvouga/personal/issues/172), the services
-plans in runs `41172245925`, `41173195633` and `41173237414` completed without
-replacing Fleet. The Fleet diagnostic run still rejected deployment
-`9e1007de-1495-4f0f-86ed-c1cf67c140b2`: its runtime reported a missing Litestream
-`.ltx` file under `/var/lib/fleet/.fleet.db-litestream`, self-fenced, and failed
-startup. This is evidence for the owning application's
-[issue #9](https://github.com/crvouga/fleet/issues/9), not evidence that a larger
-platform readiness timeout will repair its replication state.
 
 The Maintenance workflow's `deployment-logs` task reads build and runtime
 logs for explicit deployment UUIDs without planning, applying, restarting or
@@ -438,7 +368,7 @@ changing any service:
 ```sh
 gh workflow run maintenance.yml --repo crvouga/personal --ref main \
   -f task=deployment-logs \
-  -f deployment_ids=9e1007de-1495-4f0f-86ed-c1cf67c140b2
+  -f deployment_ids=<deployment-uuid>
 ```
 
 Use a comma-separated list for multiple deployments. The normal rollout
@@ -451,7 +381,7 @@ an application startup failure.
 Read-only object metadata and retention-rule diagnostics are also available:
 
 ```sh
-gh workflow run maintenance.yml --ref <diagnostic-branch> -f task=storage-metadata -f storage_key=fleet-api/production/fleet-owner.json
+gh workflow run maintenance.yml --ref <diagnostic-branch> -f task=storage-metadata -f storage_key=<object-key>
 ```
 
 This reads production object headers and bucket lock rules without printing
