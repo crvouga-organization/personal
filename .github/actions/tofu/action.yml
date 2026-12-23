@@ -153,7 +153,7 @@ runs:
         else
           echo "Auth relay schemas are disabled or already managed."
         fi
-    # The provider created each volume-backed service (Fleet, Zoomies, lanes-zero) and its
+    # The provider created each volume-backed service (Zoomies) and its
     # volume, then returned a null volume read-back, so OpenTofu saved the live
     # service as tainted and every plan since wants to replace it (blocked by
     # prevent_destroy). Untaint only these addresses; the ordinary plan below
@@ -164,7 +164,7 @@ runs:
       run: |
         set -euo pipefail
         ROOT=packages/infra/tofu/services
-        for MODULE_SERVICE in 'service["fleet-controller"]' 'service["zoomies"]' 'internal_service["lanes-zero"]'; do
+        for MODULE_SERVICE in 'service["zoomies"]' 'platform_service["zoomies"]'; do
           SERVICE="${MODULE_SERVICE#*\"}"; SERVICE="${SERVICE%\"*}"
           ADDRESS="module.${MODULE_SERVICE}.railway_service.this"
           if tofu -chdir="${ROOT}" show -json | jq -e --arg address "${ADDRESS}" '
@@ -176,79 +176,6 @@ runs:
             echo "${SERVICE} service is not tainted."
           fi
         done
-    # One-time recovery of the mockingbird-fleet custom domain Railway
-    # cascade-deleted during run 48433404808. The provider errors on refresh of
-    # the absent object; never disable refresh on the ordinary deployment plan.
-    - name: Recover absent retired mockingbird-fleet domain state
-      if: inputs.mode == 'apply' && inputs.root == 'services'
-      shell: bash
-      run: |
-        set -euo pipefail
-        ROOT=packages/infra/tofu/services
-        STATE="$(tofu -chdir="${ROOT}" state list)"
-        if ! grep -Eq '^(module\.retired_mockingbird_fleet\.railway_custom_domain\.this|railway_custom_domain\.retired_mockingbird_fleet)$' <<< "${STATE}"; then
-          echo "Retired mockingbird-fleet domain recovery is already complete."
-          exit 0
-        fi
-        DEPLOYED_IMAGE_TAGS="$(tofu -chdir="${ROOT}" show -json | jq -ce '
-          def resources: .resources[]?, (.child_modules[]? | resources);
-          [.values.root_module | resources
-           | select(.type == "railway_service" and (.address | test("^module\\.(internal_)?service\\[")))
-           | {key: .values.name, value: (.values.source_image | capture(":(?<tag>[^/:]+)$").tag)}]
-          | from_entries
-        ')"
-        TF_VAR_image_tags="${DEPLOYED_IMAGE_TAGS}" tofu -chdir="${ROOT}" plan -input=false -refresh=false -lock-timeout=15m -parallelism=1 \
-          -target=module.retired_mockingbird_fleet.railway_custom_domain.this \
-          -target=railway_custom_domain.retired_mockingbird_fleet -out=mockingbird-domain-recovery.tfplan
-        tofu -chdir="${ROOT}" show -json mockingbird-domain-recovery.tfplan | jq -e '
-          all((.resource_changes // [])[];
-            .mode == "data" or .change.actions == ["no-op"] or
-            (.address == "railway_custom_domain.retired_mockingbird_fleet" and
-             .change.actions == ["forget"] and
-             .change.before.id == "03bb61aa-f184-4957-a3c6-f936bb3bb08b"))
-        ' > /dev/null
-        tofu -chdir="${ROOT}" show -no-color mockingbird-domain-recovery.tfplan
-        TF_VAR_image_tags="${DEPLOYED_IMAGE_TAGS}" tofu -chdir="${ROOT}" apply -input=false -lock-timeout=15m -parallelism=1 mockingbird-domain-recovery.tfplan
-        rm -f "${ROOT}/mockingbird-domain-recovery.tfplan"
-    # One-time recovery of the domain Railway already cascade-deleted. The
-    # provider errors on refresh of the absent object; never disable refresh
-    # on the ordinary deployment plan below.
-    - name: Recover absent retired domain state
-      if: inputs.mode == 'apply' && inputs.root == 'services'
-      shell: bash
-      run: |
-        set -euo pipefail
-        ROOT=packages/infra/tofu/services
-        STATE="$(tofu -chdir="${ROOT}" state list)"
-        if ! grep -Eq '^(module\.service\["fleet-api"\]\.railway_custom_domain\.this|module\.retired_fleet_api\.railway_custom_domain\.this|railway_custom_domain\.retired_fleet_api)$' <<< "${STATE}"; then
-          echo "Retired domain recovery is already complete."
-          exit 0
-        fi
-        # Module moves can expand targeting to active services. Recovery must use
-        # their actual state revisions. Outputs can already contain a pending
-        # release after a partial apply, so do not use output image_tags here.
-        # Keep the caller's desired tags for the ordinary full plan below.
-        DEPLOYED_IMAGE_TAGS="$(tofu -chdir="${ROOT}" show -json | jq -ce '
-          def resources: .resources[]?, (.child_modules[]? | resources);
-          [.values.root_module | resources
-           | select(.type == "railway_service" and (.address | test("^module\\.(internal_)?service\\[")))
-           | {key: .values.name, value: (.values.source_image | capture(":(?<tag>[^/:]+)$").tag)}]
-          | from_entries
-        ')"
-        TF_VAR_image_tags="${DEPLOYED_IMAGE_TAGS}" tofu -chdir="${ROOT}" plan -input=false -refresh=false -lock-timeout=15m -parallelism=1 \
-          '-target=module.service["fleet-api"].railway_custom_domain.this' \
-          -target=module.retired_fleet_api.railway_custom_domain.this \
-          -target=railway_custom_domain.retired_fleet_api -out=domain-recovery.tfplan
-        tofu -chdir="${ROOT}" show -json domain-recovery.tfplan | jq -e '
-          all((.resource_changes // [])[];
-            .mode == "data" or .change.actions == ["no-op"] or
-            (.address == "railway_custom_domain.retired_fleet_api" and
-             .change.actions == ["forget"] and
-             .change.before.id == "22efd584-cecb-4da6-a362-e7a8898edfb7"))
-        ' > /dev/null
-        tofu -chdir="${ROOT}" show -no-color domain-recovery.tfplan
-        TF_VAR_image_tags="${DEPLOYED_IMAGE_TAGS}" tofu -chdir="${ROOT}" apply -input=false -lock-timeout=15m -parallelism=1 domain-recovery.tfplan
-        rm -f "${ROOT}/domain-recovery.tfplan"
     - name: Plan
       id: plan
       if: inputs.mode == 'apply'

@@ -88,3 +88,28 @@ never writes or reads them except to inject the declared `secrets`.
 
 Remove the deployment workflow first, then delete the Railway service and its
 DNS records with an operator. A deployment never deletes.
+
+## Secrets in the repository's own workflows
+
+Other workflows log in to Vault with GitHub OIDC (audience
+`https://vault.chrisvouga.dev`) and read only their own documents:
+
+| Role          | Where                                        | Reads                                                       |
+| ------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| `app-ci`      | any job                                      | `secret/platform/dev`, `secret/apps/<owner>/<repo>/dev`     |
+| `app-release` | jobs on the default branch (`main`/`master`) | `secret/platform/{dev,prd}`, `secret/apps/<owner>/<repo>/*` |
+
+```yaml
+- uses: hashicorp/vault-action@v4
+  with:
+    url: https://vault.chrisvouga.dev
+    method: jwt
+    role: app-release
+    jwtGithubAudience: https://vault.chrisvouga.dev
+    secrets: |
+      secret/data/platform/prd DATABASE_URL | DATABASE_URL ;
+      secret/data/apps/<owner>/<repo>/prd API_TOKEN | API_TOKEN
+```
+
+Locally, `.vault.yaml` with `project: apps/<owner>/<repo>` makes the Vault CLI
+merge `secret/platform/<config>` under the repository's own values.

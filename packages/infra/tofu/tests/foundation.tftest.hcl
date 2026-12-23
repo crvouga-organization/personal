@@ -139,14 +139,6 @@ run "personal_repository_freeze" {
   }
 }
 
-run "application_namespace_allocation_is_opt_in" {
-  command = plan
-  assert {
-    condition     = toset(keys(postgresql_schema.application)) == toset(["moviefinder", "lanes"]) && postgresql_schema.application["moviefinder"].name == "moviefinder" && postgresql_schema.application["lanes"].name == "lanes" && alltrue([for schema in values(postgresql_schema.application) : schema.if_not_exists])
-    error_message = "Allocate only the new namespace; never adopt or alter existing application schemas."
-  }
-}
-
 run "proxy_tunnel_is_retired" {
   command = plan
   assert {
@@ -164,14 +156,6 @@ run "dashboard_public_route_is_managed" {
   assert {
     condition     = toset(keys(cloudflare_zero_trust_tunnel_cloudflared.additional)) == toset(["beszel"])
     error_message = "Only the dashboard has a managed local tunnel."
-  }
-}
-
-run "replication_roles_are_direct_and_replication_capable" {
-  command = plan
-  assert {
-    condition     = toset(keys(planetscale_postgres_branch_role.replication)) == toset(["lanes-zero-replication"]) && planetscale_postgres_branch_role.replication["lanes-zero-replication"].with_replication && toset(planetscale_postgres_branch_role.replication["lanes-zero-replication"].inherited_roles) == toset(["postgres"])
-    error_message = "Each declared replication role needs REPLICATION, which PlanetScale grants only to roles inheriting postgres."
   }
 }
 

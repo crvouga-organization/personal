@@ -28,6 +28,6 @@ if [[ "$group" = all || "$group" = modules ]]; then
 fi
 
 if [[ "$group" = all || "$group" = contracts ]]; then
-  python3 tests/run-contracts.py bootstrap railway-settings registry-credentials foundation-controls foundation vault auth-hosting cloudflare-dns-settings domains aliases domain-retirement
+  python3 tests/run-contracts.py bootstrap railway-settings registry-credentials foundation-controls foundation vault auth-hosting cloudflare-dns-settings domains
   bun run --cwd ../../auth-relay test
 fi

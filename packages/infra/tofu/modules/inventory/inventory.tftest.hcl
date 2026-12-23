@@ -2,7 +2,7 @@
 run "services_contract" {
   command = plan
   assert {
-    condition     = length(output.config.services) == 23
+    condition     = length(output.config.services) == 3
     error_message = "Maintain the expected inventory of 23 active hosted services."
   }
   assert {
@@ -46,7 +46,7 @@ run "services_contract" {
     error_message = "Cloudflare TLS and DNS policy must remain explicit desired state."
   }
   assert {
-    condition     = length(output.config.github.repositories) == 17 && alltrue([for repository in values(output.config.github.repositories) : contains(["main", "master"], repository.default_branch)])
+    condition     = length(output.config.github.repositories) == 0
     error_message = "Every application repository and its default branch must be declared."
   }
   assert {
@@ -87,59 +87,11 @@ run "router_retired" {
   }
 }
 
-run "external_application_hosting_contract" {
-  command = plan
-  assert {
-    condition = alltrue([for service in output.config.services :
-      startswith(try(service.health_path, "/"), "/") && contains(keys(output.config.github.repositories), trimprefix(service.github_repo, "${output.config.github.org}/"))
-      if try(service.github_repo, null) != null && try(service.github_repo, null) != output.config.github.infra_repo
-    ])
-    error_message = "Every external application must reference a declared repository and health path."
-  }
-  assert {
-    condition = alltrue([for settings in values(output.config.github.repositories) :
-      length(try(settings.required_status_checks, [])) > 0 if !try(settings.managed_publisher, true)
-    ])
-    error_message = "Application-owned publishers must retain required validation checks."
-  }
-}
-
 run "email_service_contract" {
   command = plan
   assert {
-    condition = alltrue([for service in output.config.services :
-      contains([for secret in service.secrets : secret.name], "RESEND_API_KEY") && strcontains(service.env.EMAIL_FROM, "@")
-      if try(service.env.EMAIL_FROM, null) != null
-    ])
-    error_message = "Email-enabled services must declare credentials and a sender."
-  }
-  assert {
     condition     = output.config.cloudflare.dns.records["send.resend.chrisvouga.dev_TXT"].content == "v=spf1 include:amazonses.com ~all" && startswith(output.config.cloudflare.dns.records["resend._domainkey.resend.chrisvouga.dev_TXT"].content, "p=")
     error_message = "The shared email domain requires both SPF and DKIM TXT records."
-  }
-}
-
-run "moviefinder_ownership" {
-  command = plan
-  assert {
-    condition = one([for service in output.config.services :
-      try(service.env.MOVIEFINDER_OIDC_ISSUER, "") == "https://${output.config.auth_relay.instances.production.hostname}/realms/${output.config.auth_relay.instances.production.realm}" &&
-      startswith(try(service.env.MOVIEFINDER_OIDC_CLIENT_ID, ""), "app-")
-      if service.id == "moviefinder"
-    ])
-    error_message = "MovieFinder must retain its registered production Google sign-in settings."
-  }
-  assert {
-    condition     = one([for service in output.config.services : service if service.id == "moviefinder"]).github_repo == "crvouga-organization/moviefinder" && one([for service in output.config.services : service if service.id == "moviefinder"]).database_schema == "moviefinder"
-    error_message = "The new MovieFinder service and schema must belong to its own application repository."
-  }
-  assert {
-    condition     = !output.config.github.repositories.moviefinder.managed_publisher && toset(output.config.github.repositories.moviefinder.required_status_checks) == toset(["fast", "integration", "browser-and-container"])
-    error_message = "The application must retain its publisher and validation ownership."
-  }
-  assert {
-    condition     = one([for key in output.config.vault.kv_keys : key if key.name == "MOVIEFINDER_AUTH_SECRET"]).generated && one([for key in output.config.vault.kv_keys : key if key.name == "MOVIEFINDER_AUTH_SECRET"]).configs == ["dev", "prd"]
-    error_message = "Generate the app-specific auth key through Vault, without rotating any existing key."
   }
 }
 
@@ -151,13 +103,14 @@ run "private_caches_retired" {
   }
 }
 
-run "fleet_api_ownership_lease_is_cheap" {
+# Applications host themselves (packages/infra/app); the platform hosts only
+# its own services and adopts nothing of another repository.
+run "platform_hosts_only_itself" {
   command = plan
   assert {
-    condition = (
-      tonumber(one([for service in output.config.services : service if service.id == "fleet-api"]).env.FLEET_OWNERSHIP_RENEW_SECONDS) >= 60 &&
-      tonumber(one([for service in output.config.services : service if service.id == "fleet-api"]).env.FLEET_OWNERSHIP_EXPIRE_SECONDS) >= 6 * tonumber(one([for service in output.config.services : service if service.id == "fleet-api"]).env.FLEET_OWNERSHIP_RENEW_SECONDS)
-    )
-    error_message = "Each Fleet ownership renewal is a billed R2 PUT; renew at most once a minute and expire after at least six renewals."
+    condition = alltrue([for service in output.config.services :
+      try(service.github_repo, output.config.github.infra_repo) == output.config.github.infra_repo
+    ]) && length(output.config.aliases) == 0 && length(try(one(output.config.postgres.projects).replication_roles, [])) == 0
+    error_message = "Only this repository's services belong in the inventory."
   }
 }
