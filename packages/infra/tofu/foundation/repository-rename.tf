@@ -13,9 +13,3 @@ removed {
   from = github_repository_dependabot_security_updates.workspace
   lifecycle { destroy = false }
 }
-
-# The dispatch credential is the same secret on the same repository ID.
-moved {
-  from = github_actions_secret.dispatch["workspace"]
-  to   = github_actions_secret.dispatch["personal"]
-}
