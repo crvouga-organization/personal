@@ -188,7 +188,7 @@ worker configuration declares the connectors and listeners.
 ## Application hosting
 
 This repository names no application. An application repository keeps its own
-`platform.json` and calls the reusable [app workflow](../../../.github/workflows/app.yml),
+`hosting.json` and calls the reusable [app workflow](../../../.github/workflows/app.yml),
 which applies the generic [app root](app) in a state of its own
 (`apps/<owner>/<repo>.tfstate` in the application state bucket). The repository
 owns its code, schemas, migrations, validation and secret values under
@@ -315,7 +315,7 @@ it and let the deploy re-scope the token and rewrite
 
 ## Application retirement
 
-An application retires itself by deleting its `platform.json` resources and
+An application retires itself by deleting its `hosting.json` resources and
 running its deploy workflow, which applies the removal in its own state. The
 `services` root hosts only this repository's services and continues to use the
 existing `fleet.tfstate` object; changing that key would detach them from state.

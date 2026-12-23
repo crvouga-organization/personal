@@ -1,6 +1,6 @@
 name: App
 # Reusable hosting for any application repository (packages/infra/app/README.md).
-# The caller keeps a platform.json; this workflow builds its images and plans
+# The caller keeps a hosting.json; this workflow builds its images and plans
 # and applies its own OpenTofu state. Vault releases deployment credentials
 # only to this file on the platform's default branch (job_workflow_ref), and
 # only for a run on the caller's default branch. The caller's code runs only
@@ -9,9 +9,9 @@ on:
   workflow_call:
     inputs:
       manifest:
-        description: Path of the platform manifest in the calling repository.
+        description: Path of the hosting manifest in the calling repository.
         type: string
-        default: platform.json
+        default: hosting.json
 permissions:
   contents: read
   id-token: write
@@ -21,6 +21,8 @@ defaults:
 env:
   VAULT_ADDR: https://vault.chrisvouga.dev
   PLATFORM_REPOSITORY: crvouga-organization/personal
+  SCHEMA: packages/infra/app/hosting.schema.json
+  CHECK_JSONSCHEMA_VERSION: 0.40.0
 jobs:
   manifest:
     name: Read manifest
@@ -33,23 +35,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          path: app
+      - name: Check out the schema
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ env.PLATFORM_REPOSITORY }}
+          ref: main
+          path: platform
+          sparse-checkout: ${{ env.SCHEMA }}
+          sparse-checkout-cone-mode: false
       - name: Read manifest
         id: read
         env:
-          MANIFEST: ${{ inputs.manifest }}
+          MANIFEST: app/${{ inputs.manifest }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          jq -e '
-            (.services | type == "object" and length > 0) and
-            all(.services | to_entries[];
-              (.key | test("^[a-z][a-z0-9-]{0,62}$")) and
-              ((.value.build != null) != (.value.image != null)) and
-              (.value.port | type == "number"))
-          ' "$MANIFEST" > /dev/null || {
-            echo "::error file=${MANIFEST}::Each service needs a lowercase name, exactly one of build or image, and a numeric port (packages/infra/app/README.md)."
+          # The schema the documentation links is the one enforced here.
+          pipx run --spec "check-jsonschema==${CHECK_JSONSCHEMA_VERSION}" check-jsonschema \
+            --schemafile "platform/${SCHEMA}" "$MANIFEST" || {
+            echo "::error file=${MANIFEST#app/}::${MANIFEST#app/} does not match https://raw.githubusercontent.com/${PLATFORM_REPOSITORY}/main/${SCHEMA}."
             exit 1
           }
           builds="$(jq -c '[.services | to_entries[] | select(.value.build != null)
@@ -139,7 +147,9 @@ jobs:
           repository: ${{ env.PLATFORM_REPOSITORY }}
           ref: main
           path: platform
-          sparse-checkout: packages/infra/tofu
+          sparse-checkout: |
+            packages/infra/tofu
+            packages/infra/app
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version: 1.13.0
@@ -205,7 +215,7 @@ jobs:
           set -euo pipefail
           tofu -chdir="$ROOT" output -json services | jq -r 'to_entries[] | select(.value.hostname != null)
             | "https://\(.value.hostname)\(.value.health_path)"' | while read -r url; do
-            for attempt in $(seq 1 30); do
+            for _ in $(seq 1 30); do
               if curl -fsS -o /dev/null --max-time 20 "$url"; then echo "OK $url"; continue 2; fi
               sleep 10
             done

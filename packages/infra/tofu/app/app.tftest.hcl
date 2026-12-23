@@ -61,6 +61,7 @@ variables {
   repository       = "owner/app"
   image_tag        = "revision"
   manifest = {
+    "$schema" = "https://raw.githubusercontent.com/crvouga-organization/personal/main/packages/infra/app/hosting.schema.json"
     services = {
       web = {
         build       = { dockerfile = "./Dockerfile", context = "." }
@@ -132,6 +133,22 @@ run "rejects_ambiguous_services" {
   command = plan
   variables {
     manifest = { services = { web = { image = "x", build = { dockerfile = "Dockerfile" }, port = 80 } } }
+  }
+  expect_failures = [var.manifest]
+}
+
+run "rejects_unknown_fields" {
+  command = plan
+  variables {
+    manifest = { services = { web = { image = "x", port = 80, replica = 2 } } }
+  }
+  expect_failures = [var.manifest]
+}
+
+run "rejects_unknown_top_level_fields" {
+  command = plan
+  variables {
+    manifest = { services = { web = { image = "x", port = 80 } }, service = {} }
   }
   expect_failures = [var.manifest]
 }

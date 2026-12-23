@@ -1,4 +1,4 @@
-# One application repository's hosting, planned from its own platform.json.
+# One application repository's hosting, planned from its own hosting.json.
 # The platform's reusable app workflow runs this root with that repository's
 # manifest and a state of its own; nothing here names an application.
 terraform {

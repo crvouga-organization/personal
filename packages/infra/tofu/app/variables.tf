@@ -23,7 +23,7 @@ variable "image_tag" {
 
 variable "manifest" {
   type        = any
-  description = "The repository's platform.json (see packages/infra/app/README.md)."
+  description = "The repository's hosting.json (packages/infra/app/hosting.schema.json)."
   validation {
     condition = alltrue([for name, service in try(var.manifest.services, {}) :
       can(regex("^[a-z][a-z0-9-]{0,62}$", name)) &&
@@ -35,5 +35,16 @@ variable "manifest" {
   validation {
     condition     = length(try(var.manifest.services, {})) > 0
     error_message = "Declare at least one service."
+  }
+  # The deployment workflow validates the whole schema; the same file keeps
+  # this root from accepting a field the schema does not define.
+  validation {
+    condition = (
+      length(setsubtract(keys(var.manifest), keys(jsondecode(file("${path.module}/../../app/hosting.schema.json")).properties))) == 0 &&
+      alltrue([for service in values(try(var.manifest.services, {})) :
+        length(setsubtract(keys(service), keys(jsondecode(file("${path.module}/../../app/hosting.schema.json"))["$defs"].service.properties))) == 0
+      ])
+    )
+    error_message = "hosting.json has a field packages/infra/app/hosting.schema.json does not define."
   }
 }
