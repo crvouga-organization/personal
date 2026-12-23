@@ -99,40 +99,6 @@ as a remote. Exit code 1 means at least one check failed.
 
 Add a host by editing the local hosts file, then run `personal workstation net fix`.
 
-### T3 providers and Codex logins (`personal workstation providers`)
-
-Keeps the T3 Code provider list and the Codex CLI logins the same on every
-machine. One Mac manages the others over SSH. T3 Code still owns installing and
-running the agents; these scripts only repair its settings and start Codex's own
-`codex login`.
-
-| Command                                       | Purpose                                               |
-| --------------------------------------------- | ----------------------------------------------------- |
-| `personal workstation providers check`        | Report each login and its usage; changes nothing      |
-| `personal workstation providers heal`         | Also point T3 at each verified login                  |
-| `personal workstation providers login [host]` | Heal, then print sign-in codes for broken logins only |
-| `personal workstation providers install`      | Install or refresh every schedule from this checkout  |
-
-To set up or rebuild: copy `providers/config.example.json` to
-`~/.config/workstation/providers.json` (`WORKSTATION_PROVIDERS` overrides that
-path), list the SSH aliases and accounts, then run `install` and `login` from the
-main checkout. All four commands are safe to rerun. Hosts and account emails stay
-in that local file because this repository is public.
-
-`install` creates these schedules:
-
-- Manager: `reconcile.py` and `hub.py` every 5 minutes, `codex_logins.py heal` hourly, all run from this checkout.
-- Workers: `reconcile.py` every 5 minutes from a systemd user timer. The hub replaces a worker's copy whenever it differs from the tracked file.
-
-State, never code, is kept in `~/.local/share/t3-provider-policy`.
-
-Each machine needs its own login because renewing a copied one can sign the other
-copies out. OpenAI requires a person to approve each sign-in. A login is installed
-only if its email matches. Offline machines and network errors are reported but
-never treated as signed out. An entry with `shadow: true` shares `~/.codex` and
-keeps its own `auth.json`. This CLI login is also what lets T3 show usage limits;
-its **Connect a ChatGPT account** option cannot.
-
 ## Shared machine toolchain
 
 The cross-platform developer toolchain is now implemented in root `mise.toml`
