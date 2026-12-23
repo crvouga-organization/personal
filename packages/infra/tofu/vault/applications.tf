@@ -54,6 +54,14 @@ resource "vault_policy" "application" {
       path "${vault_mount.secret.path}/data/apps/${local.repository_path}/dev" { capabilities = ["read"] }
       path "auth/token/lookup-self" { capabilities = ["read"] }
     HCL
+    # Any workflow on a repository's default branch (migrations, live checks):
+    # its own values and the shared ones, never the deployer credentials.
+    app-release = <<-HCL
+      path "${vault_mount.secret.path}/data/platform/dev" { capabilities = ["read"] }
+      path "${vault_mount.secret.path}/data/platform/prd" { capabilities = ["read"] }
+      path "${vault_mount.secret.path}/data/apps/${local.repository_path}/*" { capabilities = ["read"] }
+      path "auth/token/lookup-self" { capabilities = ["read"] }
+    HCL
     # The reusable stack workflow on a default branch: runs a repository's own
     # OpenTofu root, which owns its documents under its own path.
     stack = <<-HCL
@@ -70,21 +78,19 @@ resource "vault_policy" "application" {
 
 resource "vault_jwt_auth_backend_role" "application" {
   for_each = {
-    app-deploy = { workflow = local.platform_workflows.app, ttl = 3600 }
-    app-ci     = { workflow = null, ttl = 900 }
-    stack      = { workflow = local.platform_workflows.stack, ttl = 3600 }
+    app-deploy  = { claims = { job_workflow_ref = local.platform_workflows.app, ref_type = "branch" }, ttl = 3600 }
+    app-ci      = { claims = {}, ttl = 900 }
+    app-release = { claims = { ref = join(",", [for branch in local.applications.default_branches : "refs/heads/${branch}"]), ref_type = "branch" }, ttl = 900 }
+    stack       = { claims = { job_workflow_ref = local.platform_workflows.stack, ref_type = "branch" }, ttl = 3600 }
   }
-  backend           = vault_jwt_auth_backend.github.path
-  role_name         = each.key
-  role_type         = "jwt"
-  user_claim        = "repository"
-  claim_mappings    = { repository = "repository" }
-  bound_audiences   = [local.vault_addr]
-  bound_claims_type = "glob"
-  bound_claims = merge(
-    { repository = local.repository_claim },
-    each.value.workflow == null ? {} : { job_workflow_ref = each.value.workflow, ref_type = "branch" }
-  )
+  backend                 = vault_jwt_auth_backend.github.path
+  role_name               = each.key
+  role_type               = "jwt"
+  user_claim              = "repository"
+  claim_mappings          = { repository = "repository" }
+  bound_audiences         = [local.vault_addr]
+  bound_claims_type       = "glob"
+  bound_claims            = merge({ repository = local.repository_claim }, each.value.claims)
   token_policies          = [vault_policy.application[each.key].name]
   token_ttl               = each.value.ttl
   token_max_ttl           = each.value.ttl * 2

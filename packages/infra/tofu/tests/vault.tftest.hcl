@@ -369,4 +369,13 @@ run "application_contract" {
     )
     error_message = "Each repository reaches only its own documents; CI reads development values only."
   }
+  assert {
+    condition = (
+      vault_jwt_auth_backend_role.application["app-release"].bound_claims.ref == "refs/heads/main,refs/heads/master" &&
+      vault_jwt_auth_backend_role.application["app-release"].bound_claims.ref_type == "branch" &&
+      !strcontains(vault_policy.application["app-release"].policy, "deployer") &&
+      !strcontains(vault_policy.application["app-release"].policy, "platform/+")
+    )
+    error_message = "Default-branch workflows read their own and shared values, never deployment credentials."
+  }
 }
