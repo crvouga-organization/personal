@@ -34,8 +34,8 @@ resource "vault_kv_secret_v2" "deployer" {
   lifecycle { prevent_destroy = true }
 }
 
-resource "vault_policy" "application" {
-  for_each = {
+locals {
+  application_policies = {
     # The reusable app workflow on a default branch: deploys one repository.
     app-deploy = <<-HCL
       path "${vault_mount.secret.path}/data/platform/deployer" { capabilities = ["read"] }
@@ -72,8 +72,22 @@ resource "vault_policy" "application" {
       path "auth/token/lookup-self" { capabilities = ["read"] }
     HCL
   }
-  name   = each.key
-  policy = each.value
+}
+
+# A repository claim is always <owner>/<repo>, and OpenBao refuses a templated
+# substitution containing "/" unless the policy allows it; vault_policy cannot
+# set that flag, so the policies are written directly. Wildcards stay
+# forbidden, and the value comes only from GitHub's signed repository claim.
+resource "vault_generic_endpoint" "application_policy" {
+  for_each             = local.application_policies
+  path                 = "sys/policies/acl/${each.key}"
+  ignore_absent_fields = true
+  data_json            = jsonencode({ policy = each.value, allow_slashes_in_identity_templates = true })
+}
+
+removed {
+  from = vault_policy.application
+  lifecycle { destroy = false }
 }
 
 resource "vault_jwt_auth_backend_role" "application" {
@@ -91,8 +105,9 @@ resource "vault_jwt_auth_backend_role" "application" {
   bound_audiences         = [local.vault_addr]
   bound_claims_type       = "glob"
   bound_claims            = merge({ repository = local.repository_claim }, each.value.claims)
-  token_policies          = [vault_policy.application[each.key].name]
+  token_policies          = [each.key]
   token_ttl               = each.value.ttl
   token_max_ttl           = each.value.ttl * 2
   token_no_default_policy = true
+  depends_on              = [vault_generic_endpoint.application_policy]
 }

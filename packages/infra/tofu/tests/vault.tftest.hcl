@@ -363,18 +363,26 @@ run "application_contract" {
   }
   assert {
     condition = (
-      strcontains(vault_policy.application["app-deploy"].policy, "secret/data/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}/*") &&
-      !strcontains(vault_policy.application["app-ci"].policy, "deployer") &&
-      !strcontains(vault_policy.application["app-ci"].policy, "/prd")
+      strcontains(local.application_policies["app-deploy"], "secret/data/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}/*") &&
+      !strcontains(local.application_policies["app-ci"], "deployer") &&
+      !strcontains(local.application_policies["app-ci"], "/prd")
     )
     error_message = "Each repository reaches only its own documents; CI reads development values only."
+  }
+  assert {
+    condition = alltrue([for name, policy in vault_generic_endpoint.application_policy :
+      jsondecode(policy.data_json).allow_slashes_in_identity_templates == true &&
+      jsondecode(policy.data_json).policy == local.application_policies[name] &&
+      policy.path == "sys/policies/acl/${name}"
+    ])
+    error_message = "Application policies template the <owner>/<repo> claim, which OpenBao accepts only when the policy allows slashes."
   }
   assert {
     condition = (
       vault_jwt_auth_backend_role.application["app-release"].bound_claims.ref == "refs/heads/main,refs/heads/master" &&
       vault_jwt_auth_backend_role.application["app-release"].bound_claims.ref_type == "branch" &&
-      !strcontains(vault_policy.application["app-release"].policy, "deployer") &&
-      !strcontains(vault_policy.application["app-release"].policy, "platform/+")
+      !strcontains(local.application_policies["app-release"], "deployer") &&
+      !strcontains(local.application_policies["app-release"], "platform/+")
     )
     error_message = "Default-branch workflows read their own and shared values, never deployment credentials."
   }
