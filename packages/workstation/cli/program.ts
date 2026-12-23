@@ -8,7 +8,6 @@ import {
   cmdOpenRouterModels,
   cmdOpenRouterStatus,
 } from './commands/openrouter-cmds';
-import { registerProviders } from './commands/providers-cmds';
 import { cmdStatus } from './commands/status-cmd';
 import { cmdUpdate } from './commands/update-cmds';
 import {
@@ -136,7 +135,6 @@ export function buildProgram(): Command {
   registerCore(program, globals);
   registerOpenRouter(program, globals);
   registerNet(program, globals);
-  registerProviders(program);
   registerLifecycle(program, globals);
   return program;
 }

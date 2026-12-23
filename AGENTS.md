@@ -95,5 +95,5 @@ T3 Code or the selected meta-harness owns agent CLI installation, versions,
 updates and sign-in on every machine. Never add coding-agent pins to mise,
 restore updater-disabling environment variables, or force mise shims ahead of
 vendor/user executable directories. Repository-local prompts and skills are
-content, not executable lifecycle management. `personal workstation providers` may
-repair T3 provider settings and start the vendor's own login flow; nothing else.
+content, not executable lifecycle management. Nothing here writes T3 provider
+settings or starts an agent sign-in.
