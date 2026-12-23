@@ -145,12 +145,6 @@ rejects private registry credentials, and `bun run health --only images` checks
 anonymous GHCR pulls without requiring Vault access. Railway's private registry
 feature requires a paid plan and is not used.
 
-The shared publisher prefers the OpenTofu-managed `DEPLOY_DISPATCH_TOKEN`,
-whose PAT needs `write:packages` as well as repository/workflow access. Existing
-packages can be linked to a different repository, so a caller's `GITHUB_TOKEN`
-may lack package write permission despite `packages: write`. The caller token
-remains a fallback when no platform token is supplied.
-
 ## Bundled Cloudflare Workers
 
 For a Worker hosted on its own delegated Cloudflare zone, record its source
@@ -229,13 +223,9 @@ repository resources so the transferred repository keeps its settings intact).
 
 CI uses [.github/actions/tofu](../../../.github/actions/tofu/action.yml) for initialization, saved plans and serialized applies. It preserves all existing service image revisions when changing a subset of services. Local services plans must supply the complete deployed `image_tags` map from `tofu output -json image_tags`; incomplete maps fail validation. A service that was just added to the inventory has no output yet: the action and `bun run health --drift` add it at `default_image_tag`, so supply it the same way locally. Application image building remains Docker CI work. All platform images must be public. Railway pulls GHCR images anonymously; the inventory rejects private registry credentials, and `bun run health --only images` verifies anonymous pulls. There is no visibility-setting bypass script or dashboard instruction.
 
-GitHub publisher files are `github_repository_file` resources rendered from [the shared template](modules/inventory/publish.yml.tftpl). The integration guide renders that same template. Resource edits, new hosting entries and secret values all go through OpenTofu.
-
-The foundation root is authoritative for every platform repository's configurable GitHub control plane. Every repository has managed metadata and features, default branch, Actions policy and default workflow-token permissions, security scanning, vulnerability alerts and Dependabot security updates. The workspace repository additionally owns its ruleset, collaborators, issue labels, Actions secrets and Actions variables. The `main` ruleset requires a pull request, the `Check` check (the temporary `Required` compatibility status stays until migration is verified). This personally owned repository cannot use GitHub merge queues, which require an organization owner. The optional queue block is emitted only when declared in the inventory; required checks remain strict and merges use merge commits. Direct pushes and force pushes stay refused. Git history, pull requests, issues, workflow runs, releases, packages and artifacts are application or collaboration data rather than infrastructure resources.
+The foundation root is authoritative for this repository's configurable GitHub control plane: metadata and features, default branch, Actions policy and default workflow-token permissions, security scanning, vulnerability alerts, Dependabot security updates, ruleset, collaborators, issue labels, Actions secrets and Actions variables. Application repositories manage their own GitHub settings; the resources this root once held for them are forgotten with `destroy = false`, leaving each repository unchanged. The `main` ruleset requires a pull request, the `Check` check (the temporary `Required` compatibility status stays until migration is verified). This personally owned repository cannot use GitHub merge queues, which require an organization owner. The optional queue block is emitted only when declared in the inventory; required checks remain strict and merges use merge commits. Direct pushes and force pushes stay refused. Git history, pull requests, issues, workflow runs, releases, packages and artifacts are application or collaboration data rather than infrastructure resources.
 
 The pinned GitHub 6.13.0 provider exposes non-provider secret patterns in its schema but does not send or read that setting. It is deliberately omitted from desired settings until a provider supports its full lifecycle; declaring it produces perpetual drift. Secret scanning and push protection remain explicitly managed. Railway environment reads include both environment and project IDs so the GraphQL provider can preserve every mutation input across refreshes.
-
-Repository secret names are declared in `github.repositories[*].actions_secrets` in the inventory. Their values already live in GitHub Secrets. OpenTofu lists metadata and imports existing secrets without needing or copying plaintext values into Vault. It ignores secret value and rotation timestamp changes, and prevents deletion; a missing name is omitted from adoption and reported in `unavailable_repository_secrets`. The schema-only empty value is never written during adoption, as verified with the real pinned provider against a mock API that rejects every mutation. Bootstrap credentials and newly generated secrets retain their existing OpenTofu value ownership.
 
 The check-name migration keeps a temporary `Required` job alongside `Check`. First land CI with both statuses reporting, then apply the reviewed foundation saved plan to require only `Check`. Read back the live ruleset and verify a successful pull-request and merge-queue run before removing the compatibility job. Declaring the new context here does not prove it has been applied.
 

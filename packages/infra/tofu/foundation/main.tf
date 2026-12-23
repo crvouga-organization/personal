@@ -262,14 +262,21 @@ resource "github_actions_variable" "migration_ready" {
   value         = tostring(var.migration_ready)
 }
 
-resource "github_actions_secret" "dispatch" {
-  for_each = setunion(
-    toset([for service in local.config.services : split("/", service.github_repo)[1] if try(service.github_repo, null) != null]),
-    toset([for repository, settings in local.application_repositories : repository if try(settings.publish_dispatch, false)])
-  )
-  repository  = each.key
+# The platform's own workflows use this token. Other repositories receive no
+# platform credential: they deploy through the reusable app workflow, and the
+# copies they held are forgotten here (an archived repository refuses deletion).
+resource "github_actions_secret" "platform_dispatch" {
+  repository  = split("/", local.config.github.infra_repo)[1]
   secret_name = "DEPLOY_DISPATCH_TOKEN"
   value       = var.github_token
+}
+moved {
+  from = github_actions_secret.dispatch["personal"]
+  to   = github_actions_secret.platform_dispatch
+}
+removed {
+  from = github_actions_secret.dispatch
+  lifecycle { destroy = false }
 }
 
 resource "cloudflare_dns_record" "redirect" {

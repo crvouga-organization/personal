@@ -11,9 +11,10 @@ locals {
     if contains(keys(local.seed_repository), service.id) && try(local.seed_repository[service.id], local.config.github.infra_repo) != local.config.github.infra_repo
   }
   # Runtime name => shared-document key, for values the platform does not provide.
+  # seed_secrets names values only the repository's own workflows read.
   seed_refs = { for repository in distinct(values({ for id, service in local.seed_services : id => local.seed_repository[id] })) : repository => merge([
     for id, service in local.seed_services : {
-      for secret in try(service.secrets, []) : secret.name => try(secret.vault_key, secret.name)
+      for secret in concat(try(service.secrets, []), [for name in try(service.seed_secrets, []) : { name = name }]) : secret.name => try(secret.vault_key, secret.name)
       if !contains(local.platform_keys, try(secret.vault_key, secret.name))
     } if local.seed_repository[id] == repository
   ]...) }

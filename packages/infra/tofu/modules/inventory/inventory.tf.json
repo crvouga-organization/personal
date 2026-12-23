@@ -2267,6 +2267,7 @@
           "env": {
             "PORT": "8080"
           },
+          "seed_secrets": ["OPENAI_API_KEY"],
           "secrets": [
             {
               "name": "DATABASE_URL",

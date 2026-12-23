@@ -24,17 +24,7 @@ mock_provider "cloudflare" {
     defaults = { result = [{ id = "r2-write-permission", name = "Workers R2 Storage Bucket Item Write", scopes = [] }] }
   }
 }
-mock_provider "github" {
-  mock_data "github_actions_secrets" {
-    defaults = {
-      secrets = [for name in ["DEPLOY_DISPATCH_TOKEN", "DOCKER_USERNAME", "DOCKER_PASSWORD", "DOPPLER_SERVICE_TOKEN", "GENEBYGENE_CLIENT_ID", "GENEBYGENE_CLIENT_SECRET", "JUNCTION_API_KEY", "PADDLE_API_KEY", "STRIPE_SECRET_KEY"] : {
-        name       = name
-        created_at = "2026-10-01T00:00:00Z"
-        updated_at = "2026-10-01T00:00:00Z"
-      }]
-    }
-  }
-}
+mock_provider "github" {}
 mock_provider "planetscale" {}
 mock_provider "neon" {}
 mock_provider "atlas" {}
@@ -101,14 +91,6 @@ run "complete_adoption_plan" {
     error_message = "The database role must inherit the built-in owner role so schema changes keep working."
   }
   assert {
-    condition     = toset(keys(github_repository_file.publish)) == toset([for name, settings in local.application_repositories : name if try(settings.managed_publisher, true)])
-    error_message = "Foundation adoption must preserve every platform-managed publisher."
-  }
-  assert {
-    condition     = length(github_actions_secret.repository) == 26 && length(output.unavailable_repository_secrets) == 0
-    error_message = "GitHub-only secrets must be adopted without a duplicate plaintext Vault input."
-  }
-  assert {
     condition = toset(keys(cloudflare_r2_bucket_lifecycle.shared)) == toset(keys(cloudflare_r2_bucket.shared)) && alltrue([for lifecycle in cloudflare_r2_bucket_lifecycle.shared :
       length([for rule in lifecycle.rules : rule if rule.enabled && rule.conditions.prefix == "turbo-cache/" && rule.delete_objects_transition.condition.max_age == 86400]) == 1 &&
       alltrue([for rule in lifecycle.rules : rule.delete_objects_transition == null if rule.conditions.prefix != "turbo-cache/"])
@@ -117,45 +99,6 @@ run "complete_adoption_plan" {
   }
 }
 
-
-run "missing_secrets_skip_only_their_resources" {
-  command = plan
-  override_data {
-    target = data.github_actions_secrets.repository["moviefinder.app-rust"]
-    values = { secrets = [] }
-  }
-  assert {
-    condition     = length(github_actions_secret.repository) == 24 && length(output.unavailable_repository_secrets) == 2
-    error_message = "Missing repository credentials must not block unrelated foundation resources or other repositories' secrets."
-  }
-}
-
-run "unrelated_invalid_vault_values_do_not_block_adoption" {
-  command = plan
-  variables {
-    vault_inputs = jsonencode({ secrets = { prd = { DOCKER_PASSWORD = "  ", TAILSCALE_API_TOKEN = "test-tailscale-token" } }, admin_passwords = {} })
-  }
-  assert {
-    condition     = length(github_actions_secret.repository) == 26
-    error_message = "GitHub secret adoption must not depend on the content of unrelated Vault fields."
-  }
-}
-
-run "application_owned_publisher" {
-  command = plan
-  assert {
-    condition     = alltrue([for name, settings in local.application_repositories : !contains(keys(github_repository_file.publish), name) if !try(settings.managed_publisher, true)])
-    error_message = "Repositories that own their publisher must not have it overwritten by the platform."
-  }
-  assert {
-    condition     = alltrue([for name, ruleset in github_repository_ruleset.application_default_branch : ruleset.enforcement == "active" && toset([for check in one(ruleset.rules).required_status_checks[0].required_check : check.context]) == toset(local.application_repositories[name].required_status_checks)])
-    error_message = "Transferring publisher ownership must preserve required application checks."
-  }
-  assert {
-    condition     = alltrue([for name, ruleset in github_repository_ruleset.application_default_branch : toset(one(ruleset.rules).pull_request[0].allowed_merge_methods) == toset(try(local.application_repositories[name].allowed_merge_methods, ["merge"]))]) && toset(one(github_repository_ruleset.application_default_branch["gitty"].rules).pull_request[0].allowed_merge_methods) == toset(["squash"])
-    error_message = "Each application ruleset must allow exactly the repository's declared merge methods; gitty merges by squash only."
-  }
-}
 
 run "personal_repository_merge_gate" {
   command = plan
@@ -193,14 +136,6 @@ run "personal_repository_freeze" {
   assert {
     condition     = contains([for check in one(github_repository_ruleset.main.rules).required_status_checks[0].required_check : check.context], "frozen")
     error_message = "Freezing must require the unreported frozen check."
-  }
-}
-
-run "protected_publisher_handoff" {
-  command = plan
-  assert {
-    condition     = !contains(keys(github_repository.application), "mockingbird") && !contains(keys(github_repository_file.publish), "mockingbird")
-    error_message = "emulates is self-contained and must not be managed by the personal platform."
   }
 }
 
