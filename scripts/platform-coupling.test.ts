@@ -5,7 +5,7 @@
  */
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   infraGithubRepo,
@@ -57,6 +57,7 @@ function references(): { file: string; line: number; reference: string }[] {
   })
     .split('\n')
     .filter(Boolean)
+    .filter((file) => existsSync(join(ROOT, file)))
     .flatMap((file) =>
       readFileSync(join(ROOT, file), 'utf8')
         .split('\n')

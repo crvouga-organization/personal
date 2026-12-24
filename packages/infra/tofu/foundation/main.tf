@@ -52,7 +52,7 @@ resource "planetscale_postgres_branch_role" "openbao" {
   }
 }
 
-resource "cloudflare_dns_record" "additional" {
+resource "cloudflare_dns_record" "platform" {
   for_each = local.config.cloudflare.dns.records
   zone_id  = cloudflare_zone.primary.id
   name     = each.value.name
@@ -62,20 +62,6 @@ resource "cloudflare_dns_record" "additional" {
   proxied  = each.value.proxied
   priority = try(each.value.priority, null)
   lifecycle { prevent_destroy = true }
-}
-
-resource "cloudflare_zero_trust_tunnel_cloudflared" "additional" {
-  for_each   = local.config.cloudflare.additional_tunnels
-  account_id = var.cloudflare_account_id
-  name       = each.value.name
-  config_src = "cloudflare"
-  lifecycle { prevent_destroy = true }
-}
-resource "cloudflare_zero_trust_tunnel_cloudflared_config" "additional" {
-  for_each   = local.config.cloudflare.additional_tunnels
-  account_id = var.cloudflare_account_id
-  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.additional[each.key].id
-  config     = each.value.config
 }
 
 module "vault_service" {
@@ -286,16 +272,6 @@ resource "cloudflare_dns_record" "redirect" {
   content = local.config.cloudflare.placeholder_ipv4
   ttl     = 1
   proxied = true
-}
-
-resource "cloudflare_dns_record" "redirect_hosts" {
-  for_each = toset([for redirect in local.config.cloudflare.redirects : redirect.from if redirect.from != local.config.zone])
-  zone_id  = cloudflare_zone.primary.id
-  name     = each.key
-  type     = "A"
-  content  = local.config.cloudflare.placeholder_ipv4
-  ttl      = 1
-  proxied  = true
 }
 
 resource "cloudflare_ruleset" "redirects" {

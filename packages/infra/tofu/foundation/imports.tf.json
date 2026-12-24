@@ -25,15 +25,15 @@
       "id": "83db052d18159889dd290724ac7d52d9"
     },
     {
-      "to": "cloudflare_dns_record.additional[\"links.resend.chrisvouga.dev_CNAME\"]",
+      "to": "cloudflare_dns_record.platform[\"links.resend.chrisvouga.dev_CNAME\"]",
       "id": "83db052d18159889dd290724ac7d52d9/644eb27d57349814ff4a099fe4b5663c"
     },
     {
-      "to": "cloudflare_dns_record.additional[\"resend.chrisvouga.dev_MX\"]",
+      "to": "cloudflare_dns_record.platform[\"resend.chrisvouga.dev_MX\"]",
       "id": "83db052d18159889dd290724ac7d52d9/f978f9c18982994645b36c4fdc611f2b"
     },
     {
-      "to": "cloudflare_dns_record.additional[\"send.resend.chrisvouga.dev_MX\"]",
+      "to": "cloudflare_dns_record.platform[\"send.resend.chrisvouga.dev_MX\"]",
       "id": "83db052d18159889dd290724ac7d52d9/79bcf845b418d79bf841c38518dd827f"
     },
     {

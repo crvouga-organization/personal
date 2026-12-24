@@ -50,8 +50,8 @@ run "services_contract" {
 run "squarespace_domain_contract" {
   command = plan
   assert {
-    condition     = length(output.config.domains) == 11 && alltrue([for spec in values(output.config.domains) : spec.domain_manager == "squarespace" && contains(["895", "3827"], spec.registrar_iana_id)])
-    error_message = "All 11 registrations must remain at Squarespace."
+    condition     = toset(keys(output.config.domains)) == toset(["chrisvouga.dev"]) && output.config.domains["chrisvouga.dev"].domain_manager == "squarespace" && output.config.domains["chrisvouga.dev"].registrar_iana_id == "895"
+    error_message = "Track only the platform's own Squarespace registration."
   }
   assert {
     condition     = toset([for domain, spec in output.config.domains : domain if spec.manage_zone || domain == output.config.zone]) == toset(["chrisvouga.dev"])
@@ -107,5 +107,15 @@ run "platform_hosts_only_itself" {
       )
     ]) && !contains(keys(output.config), "aliases") && !contains(keys(output.config.github), "repositories")
     error_message = "Only this repository's services belong in the inventory."
+  }
+  assert {
+    condition = (
+      length(output.config.cloudflare.additional_tunnels) == 0 &&
+      length(try(output.config.dedicated_object_stores, {})) == 0 &&
+      alltrue([for token in output.config.vault.tokens : token.name == "personal-runtime"]) &&
+      alltrue([for redirect in output.config.cloudflare.redirects : try(redirect.to, output.config.zone) == output.config.zone || endswith(try(redirect.to, ""), ".${output.config.zone}")]) &&
+      !contains(keys(output.config.cloudflare.dns.records), "gl-mt3000.chrisvouga.dev_A")
+    )
+    error_message = "The inventory must not manage another project's domain, tunnel, bucket or machine token."
   }
 }

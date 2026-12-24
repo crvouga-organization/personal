@@ -46,8 +46,8 @@ run "auth_agent_credential_isolation" {
   }
   assert {
     condition = alltrue([for policy in ["ci-read", "personal-read", "dev-read"] :
-      !strcontains(vault_policy.this[policy].policy, "auth-relay-agents") &&
-      !strcontains(vault_policy.this[policy].policy, "path \"secret/data/*\"")
+      !strcontains(vault_policy.platform[policy].policy, "auth-relay-agents") &&
+      !strcontains(vault_policy.platform[policy].policy, "path \"secret/data/*\"")
     ]) && random_password.auth_agent["app-dev"].keepers.generation == "2"
     error_message = "Shared application policies cannot expose registration credentials; rotation uses generation keepers."
   }
@@ -78,16 +78,13 @@ override_data {
   target = data.terraform_remote_state.foundation
   values = {
     outputs = {
-      buckets = { development = "dev-bucket", production = "prd-bucket" }
-      dedicated_object_store_keys = {
-        fleet-state    = { access_key_id = "state-id", secret_access_key = "state-key" }
-        beszel-backups = { access_key_id = "monitoring-id", secret_access_key = "monitoring-key" }
-      }
-      r2_access_key_id     = "r2-key"
-      r2_secret_access_key = "r2-secret"
-      router_token         = "router-token"
-      local_tunnel_tokens  = { beszel = "fixture-beszel-tunnel" }
-      database_url         = "postgres://owner:secret@db.example.net/app?sslmode=require"
+      buckets                     = { development = "dev-bucket", production = "prd-bucket" }
+      dedicated_object_store_keys = {}
+      r2_access_key_id            = "r2-key"
+      r2_secret_access_key        = "r2-secret"
+      router_token                = "router-token"
+      local_tunnel_tokens         = {}
+      database_url                = "postgres://owner:secret@db.example.net/app?sslmode=require"
       application_deployer = {
         RAILWAY_TOKEN    = "fixture-railway"
         STATE_PASSPHRASE = "fixture-application-state-passphrase"
@@ -147,12 +144,8 @@ variables {
 run "dedicated_storage_credentials" {
   command = plan
   assert {
-    condition = alltrue([for id, store in local.config.dedicated_object_stores :
-      vault_kv_secret_v2.dedicated_storage[id].name == store.credential_path &&
-      jsondecode(vault_kv_secret_v2.dedicated_storage[id].data_json).S3_BUCKET == store.bucket &&
-      jsondecode(vault_kv_secret_v2.dedicated_storage[id].data_json).S3_SECRET_ACCESS_KEY == data.terraform_remote_state.foundation.outputs.dedicated_object_store_keys[id].secret_access_key
-    ])
-    error_message = "Each dedicated bucket must have an isolated Vault document containing its own credentials."
+    condition     = length(try(local.config.dedicated_object_stores, {})) == 0
+    error_message = "The platform must not publish object-store credentials for other services."
   }
 }
 
@@ -173,7 +166,7 @@ run "operator_credentials" {
       !contains(keys(jsondecode(vault_kv_secret_v2.personal[config].data_json)), key)
       ])]) && alltrue([
       for policy in ["personal-read", "ci-read", "dev-read"] :
-      !strcontains(vault_policy.this[policy].policy, "secret/data/infra/") && !strcontains(vault_policy.this[policy].policy, "path \"*\"")
+      !strcontains(vault_policy.platform[policy].policy, "secret/data/infra/") && !strcontains(vault_policy.platform[policy].policy, "path \"*\"")
     ])
     error_message = "Runtime and CI read policies must not expose the operator document or state credentials."
   }
@@ -287,35 +280,16 @@ run "retired_cache_credentials_are_filtered_from_stale_inputs" {
 run "proxy_tunnel_credential_is_retired" {
   command = plan
   assert {
-    condition     = !contains(keys(vault_kv_secret_v2.local_tunnel), "cli-proxy")
+    condition     = length(try(local.config.cloudflare.additional_tunnels, {})) == 0
     error_message = "The removed CLI proxy has no connector credential."
   }
 }
 
-run "dashboard_tunnel_credential_is_isolated" {
+run "no_foreign_tunnel_or_worker_credentials" {
   command = plan
   assert {
-    condition     = vault_kv_secret_v2.local_tunnel["beszel"].name == "beszel/tunnel"
-    error_message = "The workstation dashboard has an isolated connector credential."
-  }
-}
-
-run "worker_token_delivery" {
-  command = plan
-  override_resource {
-    target = vault_token.managed["fleet-worker-ms-a2-2"]
-    values = { id = "worker-accessor", client_token = "worker-token" }
-  }
-  assert {
-    condition = (
-      vault_token.managed["fleet-worker-ms-a2-2"].policies == toset(["fleet-worker-ms-a2-2"]) &&
-      vault_token.managed["fleet-worker-ms-a2-2"].renewable &&
-      vault_token.managed["fleet-worker-ms-a2-2"].period == "768h" &&
-      vault_kv_secret_v2.token_delivery["fleet-worker-ms-a2-2"].name == "personal/workers/ms-a2-2" &&
-      jsondecode(vault_kv_secret_v2.token_delivery["fleet-worker-ms-a2-2"].data_json) == { token = "worker-token", accessor = "worker-accessor" } &&
-      alltrue([for sinks in values(local.token_sinks) : !contains(values(sinks), "worker-token")])
-    )
-    error_message = "Deliver the scoped periodic worker token and its revocation accessor only to its own KV document."
+    condition     = length(try(local.config.cloudflare.additional_tunnels, {})) == 0 && toset(keys(vault_token.platform)) == toset(["personal-runtime"])
+    error_message = "The platform must not issue tunnel or machine tokens for other services."
   }
 }
 

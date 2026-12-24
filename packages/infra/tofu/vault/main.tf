@@ -57,7 +57,7 @@ resource "vault_mount" "secret" {
   lifecycle { prevent_destroy = true }
 }
 
-resource "vault_policy" "this" {
+resource "vault_policy" "platform" {
   for_each = { for policy in local.vault.policies : policy.name => policy }
   name     = each.key
   policy   = file("${path.module}/../../../..//${each.value.file}")
@@ -116,14 +116,17 @@ resource "vault_generic_endpoint" "admin" {
   }
 }
 
-# Every declared periodic token: the application runtime token plus one
-# renewable identity per enrolled fleet worker. Each is sunk into the KV
-# documents it names; workers renew their own token on a schedule.
+# Every declared periodic token. The application runtime token is sunk into
+# the KV documents it names and renews itself on a schedule.
 moved {
   from = vault_token.runtime
   to   = vault_token.managed["personal-runtime"]
 }
-resource "vault_token" "managed" {
+moved {
+  from = vault_token.managed["personal-runtime"]
+  to   = vault_token.platform["personal-runtime"]
+}
+resource "vault_token" "platform" {
   for_each          = { for token in local.vault.tokens : token.name => token }
   policies          = [each.value.policy]
   display_name      = each.key
@@ -131,25 +134,14 @@ resource "vault_token" "managed" {
   renewable         = true
   no_default_policy = true
   no_parent         = true
-  depends_on        = [vault_policy.this]
-  lifecycle { prevent_destroy = true }
-}
-# vault_token uses the token accessor as its resource ID.
-resource "vault_kv_secret_v2" "token_delivery" {
-  for_each = { for token in local.vault.tokens : token.name => trimprefix(token.sink, "vault_document.") if startswith(token.sink, "vault_document.") }
-  mount    = vault_mount.secret.path
-  name     = each.value
-  data_json = jsonencode({
-    token    = vault_token.managed[each.key].client_token
-    accessor = vault_token.managed[each.key].id
-  })
+  depends_on        = [vault_policy.platform]
   lifecycle { prevent_destroy = true }
 }
 
 locals {
   token_sinks = {
     for config in local.vault.kv.configs : config => {
-      for token in local.vault.tokens : trimprefix(token.sink, "vault_kv.") => vault_token.managed[token.name].client_token
+      for token in local.vault.tokens : trimprefix(token.sink, "vault_kv.") => vault_token.platform[token.name].client_token
       if startswith(token.sink, "vault_kv.") && contains(try(token.configs, local.vault.kv.configs), config)
     }
   }

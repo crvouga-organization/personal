@@ -69,18 +69,8 @@ variables {
 run "complete_adoption_plan" {
   command = plan
   assert {
-    condition = alltrue([for id, store in local.config.dedicated_object_stores :
-      toset(keys(jsondecode(one(cloudflare_account_token.dedicated_storage[id].policies).resources))) == toset([
-        "com.cloudflare.edge.r2.bucket.${var.cloudflare_account_id}_default_${store.bucket}"
-      ])
-      ]) && alltrue([for id, store in local.own_bucket_stores :
-      !contains(keys(jsondecode(one(cloudflare_account_token.r2.policies).resources)), "com.cloudflare.edge.r2.bucket.${var.cloudflare_account_id}_default_${store.bucket}")
-    ])
-    error_message = "Dedicated store tokens must reach only their one bucket, and the shared application token must exclude buckets a dedicated store owns."
-  }
-  assert {
-    condition     = local.config.dedicated_object_stores["fleet-state"].bucket == local.config.object_stores[index(local.config.object_stores[*].id, "production")].bucket && !contains(keys(cloudflare_r2_bucket.dedicated), "fleet-state")
-    error_message = "Fleet state must share the production bucket under its prefix and have no bucket of its own."
+    condition     = length(try(local.config.dedicated_object_stores, {})) == 0
+    error_message = "The platform must not keep dedicated object stores for other services."
   }
   assert {
     condition     = planetscale_postgres_branch.openbao.cluster_size == "PS_5_AWS_ARM" && planetscale_postgres_branch.openbao.region == "us-east" && planetscale_postgres_branch.openbao.major_version == "18"
@@ -142,28 +132,20 @@ run "personal_repository_freeze" {
 run "proxy_tunnel_is_retired" {
   command = plan
   assert {
-    condition     = !contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "cli-proxy") && !contains(keys(cloudflare_dns_record.local_tunnel), "cli-proxy")
+    condition     = length(try(local.config.cloudflare.additional_tunnels, {})) == 0
     error_message = "The removed CLI proxy has no managed local tunnel or DNS record."
   }
 }
 
-run "dashboard_public_route_is_managed" {
+run "no_foreign_tunnels_or_hosts" {
   command = plan
   assert {
-    condition     = contains(keys(cloudflare_zero_trust_tunnel_cloudflared.additional), "beszel") && cloudflare_dns_record.local_tunnel["beszel"].proxied
-    error_message = "The workstation dashboard has a managed tunnel and proxied DNS record."
+    condition     = length(try(local.config.cloudflare.additional_tunnels, {})) == 0
+    error_message = "The platform must not manage another service's tunnel or DNS record."
   }
   assert {
-    condition     = toset(keys(cloudflare_zero_trust_tunnel_cloudflared.additional)) == toset(["beszel"])
-    error_message = "Only the dashboard has a managed local tunnel."
-  }
-}
-
-run "router_dns" {
-  command = plan
-  assert {
-    condition     = cloudflare_dns_record.additional["gl-mt3000.chrisvouga.dev_A"].name == "gl-mt3000.chrisvouga.dev" && cloudflare_dns_record.additional["gl-mt3000.chrisvouga.dev_A"].type == "A" && cloudflare_dns_record.additional["gl-mt3000.chrisvouga.dev_A"].content == "192.168.8.1" && !cloudflare_dns_record.additional["gl-mt3000.chrisvouga.dev_A"].proxied
-    error_message = "GL-MT3000 must resolve via an unproxied Cloudflare A record to 192.168.8.1."
+    condition     = !contains(keys(cloudflare_dns_record.platform), "gl-mt3000.chrisvouga.dev_A")
+    error_message = "The platform zone must not keep another service's host records."
   }
 }
 
