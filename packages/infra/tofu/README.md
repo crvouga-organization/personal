@@ -93,11 +93,6 @@ The Postgres branch is `PS_5_AWS_ARM` in `us-east` on PostgreSQL 18 with `replic
 
 ## Administrative CLI credentials
 
-### Tailnet policy
-
-This repository does not manage tailnet policy or machine access. The former
-adopted ACL is forgotten without being reset.
-
 The Vault root publishes `secret/infra/operator` from the existing CI bootstrap
 environment. This document contains the state access key, state decryption
 passphrase and deployment GitHub credential needed by `bun run vault:edit`.
@@ -335,5 +330,4 @@ record, retention rules or stored data.
 
 ## Other services
 
-This repository hosts only its own services. Tunnels, machine tokens, dedicated
-buckets and DNS for anything else are forgotten without being destroyed.
+This repository hosts only its own services.
