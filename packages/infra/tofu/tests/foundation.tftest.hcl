@@ -15,7 +15,6 @@ mock_provider "railway" {
   }
 }
 mock_provider "graphql" {}
-mock_provider "tailscale" {}
 mock_provider "cloudflare" {
   mock_resource "cloudflare_zone" {
     defaults = { id = "83db052d18159889dd290724ac7d52d9" }
@@ -63,7 +62,7 @@ variables {
   planetscale_service_token    = "test-planetscale-token"
   state_access_key             = "test-state-key"
   state_secret_key             = "test-state-secret"
-  vault_inputs                 = jsonencode({ secrets = { prd = { TAILSCALE_API_TOKEN = "test-tailscale-token" } }, admin_passwords = {} })
+  vault_inputs                 = jsonencode({ secrets = { prd = {} }, admin_passwords = {} })
 }
 
 run "complete_adoption_plan" {
