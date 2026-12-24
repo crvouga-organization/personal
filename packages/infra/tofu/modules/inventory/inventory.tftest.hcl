@@ -50,19 +50,19 @@ run "services_contract" {
 run "squarespace_domain_contract" {
   command = plan
   assert {
-    condition     = length(output.config.domains) == 14 && alltrue([for spec in values(output.config.domains) : spec.domain_manager == "squarespace" && contains(["895", "3827"], spec.registrar_iana_id)])
-    error_message = "All 14 registrations must remain at Squarespace."
+    condition     = length(output.config.domains) == 11 && alltrue([for spec in values(output.config.domains) : spec.domain_manager == "squarespace" && contains(["895", "3827"], spec.registrar_iana_id)])
+    error_message = "All 11 registrations must remain at Squarespace."
   }
   assert {
-    condition     = toset([for domain, spec in output.config.domains : domain if spec.manage_zone || domain == output.config.zone]) == toset(["chrisvouga.dev", "gamezilla.app", "moviefinder.app", "normalizer.app"])
-    error_message = "Manage the four existing Cloudflare DNS zones."
+    condition     = toset([for domain, spec in output.config.domains : domain if spec.manage_zone || domain == output.config.zone]) == toset(["chrisvouga.dev"])
+    error_message = "Manage only the platform's own Cloudflare DNS zone."
   }
   assert {
     condition     = alltrue([for spec in values(output.config.domains) : !contains(keys(spec), "transfer_enabled") && !contains(keys(spec), "manage_registration") && length(spec.nameservers) >= 2])
     error_message = "Declare delegation for each domain and keep registration outside OpenTofu."
   }
   assert {
-    condition     = toset([for domain, spec in output.config.domains : domain if spec.availability == "critical"]) == toset(["chrisvouga.dev", "gamezilla.app", "moviefinder.app"]) && alltrue([for spec in values(output.config.domains) : spec.availability != "critical" || (spec.web_usage == "required" && length(spec.https) >= 2)])
+    condition     = toset([for domain, spec in output.config.domains : domain if spec.availability == "critical"]) == toset(["chrisvouga.dev"]) && alltrue([for spec in values(output.config.domains) : spec.availability != "critical" || (spec.web_usage == "required" && length(spec.https) >= 2)])
     error_message = "Critical sites must retain apex/www availability probes."
   }
   assert {

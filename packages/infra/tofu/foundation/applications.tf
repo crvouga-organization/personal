@@ -4,10 +4,7 @@
 # replace this platform's states.
 locals {
   applications = local.config.applications
-  zones = merge(
-    { for name, domain in local.config.domains : name => domain.existing_zone_id if try(domain.existing_zone_id, null) != null },
-    { (local.config.zone) = cloudflare_zone.primary.id }
-  )
+  zones        = { (local.config.zone) = cloudflare_zone.primary.id }
 }
 
 resource "cloudflare_r2_bucket" "application_state" {
