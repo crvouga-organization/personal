@@ -24,255 +24,6 @@
           "nameservers": ["carioca.ns.cloudflare.com", "dan.ns.cloudflare.com"],
           "domain_manager": "squarespace",
           "registrar_iana_id": "895"
-        },
-        "colddrive.app": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://colddrive.app/",
-              "status": 200
-            },
-            {
-              "url": "https://www.colddrive.app/",
-              "status": 200
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "ns-cloud-b1.googledomains.com",
-            "ns-cloud-b2.googledomains.com",
-            "ns-cloud-b3.googledomains.com",
-            "ns-cloud-b4.googledomains.com"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "895"
-        },
-        "datoms.app": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://datoms.app/",
-              "status": 200
-            },
-            {
-              "url": "https://www.datoms.app/",
-              "status": 200
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "ns-cloud-e1.googledomains.com",
-            "ns-cloud-e2.googledomains.com",
-            "ns-cloud-e3.googledomains.com",
-            "ns-cloud-e4.googledomains.com"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "895"
-        },
-        "emulates.dev": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://emulates.dev/",
-              "status": 200
-            },
-            {
-              "url": "https://www.emulates.dev/",
-              "status": 301,
-              "location": "https://emulates.dev/"
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": ["carioca.ns.cloudflare.com", "dan.ns.cloudflare.com"],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "895"
-        },
-        "imageresizerservice.com": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://imageresizerservice.com/",
-              "status": 301,
-              "location": "http://www.imageresizerserver.com"
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "ns-cloud-b1.googledomains.com",
-            "ns-cloud-b2.googledomains.com",
-            "ns-cloud-b3.googledomains.com",
-            "ns-cloud-b4.googledomains.com"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "3827"
-        },
-        "linkpage.app": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://linkpage.app/",
-              "status": 301,
-              "location": "http://www.linkpage.app"
-            },
-            {
-              "url": "https://www.linkpage.app/",
-              "status": 200
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "ns-cloud-e1.googledomains.com",
-            "ns-cloud-e2.googledomains.com",
-            "ns-cloud-e3.googledomains.com",
-            "ns-cloud-e4.googledomains.com"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "895"
-        },
-        "patchdb.dev": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://patchdb.dev/",
-              "status": 200
-            },
-            {
-              "url": "https://www.patchdb.dev/",
-              "status": 200
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "ns-1206.awsdns-22.org",
-            "ns-143.awsdns-17.com",
-            "ns-1932.awsdns-49.co.uk",
-            "ns-628.awsdns-14.net"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "895"
-        },
-        "tabular.chat": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://tabular.chat/",
-              "status": 200
-            },
-            {
-              "url": "https://www.tabular.chat/",
-              "status": 200
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "ns-cloud-e1.googledomains.com",
-            "ns-cloud-e2.googledomains.com",
-            "ns-cloud-e3.googledomains.com",
-            "ns-cloud-e4.googledomains.com"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "895"
-        },
-        "thehiccups.band": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://thehiccups.band/",
-              "status": 200
-            },
-            {
-              "url": "https://www.thehiccups.band/",
-              "status": 200
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "ns-cloud-b1.googledomains.com",
-            "ns-cloud-b2.googledomains.com",
-            "ns-cloud-b3.googledomains.com",
-            "ns-cloud-b4.googledomains.com"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "895"
-        },
-        "tripolar.band": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://tripolar.band/",
-              "status": 301,
-              "location": "https://www.tripolar.band/"
-            },
-            {
-              "url": "https://www.tripolar.band/",
-              "status": 200
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "ns-cloud-a1.googledomains.com",
-            "ns-cloud-a2.googledomains.com",
-            "ns-cloud-a3.googledomains.com",
-            "ns-cloud-a4.googledomains.com"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "3827"
-        },
-        "voteonit.app": {
-          "manage_zone": false,
-          "records": {},
-          "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://voteonit.app/",
-              "status": 200
-            },
-            {
-              "url": "https://www.voteonit.app/",
-              "status": 200
-            }
-          ],
-          "availability": "best-effort",
-          "nameservers": [
-            "dns1.p08.nsone.net",
-            "dns2.p08.nsone.net",
-            "dns3.p08.nsone.net",
-            "dns4.p08.nsone.net",
-            "ns01.squarespacedns.com",
-            "ns02.squarespacedns.com",
-            "ns03.squarespacedns.com",
-            "ns04.squarespacedns.com"
-          ],
-          "domain_manager": "squarespace",
-          "registrar_iana_id": "895"
         }
       },
       "image_owner": "crvouga",
@@ -388,13 +139,6 @@
               "content": "v=spf1 include:amazonses.com ~all",
               "ttl": 1,
               "proxied": false
-            },
-            "gl-mt3000.chrisvouga.dev_A": {
-              "name": "gl-mt3000.chrisvouga.dev",
-              "type": "A",
-              "content": "192.168.8.1",
-              "ttl": 1,
-              "proxied": false
             }
           }
         },
@@ -403,36 +147,10 @@
             "from": "chrisvouga.dev",
             "to_service": "portfolio",
             "status": 301
-          },
-          {
-            "from": "mockingbird.chrisvouga.dev",
-            "to": "emulates.dev",
-            "status": 301
           }
         ],
         "custom_rulesets": {},
-        "additional_tunnels": {
-          "beszel": {
-            "name": "beszel",
-            "hostname": "beszel.chrisvouga.dev",
-            "credential_path": "beszel/tunnel",
-            "config": {
-              "ingress": [
-                {
-                  "service": "http://hub:8090",
-                  "hostname": "beszel.chrisvouga.dev",
-                  "origin_request": {}
-                },
-                {
-                  "service": "http_status:404"
-                }
-              ],
-              "warp_routing": {
-                "enabled": false
-              }
-            }
-          }
-        },
+        "additional_tunnels": {},
         "bundled_workers": {},
         "redirect_ruleset_name": "Redirect rules ruleset"
       },
@@ -697,14 +415,6 @@
           {
             "name": "dev-read",
             "file": "packages/vault-service/config/policies/dev-read.hcl"
-          },
-          {
-            "name": "fleet-worker-ms-a2-2",
-            "file": "packages/vault-service/config/policies/fleet-worker-ms-a2-2.hcl"
-          },
-          {
-            "name": "beszel-hub-read",
-            "file": "packages/vault-service/config/policies/beszel-hub-read.hcl"
           }
         ],
         "auth": {
@@ -743,26 +453,6 @@
             "policy": "personal-read",
             "period": "768h",
             "sink": "vault_kv.VAULT_TOKEN"
-          },
-          {
-            "name": "fleet-worker-ms-a2-1",
-            "policy": "beszel-hub-read",
-            "period": "768h",
-            "configs": ["prd"],
-            "sink": "vault_kv.FLEET_WORKER_TOKEN_MS_A2_1"
-          },
-          {
-            "name": "fleet-worker-ms-a2-2",
-            "policy": "fleet-worker-ms-a2-2",
-            "period": "768h",
-            "sink": "vault_document.personal/workers/ms-a2-2"
-          },
-          {
-            "name": "fleet-worker-mac-studio-asahi",
-            "policy": "personal-read",
-            "period": "768h",
-            "configs": ["prd"],
-            "sink": "vault_kv.FLEET_WORKER_TOKEN_MAC_STUDIO_ASAHI"
           }
         ],
         "kv_keys": [
@@ -1049,12 +739,6 @@
             "configs": ["dev", "prd"],
             "required": false,
             "used_by": ["auth-relay", "auth-relay-dev"]
-          },
-          {
-            "name": "TAILSCALE_API_TOKEN",
-            "configs": ["prd"],
-            "used_by": ["infra"],
-            "required": true
           }
         ]
       },
@@ -1077,17 +761,7 @@
           }
         ]
       },
-      "dedicated_object_stores": {
-        "fleet-state": {
-          "bucket": "crvouga-production",
-          "prefix": "dev-fleet",
-          "credential_path": "fleet-recovery/state"
-        },
-        "beszel-backups": {
-          "bucket": "crvouga-beszel-backups",
-          "credential_path": "fleet-recovery/monitoring"
-        }
-      },
+      "dedicated_object_stores": {},
       "object_stores": [
         {
           "id": "development",

@@ -4,7 +4,7 @@ OpenTofu 1.13.0 is the only infrastructure manager. Resources are declared with 
 
 The canonical inventory is [modules/inventory/inventory.tf.json](modules/inventory/inventory.tf.json), in `locals.inventory`. It is OpenTofu JSON syntax, consumed directly by OpenTofu and read-only documentation/build adapters. There is no parallel YAML inventory.
 
-All 11 domains remain managed through Squarespace Domains, retaining their existing registrar identities (including the Tucows reseller registration). The Cloudflare migration is cancelled; only the platform's own zone is managed, in `foundation/main.tf`. Transfer initiation, registrar-setting resources and Squarespace migration operations have been removed. See the [cancellation record](../docs/domain-migration.md). Original encrypted owner-operation states and migration evidence remain in ignored private storage for recovery; do not replay old plans.
+`chrisvouga.dev` remains registered at Squarespace. The Cloudflare migration is cancelled; only the platform's own zone is managed, in `foundation/main.tf`. Transfer initiation, registrar-setting resources and Squarespace migration operations have been removed. See the [cancellation record](../docs/domain-migration.md). Original encrypted owner-operation states and migration evidence remain in ignored private storage for recovery; do not replay old plans.
 
 | Root         | Owns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,7 +78,7 @@ Import addresses (quote module addresses containing brackets):
 | GitHub secret       | `github_actions_secret.bootstrap["<name>"]`                  | `<repo>:<secret-name>`                                                |
 | Init material       | `vaultoperator_init.vault` in bootstrap                      | `file:///absolute/path/to/protected-init.json`                        |
 | KV mount            | `vault_mount.secret` in vault                                | `secret`                                                              |
-| Policy              | `vault_policy.this["<name>"]`                                | Policy name                                                           |
+| Policy              | `vault_policy.platform["<name>"]`                            | Policy name                                                           |
 | JWT auth            | `vault_jwt_auth_backend.github`                              | `jwt`                                                                 |
 | JWT role            | `vault_jwt_auth_backend_role.github["github-actions"]`       | `auth/jwt/role/github-actions`                                        |
 | Userpass user       | `vault_generic_endpoint.admin["<username>"]`                 | `auth/userpass/users/<username>`                                      |
@@ -93,30 +93,10 @@ The Postgres branch is `PS_5_AWS_ARM` in `us-east` on PostgreSQL 18 with `replic
 
 ## Administrative CLI credentials
 
-### Tailnet policy adoption
+### Tailnet policy
 
-Foundation imports the existing tailnet policy as `tailscale_acl.fleet` using
-the published Tailscale provider. `foundation/tailscale.tf` captures the
-complete live policy after the owner's immediate SSH mitigation, including
-unrelated grants, tag owners, tests and service approvals. This first adoption
-must plan as an import with no policy changes. Keep the original HuJSON layout
-in its HCL literal: the provider compares formatted HuJSON, and reflowing objects
-can otherwise trigger an update despite identical JSON values.
-The resource refuses an overwrite
-without import, prevents destruction and never resets the policy on removal.
-Policy values are sensitive in plans; saved plans and state stay encrypted.
-Authentication reuses `vault_inputs.secrets.prd.TAILSCALE_API_TOKEN`, already
-owned by the Vault root and supplied by the infrastructure workflow. Missing
-credentials fail planning rather than disabling policy management.
-
-This baseline retains the existing member-to-self `accept` rule; it does not
-complete scoped unattended access or automatic recovery. Track those rollout
-gates in [personal#481](https://github.com/crvouga/personal/issues/481).
-Do not close that issue on adoption alone. Narrow authorization only with verified
-destination ownership and client paths, preserving unrelated policy content and
-testing denied users as well as allowed connections. Generic machine recovery
-belongs outside this repository. The existing Maintenance health drift plan includes foundation;
-this adoption does not introduce a separate policy controller.
+This repository does not manage tailnet policy or machine access. The former
+adopted ACL is forgotten without being reset.
 
 The Vault root publishes `secret/infra/operator` from the existing CI bootstrap
 environment. This document contains the state access key, state decryption
@@ -277,21 +257,6 @@ root gives both shared R2 buckets a lifecycle rule that deletes everything under
 `turbo-cache/` one day after upload, at no request cost; nothing writes that
 prefix any more.
 
-## Fleet state bucket
-
-Machine state lives under `dev-fleet/` in the shared production bucket
-(`dedicated_object_stores.fleet-state` names that bucket and prefix). Leave
-that prefix as it is: it is the live key, and renaming it would orphan the
-objects. R2 tokens cannot be scoped to a key prefix, so the `fleet-state`
-token, and the `secret/fleet-recovery/state` document Vault writes from it,
-reach the whole production bucket. The monitoring hub keeps its own bucket:
-its backups API lists and deletes any key in that bucket.
-
-The former dedicated bucket, `crvouga-fleet-state`, is deleted. To move this
-state to another bucket again, point `dedicated_object_stores.fleet-state` at
-it and let the deploy re-scope the token and rewrite
-`secret/fleet-recovery/state`. Copying the objects is outside this repository.
-
 ## Application retirement
 
 A deployment never deletes (see [the hosting contract](../app/README.md)):
@@ -368,12 +333,7 @@ This reads production object headers and bucket lock rules without printing
 object contents, credentials or signed URLs. It never changes the ownership
 record, retention rules or stored data.
 
-## Workstation dashboard
+## Other services
 
-The Beszel hostname routes through a managed Cloudflare tunnel to the
-hub container on the fleet's anchor worker. Its connector runs in the same
-Compose project and reaches the hub by its service name on port 8090. The
-anchor reads the connector token from an isolated Vault document. The dedicated backup bucket is
-retained for recovery. The existing
-`fleet-worker-ms-a2-1` token keeps its policy name so it does not need to be
-reissued.
+This repository hosts only its own services. Tunnels, machine tokens, dedicated
+buckets and DNS for anything else are forgotten without being destroyed.

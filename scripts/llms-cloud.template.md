@@ -18,7 +18,7 @@ Traps:
 
 - **`dev` does not mean local.** The Vault `dev` config, the `dev` R2 bucket, the `dev` `DATABASE_URL` and the nonproduction auth relay are **cloud** resources. They are the non-production cloud environment. A process on your laptop reaching them is still using cloud infrastructure, and everything in this guide applies.
 - **"Local" commands in this guide are clients of the cloud.** `personal infra-vault run`, `psql "$DATABASE_URL"` and `docker run` for an image smoke test run on your machine, but they only read cloud secrets or test a container bound for the cloud. They never set up or change your machine.
-- **A fleet machine is not a hosting target.** Never deploy an app to a developer machine or fleet node, and never configure a machine through OpenTofu.
+- **A developer machine is not a hosting target.** Never deploy an app to a developer machine, and never configure a machine through OpenTofu.
 
 ## Communicating with `{{infraRepo}}`: GitHub issues
 
@@ -68,7 +68,7 @@ All consumer credentials live in Vault. Each application repository reads only i
 
 This is a consumer guide, not an inventory dump. State backends, provider credentials, the OpenBao storage database, administrative tunnels, and control-plane tokens are intentionally excluded from consumer instructions. They remain OpenTofu-owned and must never be reused by an application.
 
-All 11 domain registrations remain at Squarespace; registrar/DNS consolidation is cancelled. Only `chrisvouga.dev` has Cloudflare DNS managed here. `bun domains inventory` and `bun domains discover` are read-only. Consumers must not transfer registrations or change shared nameservers. Cancellation evidence is documented in {{path:packages/infra/docs/domain-migration.md}}.
+`chrisvouga.dev` remains registered at Squarespace; registrar/DNS consolidation is cancelled. Only `chrisvouga.dev` has Cloudflare DNS managed here. `bun domains inventory` and `bun domains discover` are read-only. Consumers must not transfer registrations or change shared nameservers. Cancellation evidence is documented in {{path:packages/infra/docs/domain-migration.md}}.
 
 ---
 

@@ -17,19 +17,19 @@
       "id": "auth/jwt/role/github-actions"
     },
     {
-      "to": "vault_policy.this[\"admin\"]",
+      "to": "vault_policy.platform[\"admin\"]",
       "id": "admin"
     },
     {
-      "to": "vault_policy.this[\"ci-read\"]",
+      "to": "vault_policy.platform[\"ci-read\"]",
       "id": "ci-read"
     },
     {
-      "to": "vault_policy.this[\"ci-write\"]",
+      "to": "vault_policy.platform[\"ci-write\"]",
       "id": "ci-write"
     },
     {
-      "to": "vault_policy.this[\"personal-read\"]",
+      "to": "vault_policy.platform[\"personal-read\"]",
       "id": "personal-read"
     },
     {
