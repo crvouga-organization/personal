@@ -576,19 +576,6 @@
             }
           }
         },
-        "inference_staging": {
-          "production_hostname": "llm.chrisvouga.dev",
-          "source": {
-            "revision": "49c1ed4a2b23975dc67dcfd1363aff49bdc01ce5",
-            "sha256": "a3e6f9fff2b5588d8c53fcfdace829daecc1fdb9f96365ee2b4f4622825ae886"
-          },
-          "origins": {
-            "mac-mini-asahi": "inference-staging-mac-mini-asahi.chrisvouga.dev",
-            "mac-studio-asahi": "inference-staging-mac-studio-asahi.chrisvouga.dev",
-            "ms-a2-1": "inference-staging-ms-a2-1.chrisvouga.dev",
-            "ms-a2-2": "inference-staging-ms-a2-2.chrisvouga.dev"
-          }
-        },
         "bundled_workers": {},
         "redirect_ruleset_name": "Redirect rules ruleset"
       },
