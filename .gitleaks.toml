@@ -1,5 +1,5 @@
 # https://github.com/gitleaks/gitleaks#configuration
-title = "gamezilla gitleaks config"
+title = "gitleaks config"
 
 [extend]
 useDefault = true

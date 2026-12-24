@@ -68,7 +68,7 @@ All consumer credentials live in Vault. Each application repository reads only i
 
 This is a consumer guide, not an inventory dump. State backends, provider credentials, the OpenBao storage database, administrative tunnels, and control-plane tokens are intentionally excluded from consumer instructions. They remain OpenTofu-owned and must never be reused by an application.
 
-All 14 domain registrations remain at Squarespace; registrar/DNS consolidation is cancelled. Existing Cloudflare DNS for `chrisvouga.dev`, `gamezilla.app`, `moviefinder.app` and `normalizer.app` is preserved. `bun domains inventory` and `bun domains discover` are read-only. Consumers must not transfer registrations or change shared nameservers. Cancellation evidence is documented in {{path:packages/infra/docs/domain-migration.md}}.
+All 11 domain registrations remain at Squarespace; registrar/DNS consolidation is cancelled. Only `chrisvouga.dev` has Cloudflare DNS managed here. `bun domains inventory` and `bun domains discover` are read-only. Consumers must not transfer registrations or change shared nameservers. Cancellation evidence is documented in {{path:packages/infra/docs/domain-migration.md}}.
 
 ---
 
