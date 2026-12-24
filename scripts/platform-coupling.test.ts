@@ -42,16 +42,6 @@ function generic(match: RegExpMatchArray): boolean {
   );
 }
 
-/**
- * Not generic: still coupled. The inference gateway Worker source is fetched
- * from another repository; that coupling belongs to the separate machine and
- * inference migration, which removes this entry. The count is exact, so no new
- * reference can hide in the file, and a stale entry fails too.
- */
-const PENDING: Readonly<Record<string, number>> = {
-  'packages/infra/tofu/foundation/inference-staging.tf': 1,
-};
-
 /** `owner/name` references in one line that name another repository. */
 function foreign(text: string): string[] {
   return [...text.matchAll(REFERENCE)]
@@ -104,12 +94,8 @@ test('the inventory hosts only services built from this repository', () => {
 test('OpenTofu and workflows name no other repository of the owner', () => {
   const found = references();
   expect(
-    found
-      .filter((ref) => !(ref.file in PENDING))
-      .map((ref) => `${ref.file}:${ref.line} ${ref.reference}`)
+    found.map((ref) => `${ref.file}:${ref.line} ${ref.reference}`)
   ).toEqual([]);
-  for (const [file, count] of Object.entries(PENDING))
-    expect(found.filter((ref) => ref.file === file)).toHaveLength(count);
 });
 
 test('the guard recognizes another repository and only platform images', () => {

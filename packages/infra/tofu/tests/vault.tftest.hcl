@@ -87,11 +87,7 @@ override_data {
       r2_secret_access_key = "r2-secret"
       router_token         = "router-token"
       local_tunnel_tokens  = { beszel = "fixture-beszel-tunnel" }
-      inference_staging_credentials = {
-        origin_tokens = { for id in ["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"] : id => "fixture-origin-${id}" }
-        tunnel_tokens = { for id in ["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"] : id => "fixture-tunnel-${id}" }
-      }
-      database_url = "postgres://owner:secret@db.example.net/app?sslmode=require"
+      database_url         = "postgres://owner:secret@db.example.net/app?sslmode=require"
       application_deployer = {
         RAILWAY_TOKEN    = "fixture-railway"
         STATE_PASSPHRASE = "fixture-application-state-passphrase"
@@ -320,21 +316,6 @@ run "worker_token_delivery" {
       alltrue([for sinks in values(local.token_sinks) : !contains(values(sinks), "worker-token")])
     )
     error_message = "Deliver the scoped periodic worker token and its revocation accessor only to its own KV document."
-  }
-}
-
-run "inference_staging_vault_isolation" {
-  command = plan
-  assert {
-    condition = (
-      alltrue([for id in ["mac-mini-asahi", "mac-studio-asahi", "ms-a2-1", "ms-a2-2"] :
-        vault_kv_secret_v2.inference_staging_origin[id].name == "inference/staging/origins/${id}" &&
-        jsondecode(vault_kv_secret_v2.inference_staging_origin[id].data_json) == { ORIGIN_TOKEN = "fixture-origin-${id}" } &&
-        vault_kv_secret_v2.inference_staging_tunnel[id].name == "inference/staging/tunnels/${id}" &&
-        jsondecode(vault_kv_secret_v2.inference_staging_tunnel[id].data_json) == { TUNNEL_TOKEN = "fixture-tunnel-${id}" }
-      ])
-    )
-    error_message = "Each origin bearer and each connector token must have separate Vault documents."
   }
 }
 

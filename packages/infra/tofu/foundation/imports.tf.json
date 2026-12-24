@@ -29,10 +29,6 @@
       "id": "83db052d18159889dd290724ac7d52d9/644eb27d57349814ff4a099fe4b5663c"
     },
     {
-      "to": "cloudflare_dns_record.inference_production",
-      "id": "83db052d18159889dd290724ac7d52d9/490be4024ff51bf2fcd212c5a18fa09d"
-    },
-    {
       "to": "cloudflare_dns_record.additional[\"resend.chrisvouga.dev_MX\"]",
       "id": "83db052d18159889dd290724ac7d52d9/f978f9c18982994645b36c4fdc611f2b"
     },

@@ -39,7 +39,6 @@ def plan(directory, test, live=False):
     }
     for worker in workers.values():
         worker["bundle"]["sha256"] = sha256(b"export default {};").hexdigest()
-    config["cloudflare"]["inference_staging"]["source"]["sha256"] = sha256(b"export default {};").hexdigest()
     if live:
         config["observability"]["live"] = True
     shutil.copytree(tofu_root / "modules", modules, ignore=shutil.ignore_patterns(".terraform"))

@@ -164,25 +164,6 @@ foundation. Approval of a source update happens through the inventory PR. The
 production workflow uses the existing `CF_API_TOKEN` Actions secret for
 OpenTofu. The app repository and consumers receive no deployment credentials.
 
-## Inference gateway
-
-The foundation root publishes the checksum-verified inference Worker at
-`https://llm.chrisvouga.dev`. Its API accepts anonymous client requests, and the
-worker credentials stay at the edge. A route attaches the Worker; the proxied
-record behind it is a placeholder. The Worker authenticates to each origin with
-its Cloudflare Access service identity and that origin's own bearer.
-
-There is no staging gateway. The origins, their tunnels and their Vault
-documents still have `staging` in their names but serve production.
-
-The existing encrypted foundation and Vault roots deliver separate KV v2
-documents for each worker. Read `ORIGIN_TOKEN` from
-`secret/inference/staging/origins/<worker-id>` for the local listener and
-`TUNNEL_TOKEN` from `secret/inference/staging/tunnels/<worker-id>` for
-cloudflared. The existing admin policy authorizes these reads. Each connector
-forwards only its designated origin hostname to `127.0.0.1:11436`. The independent
-worker configuration declares the connectors and listeners.
-
 ## Application hosting
 
 This repository names no application. An application repository keeps its own
