@@ -28,8 +28,6 @@ jobs:
     outputs:
       auth: ${{ steps.filter.outputs.auth == 'true' || github.event_name ==
         'workflow_dispatch' }}
-      portfolio: ${{ steps.filter.outputs.portfolio == 'true' || github.event_name ==
-        'workflow_dispatch' }}
       infra: ${{ steps.filter.outputs.infra == 'true' || github.event_name ==
         'workflow_dispatch' }}
       vault_inputs: ${{ steps.filter.outputs.vault_inputs }}
@@ -65,8 +63,6 @@ jobs:
               - packages/infra/tofu/auth*/**
               - packages/infra/tofu/modules/auth-*/**
               - .github/**
-            portfolio:
-              - packages/portfolio/**
             vault_inputs:
               - packages/infra/tofu/modules/inventory/**
               - packages/infra/tofu/vault/**
@@ -195,12 +191,11 @@ jobs:
         id: browsers
         if: matrix.task == 'tests'
         run: bun scripts/ci/browser-plan.ts
-      - name: Install Chromium (portfolio resume PDF and browser contracts)
+      - name: Install Chromium (browser contracts)
         if: matrix.task == 'tests' && steps.browsers.outputs.install == 'true'
         uses: ./.github/actions/browsers
         with:
           packages: |-
-            packages/portfolio/node_modules/playwright
             packages/auth-relay/node_modules/@playwright/test
             packages/password-manager/node_modules/playwright
       - name: Install native test dependencies (PDF and encrypted recovery)
@@ -210,7 +205,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends poppler-utils restic python3-yaml
       - name: Test and build packages
         if: matrix.task == 'tests'
-        run: bunx turbo run test build test:site ${{ github.event_name == 'pull_request'
+        run: bunx turbo run test build ${{ github.event_name == 'pull_request'
           && '--affected' || '' }}
       - name: Save completed task results
         if: always() && !cancelled() && steps.tasks_cache.outputs.cache-primary-key !=
@@ -335,24 +330,6 @@ jobs:
         env:
           AUTH_TEST_PREBUILT: "1"
         run: bun run auth:test:e2e
-  portfolio_urls:
-    name: Portfolio public URLs
-    if: needs.changes.outputs.portfolio == 'true' && github.event_name !=
-      'pull_request'
-    needs: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install dependencies
-        uses: ./.github/actions/setup
-      - name: Health-check portfolio public URLs
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          bun run packages/portfolio/scripts/health-check-urls.ts \
-            --timeout-ms 30000 --retries 4 --retry-delay-ms 5000
   optional:
     name: Optional integrations
     continue-on-error: true
@@ -408,7 +385,6 @@ jobs:
 
           for job in $CONDITIONAL; do
             filter="$job"
-            if [ "$job" = portfolio_urls ]; then filter=portfolio; fi
             expected=$(jq -r --arg filter "$filter" '.[$filter]' <<< "$FILTERS")
             result=$(jq -r --arg job "$job" '.[$job].result' <<< "$RESULTS")
             if [ "$expected" = true ]; then
@@ -429,7 +405,6 @@ jobs:
     needs:
       - changes
       - auth
-      - portfolio_urls
     runs-on: ubuntu-slim
     timeout-minutes: 2
     steps:
@@ -438,7 +413,7 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
           FILTERS: ${{ toJSON(needs.changes.outputs) }}
           REQUIRED: ''
-          CONDITIONAL: auth portfolio_urls
+          CONDITIONAL: auth
         run: >
           set -euo pipefail
 
@@ -450,7 +425,6 @@ jobs:
 
           for job in $CONDITIONAL; do
             filter="$job"
-            if [ "$job" = portfolio_urls ]; then filter=portfolio; fi
             expected=$(jq -r --arg filter "$filter" '.[$filter]' <<< "$FILTERS")
             result=$(jq -r --arg job "$job" '.[$job].result' <<< "$RESULTS")
             if [ "$expected" = true ]; then
@@ -517,7 +491,7 @@ jobs:
     name: Open or close failure issues
     if: "!cancelled() && github.event_name == 'push' &&
       github.ref == 'refs/heads/main'"
-    needs: [changes, repository, packages, infra, auth, portfolio_urls, optional, check, slow, deploy]
+    needs: [changes, repository, packages, infra, auth, optional, check, slow, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Issue/comment writes use the DEPLOY_DISPATCH_TOKEN PAT.

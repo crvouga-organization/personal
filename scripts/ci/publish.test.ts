@@ -41,7 +41,10 @@ test('all image inputs validate before any build starts and select isolated cach
 });
 
 test('publishing overlaps two builds and waits for both to finish', async () => {
-  const builds = imageBuilds(config, ids, 'revision');
+  const builds = [
+    { id: 'first', args: [] as string[] },
+    { id: 'second', args: [] as string[] },
+  ];
   const started: string[] = [];
   const completed: string[] = [];
   let release!: () => void;
@@ -54,48 +57,32 @@ test('publishing overlaps two builds and waits for both to finish', async () => 
     await ready;
     completed.push(id);
   });
-  expect(started).toEqual(ids);
-  expect(completed.sort()).toEqual([...ids].sort());
+  expect(started).toEqual(['first', 'second']);
+  expect(completed.sort()).toEqual(['first', 'second']);
 });
 
 test('publication failures stop queued builds, await active work and fail deployment', async () => {
   const builds = [
-    ...imageBuilds(config, ids, 'revision'),
-    { id: 'must-not-start', args: [] },
+    { id: 'failing', args: [] as string[] },
+    { id: 'active', args: [] as string[] },
+    { id: 'must-not-start', args: [] as string[] },
   ];
   const started: string[] = [];
   let finished = false;
   await expect(
     publishImages(builds, async ({ id }) => {
       started.push(id);
-      if (id === ids[0]) throw new Error('fixture failure');
+      if (id === 'failing') throw new Error('fixture failure');
       await new Promise((resolve) => setTimeout(resolve, 10));
       finished = true;
     })
   ).rejects.toThrow('deployment cannot continue');
-  expect(started).toEqual(ids);
+  expect(started).toEqual(['failing', 'active']);
   expect(finished).toBe(true);
 });
 
-test('build credentials use a secret mount and never enter Docker arguments', () => {
-  const original = process.env.PORTFOLIO_GITHUB_TOKEN;
-  try {
-    process.env.PORTFOLIO_GITHUB_TOKEN = 'fixture-private-token';
-    const builds = imageBuilds(config, ids, 'revision');
-    for (const build of builds) {
-      expect(build.args.join(' ')).not.toContain('fixture-private-token');
-      const usesSecret =
-        config.services
-          .find((service) => service.id === build.id)
-          ?.secrets?.some(
-            (secret) => secret.name === 'PORTFOLIO_GITHUB_TOKEN'
-          ) ?? false;
-      expect(
-        build.args.includes('id=github_token,env=PORTFOLIO_GITHUB_TOKEN')
-      ).toBe(usesSecret);
-    }
-  } finally {
-    if (original === undefined) delete process.env.PORTFOLIO_GITHUB_TOKEN;
-    else process.env.PORTFOLIO_GITHUB_TOKEN = original;
+test('service image builds pass no Docker secrets', () => {
+  for (const build of imageBuilds(config, ids, 'revision')) {
+    expect(build.args).not.toContain('--secret');
   }
 });

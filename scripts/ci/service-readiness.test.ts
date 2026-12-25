@@ -123,9 +123,9 @@ test('polling waits for activation and fails closed on terminal failure, query f
 
 test('rollout targets require a new deployment for changed variables even when the image tag is unchanged', () => {
   const input = {
-    selected: ['portfolio'],
-    ids: { portfolio: 'service' },
-    tags: { portfolio: 'commit' },
+    selected: ['zoomies'],
+    ids: { zoomies: 'service' },
+    tags: { zoomies: 'commit' },
     changes: [] as string[],
     startedAt: 123,
     explicitSelection: true,
@@ -136,21 +136,21 @@ test('rollout targets require a new deployment for changed variables even when t
     rolloutTargets({ ...input, explicitSelection: false, revision: 'commit' })
   ).toHaveLength(1);
   input.changes = [
-    'module.platform_service["portfolio"].railway_variable_collection.this',
+    'module.platform_service["zoomies"].railway_variable_collection.this',
   ];
   expect(rolloutTargets(input)[0]).toMatchObject({
     after: 123,
-    image: 'ghcr.io/crvouga/chrisvouga-portfolio:commit',
+    image: 'ghcr.io/crvouga/chrisvouga-zoomies:commit',
   });
   expect(rolloutTargets({ ...input, explicitSelection: false })[0]!.after).toBe(
     123
   );
   input.changes = [
-    'module.platform_service["portfolio"].cloudflare_dns_record.traffic',
+    'module.platform_service["zoomies"].cloudflare_dns_record.traffic',
   ];
   expect(rolloutTargets(input)[0]!.after).toBeUndefined();
   input.changes = [
-    'module.platform_service["portfolio"].graphql_mutation.settings',
+    'module.platform_service["zoomies"].graphql_mutation.settings',
   ];
   expect(rolloutTargets({ ...input, explicitSelection: false })).toEqual([]);
   expect(() => rolloutTargets({ ...input, tags: {} })).toThrow(

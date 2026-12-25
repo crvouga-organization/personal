@@ -3,9 +3,6 @@ run-name: ${{ github.event_name == 'workflow_dispatch' && format('{0} {1}@{2}', 
   inputs.service_id || 'all', inputs.image_tag || 'latest') || 'Deploy' }}
 on:
   workflow_call: {}
-  schedule:
-    # Daily portfolio rebuild; off the top of the hour to spread load.
-    - cron: 11 13 * * *
   workflow_dispatch:
     inputs:
       action:
@@ -230,18 +227,6 @@ jobs:
         uses: ./.github/actions/tofu
         with:
           root: vault
-      - name: Read build credentials
-        if: steps.plan.outputs.build == 'true'
-        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
-        continue-on-error: true
-        with:
-          url: https://vault.chrisvouga.dev
-          method: jwt
-          path: jwt
-          role: github-actions
-          jwtGithubAudience: https://vault.chrisvouga.dev
-          secrets: secret/data/personal/prd PORTFOLIO_GITHUB_TOKEN |
-            PORTFOLIO_GITHUB_TOKEN
       - name: Publish service images
         if: steps.plan.outputs.build == 'true'
         env:

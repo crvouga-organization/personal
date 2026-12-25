@@ -14,7 +14,6 @@ const conditional = ['infra'];
 const filters = {
   infra: 'true',
   auth: 'true',
-  portfolio: 'true',
 };
 const successful = Object.fromEntries(
   [...required, ...conditional].map((job) => [job, { result: 'success' }])
@@ -39,23 +38,18 @@ function gate(
 
 test('the Slow checks gate applies the same rules to the slow lanes', () => {
   const slow = {
-    auth: { result: 'skipped' },
-    portfolio_urls: { result: 'success' },
+    auth: { result: 'success' },
   };
-  const selected = { auth: 'false', portfolio: 'true' };
+  const selected = { auth: 'true' };
   expect(new Set(jobs.slow.needs)).toEqual(
     new Set(['changes', ...Object.keys(slow)])
   );
   expect(gate(slow, selected, jobs.slow)).toBe(0);
   expect(
-    gate(
-      { ...slow, portfolio_urls: { result: 'skipped' } },
-      selected,
-      jobs.slow
-    )
+    gate({ ...slow, auth: { result: 'failure' } }, selected, jobs.slow)
   ).not.toBe(0);
   expect(
-    gate({ ...slow, auth: { result: 'failure' } }, selected, jobs.slow)
+    gate({ ...slow, auth: { result: 'skipped' } }, selected, jobs.slow)
   ).not.toBe(0);
 });
 
@@ -78,7 +72,6 @@ test('only unaffected integrations can skip and their failures still fail the ga
   const selected = {
     infra: 'false',
     auth: 'false',
-    portfolio: 'false',
   };
   const skipped = {
     ...successful,
@@ -95,7 +88,7 @@ test('only unaffected integrations can skip and their failures still fail the ga
 });
 
 test('independent platform integrations start from the change plan', () => {
-  for (const job of ['infra', 'auth', 'portfolio_urls']) {
+  for (const job of ['infra', 'auth']) {
     expect(jobs[job].needs).toBe('changes');
     expect(jobs[job].if).toContain('needs.changes.outputs.');
   }
@@ -107,7 +100,7 @@ test('independent platform integrations start from the change plan', () => {
 });
 
 test('manual runs exercise every conditional validation lane', () => {
-  for (const flag of ['infra', 'auth', 'portfolio'])
+  for (const flag of ['infra', 'auth'])
     expect(jobs.changes.outputs[flag]).toContain(
       "github.event_name == 'workflow_dispatch'"
     );

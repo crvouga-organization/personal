@@ -129,7 +129,6 @@ The platform's own document `secret/personal/<config>` carries these keys; appli
 | `OTEL_RESOURCE_ATTRIBUTES` | dev, prd | railway, ci, agents |  |
 | `GRAFANA_URL` | dev, prd | agents |  |
 | `GRAFANA_SERVICE_ACCOUNT_TOKEN` | dev, prd | agents |  |
-| `PORTFOLIO_GITHUB_TOKEN` | dev, prd | ci, portfolio | yes |
 | `DOCKER_USERNAME` | prd | github-actions | yes |
 | `DOCKER_PASSWORD` | prd | github-actions | yes |
 | `OPENAI_API_KEY` | dev, prd | ci, opencode |  |
@@ -483,7 +482,6 @@ These are `crvouga-organization/personal`'s own services, deployed by its own De
 
 | Service id | Public URL | Repo | Dockerfile (context) | Port | Health |
 | --- | --- | --- | --- | --- | --- |
-| `portfolio` | https://www.chrisvouga.dev | [crvouga-organization/personal](https://github.com/crvouga-organization/personal/tree/main/packages/portfolio) | `packages/portfolio/Dockerfile` (`.`) | 80 | `/` |
 | `zoomies` | https://zoomies.chrisvouga.dev | [crvouga-organization/personal](https://github.com/crvouga-organization/personal/tree/main/packages/zoomies) | `packages/zoomies/Dockerfile` (`packages/zoomies`) | 8080 | `/healthz` |
 
 ---
@@ -707,7 +705,7 @@ Every request from another project arrives as a GitHub issue (see _Communicating
 
 ### Portfolio requests
 
-Portfolio requests are issues titled `[portfolio] <id> — …`. When the project should be listed, add an entry to `PROJECTS` in [`packages/portfolio/src/content.ts`](https://github.com/crvouga-organization/personal/blob/main/packages/portfolio/src/content.ts) (`name`, `description`, `live`, `code`). The homepage is deliberately short, so keep it to the strongest four or five projects. Then run `bun run llms:sync` and `bun run check`, and open the PR with `Closes #<issue>` in the body.
+Portfolio requests are issues titled `[portfolio] <id> — …`. When the project should be listed, add an entry to `PROJECTS` in `src/content.ts` of the `crvouga-organization/portfolio` repo (`name`, `description`, `live`, `code`). The homepage is deliberately short, so keep it to the strongest four or five projects. Then run `bun run llms:sync` and `bun run check`, and open the PR with `Closes #<issue>` in the body.
 
 ---
 

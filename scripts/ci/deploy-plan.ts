@@ -62,9 +62,7 @@ export function deploymentPlan(config: InfraConfig, request: Request) {
     action === 'deploy' ||
     action === 'unseal';
   let targets = build && automatic && !shared ? affected : services;
-  if (event === 'schedule')
-    targets = services.filter((s) => s.id === 'portfolio');
-  else if (serviceId) targets = targets.filter((s) => s.id === serviceId);
+  if (serviceId) targets = targets.filter((s) => s.id === serviceId);
   if (build && !targets.length)
     throw new Error('No services match this release');
   const imageTag = build

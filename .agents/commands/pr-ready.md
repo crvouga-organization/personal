@@ -36,16 +36,11 @@ GitHub outage).
 - Bun + Turborepo monorepo. Trunk is `main`. Follow the "Pull requests" rules at the top of
   `AGENTS.md`. PRs require `Check` (CI); the sticky
   "CI report" comment on the PR summarizes each failure with `file:line` and a repro command.
-- Full local gate: `bun run check`. With Vault (portfolio build needs
-  `PORTFOLIO_GITHUB_TOKEN`): `bun run check:ci`. Focused package checks:
-  `bun run --filter @pkgs/<name> tc|lint|test|build`.
+- Full local gate: `bun run check`. With Vault: `bun run check:ci`. Focused
+  package checks: `bun run --filter @pkgs/<name> tc|lint|test|build`.
 - Never stage secrets: `.env`, `.vault-token`, `VAULT_TOKEN`, `RAILWAY_TOKEN`,
   deploy tokens. `commit` stages everything (`git add --all`) unless you pass
   `--path`, so check `status.worktree.files` first.
-- Portfolio UI changes (anything under `packages/portfolio/src` that renders)
-  need Storybook screenshots on the PR: after opening it, run
-  `bun run --filter @pkgs/portfolio storybook:build`, then `storybook:screenshots`
-  and `storybook:pr-comment <pr>` in `packages/portfolio`. Re-post after UI fixes.
 - Merges to `main` publish and deploy. Never run Railway, Cloudflare, DNS, or
   `tofu apply` from a feature branch.
 

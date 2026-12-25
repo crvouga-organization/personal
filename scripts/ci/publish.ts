@@ -49,13 +49,6 @@ export function imageBuilds(
       service.dockerfile,
     ];
     if (fresh) args.push('--no-cache-filter', 'build');
-    if (
-      service.secrets?.some(
-        (secret) => secret.name === 'PORTFOLIO_GITHUB_TOKEN'
-      ) &&
-      process.env.PORTFOLIO_GITHUB_TOKEN
-    )
-      args.push('--secret', 'id=github_token,env=PORTFOLIO_GITHUB_TOKEN');
     return { id, args: [...args, service.build_context] };
   });
 }

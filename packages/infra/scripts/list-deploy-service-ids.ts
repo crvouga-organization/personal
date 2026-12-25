@@ -4,7 +4,7 @@
  *
  * Usage:
  *   bun run scripts/list-deploy-service-ids.ts
- *   bun run scripts/list-deploy-service-ids.ts --id portfolio
+ *   bun run scripts/list-deploy-service-ids.ts --id vault
  */
 import { assert, hotAssert, type Assert } from "@pkgs/assert";
 

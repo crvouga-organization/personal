@@ -38,9 +38,10 @@ import {
 import { secretHint } from './secret-integrations.js';
 
 const ROOT = join(import.meta.dirname, '..');
-// The portfolio serves the index as /llms-infra.txt, and the guides as
-// /llms-local.txt and /llms-cloud.txt.
-const PUBLIC_DIR = 'packages/portfolio/public';
+// The portfolio (separate repo) serves the index as /llms-infra.txt and
+// the guides as /llms-local.txt and /llms-cloud.txt; this script only
+// writes the root copies, and portfolio CI checks its committed ones.
+const PORTFOLIO_HOSTNAME = 'www.chrisvouga.dev';
 const GUIDES = {
   index: {
     template: 'scripts/llms-txt.template.md',
@@ -233,7 +234,6 @@ function values(ctx: Context): Record<string, string> {
   const infraRepo = infraGithubRepo(config);
   const { path: jwtPath, role } = jwtRole(ctx);
   const token = runtimeToken(ctx);
-  const portfolio = service(ctx, 'portfolio');
   const databaseSecret = need(
     vault.kv_keys?.find((key) => key.name === APPLICATION_DATABASE_SECRET),
     `vault.kv_keys entry for ${APPLICATION_DATABASE_SECRET}`
@@ -259,9 +259,9 @@ function values(ctx: Context): Record<string, string> {
       config.observability?.stack?.slug,
       'observability stack slug'
     ),
-    siteGuideUrl: `https://${need(portfolio.hostname, 'portfolio hostname')}/${GUIDES.index.site}`,
-    localGuideUrl: `https://${need(portfolio.hostname, 'portfolio hostname')}/${GUIDES.local.site}`,
-    cloudGuideUrl: `https://${need(portfolio.hostname, 'portfolio hostname')}/${GUIDES.cloud.site}`,
+    siteGuideUrl: `https://${PORTFOLIO_HOSTNAME}/${GUIDES.index.site}`,
+    localGuideUrl: `https://${PORTFOLIO_HOSTNAME}/${GUIDES.local.site}`,
+    cloudGuideUrl: `https://${PORTFOLIO_HOSTNAME}/${GUIDES.cloud.site}`,
     localRawUrl: `https://raw.githubusercontent.com/${infraRepo}/main/${GUIDES.local.root}`,
     cloudRawUrl: `https://raw.githubusercontent.com/${infraRepo}/main/${GUIDES.cloud.root}`,
     zone: config.zone,
@@ -524,19 +524,16 @@ export function renderLlmsTxt(): string {
 
 if (import.meta.main) {
   const ctx = context();
-  const outputs = (Object.keys(GUIDES) as GuideId[]).flatMap((guide) => {
+  const outputs = (Object.keys(GUIDES) as GuideId[]).map((guide) => {
+    const outputPath = GUIDES[guide].root;
+    const path = join(ROOT, outputPath);
     const next = render(ctx, guide);
-    return [GUIDES[guide].root, join(PUBLIC_DIR, GUIDES[guide].site)].map(
-      (outputPath) => {
-        const path = join(ROOT, outputPath);
-        return {
-          outputPath,
-          path,
-          next,
-          current: existsSync(path) ? readFileSync(path, 'utf8') : null,
-        };
-      }
-    );
+    return {
+      outputPath,
+      path,
+      next,
+      current: existsSync(path) ? readFileSync(path, 'utf8') : null,
+    };
   });
   const stale = outputs.filter(({ current, next }) => current !== next);
   if (process.argv.includes('--check')) {

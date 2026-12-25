@@ -159,18 +159,13 @@ test('all core gates are retained across independent validation jobs', () => {
 });
 
 test('slow lanes skip PR pushes and gate deploy and release on main', () => {
-  for (const job of ['auth', 'portfolio_urls'])
-    expect(workflow.jobs[job].if).toContain(
-      "github.event_name != 'pull_request'"
-    );
+  expect(workflow.jobs.auth.if).toContain(
+    "github.event_name != 'pull_request'"
+  );
   expect(workflow.jobs.slow.if).toContain(
     "github.event_name != 'pull_request'"
   );
-  expect(workflow.jobs.slow.needs).toEqual([
-    'changes',
-    'auth',
-    'portfolio_urls',
-  ]);
+  expect(workflow.jobs.slow.needs).toEqual(['changes', 'auth']);
   expect(workflow.jobs.personal_cli_release).toBeUndefined();
   expect(workflow.jobs.slow.steps[0].run).toBe(
     workflow.jobs.check.steps[0].run

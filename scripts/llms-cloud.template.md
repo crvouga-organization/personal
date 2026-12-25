@@ -580,7 +580,7 @@ Every request from another project arrives as a GitHub issue (see _Communicating
 
 ### Portfolio requests
 
-Portfolio requests are issues titled `[portfolio] <id> — …`. When the project should be listed, add an entry to `PROJECTS` in {{path:packages/portfolio/src/content.ts}} (`name`, `description`, `live`, `code`). The homepage is deliberately short, so keep it to the strongest four or five projects. Then run `{{script:llms:sync}}` and `bun run check`, and open the PR with `Closes #<issue>` in the body.
+Portfolio requests are issues titled `[portfolio] <id> — …`. When the project should be listed, add an entry to `PROJECTS` in `src/content.ts` of the `crvouga-organization/portfolio` repo (`name`, `description`, `live`, `code`). The homepage is deliberately short, so keep it to the strongest four or five projects. Then run `{{script:llms:sync}}` and `bun run check`, and open the PR with `Closes #<issue>` in the body.
 
 ---
 
