@@ -205,6 +205,42 @@ jobs:
           tags: |
             ghcr.io/crvouga/chrisvouga-vault:latest
             ghcr.io/crvouga/chrisvouga-vault:${{ github.sha }}
+      # Cloudflare rejects tunnel removal while its connector is running.
+      - name: Prepare relay retirement
+        if: steps.plan.outputs.apply == 'true'
+        uses: ./.github/actions/tofu
+        with:
+          root: auth-hosting
+          mode: prepare
+      - name: Stop retired relay services before deleting their tunnel
+        if: steps.plan.outputs.apply == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=packages/infra/tofu/auth-hosting
+          state=$(tofu -chdir="$root" state list)
+          if ! grep -Eq '^module\.(admin_connector|broker|identity)\["nonproduction"\]' <<< "$state"; then
+            echo "No retired hosting remains."
+            exit 0
+          fi
+          # The root requires immutable image inputs even for a deletion-only plan.
+          images=$(tofu -chdir="$root" show -json | jq -ce '
+            [.values.root_module.child_modules[] | .resources[] |
+             select(.type == "railway_service") | {key: .values.name, value: .values.source_image}] | from_entries')
+          TF_VAR_image=$(jq -er '."auth-relay"' <<< "$images")
+          TF_VAR_keycloak_image=$(jq -er '."auth-relay-identity"' <<< "$images")
+          TF_VAR_tunnel_image=$(jq -er '."auth-relay-admin-tunnel"' <<< "$images")
+          export TF_VAR_image TF_VAR_keycloak_image TF_VAR_tunnel_image
+          tofu -chdir="$root" plan -input=false -parallelism=1 -lock-timeout=15m -out=retire.tfplan \
+            '-target=module.admin_connector["nonproduction"]' '-target=module.identity["nonproduction"]' '-target=module.broker["nonproduction"]' \
+            -target=module.retired_admin_connector -target=module.retired_identity -target=module.retired_broker
+          tofu -chdir="$root" show -json retire.tfplan | jq -e '
+            [.resource_changes[] | select(.mode == "managed" and .change.actions != ["no-op"])] |
+            length > 0 and all(.[];
+              .change.actions == ["delete"] and
+              (.module_address | IN("module.retired_admin_connector", "module.retired_identity", "module.retired_broker")) and
+              (.previous_address | test("^module\\.(admin_connector|broker|identity)\\[\"nonproduction\"\\]\\.")))'
+          tofu -chdir="$root" apply -input=false -parallelism=1 -lock-timeout=15m retire.tfplan
       - name: Apply foundation
         id: foundation
         if: steps.plan.outputs.apply == 'true'
