@@ -71,7 +71,7 @@ test('each realm apply gets the variables the auth root declares, from its own V
       /^variable "([a-z_]+)"/gm
     ),
   ].map((match) => match[1]);
-  for (const instance of ['production', 'nonproduction']) {
+  for (const instance of ['production']) {
     const config = inventory.auth_relay.instances[instance].vault_config;
     const applies = steps.filter(
       (step) =>
@@ -144,7 +144,7 @@ test('roots run with the CI Vault token never use the Vault provider while its r
 test('the identity service is a single replica until Railway replicas can cluster', () => {
   const hosting = read('packages/infra/tofu/auth-hosting/main.tf');
   expect(hosting).toMatch(
-    /-identity", health_path = "\/health\/ready", railway = \{ replicas = 1 \}/
+    /-identity", health_path = "\/health\/ready", railway = \{ replicas = 1, sleep = true \}/
   );
   const dockerfile = read('packages/auth-relay/Dockerfile.keycloak');
   expect(dockerfile).toContain('ARG KC_CACHE=local');

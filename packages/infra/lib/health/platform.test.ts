@@ -96,9 +96,8 @@ describe("vault", () => {
     expect(keys).toEqual(expect.arrayContaining(["DATABASE_URL", "S3_BUCKET", "9ROUTER_PASSWORD", "VAULT_TOKEN"]));
     expect(keys).not.toContain("GITHUB_TOKEN_SUPER");
     expect(keys).not.toContain("TURBO_TOKEN");
-    for (const environment of ["dev", "prd"]) {
-      expect(requiredKvKeys(loadServicesConfig(), environment)).toEqual(expect.arrayContaining(["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"]));
-    }
+    expect(requiredKvKeys(loadServicesConfig(), "prd")).toEqual(expect.arrayContaining(["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"]));
+    expect(requiredKvKeys(loadServicesConfig(), "dev")).not.toContain("GOOGLE_OAUTH_CLIENT_ID");
     // The platform provides the shared database to every application in both environments.
     expect(requiredKvKeys(loadServicesConfig(), "dev")).toContain("DATABASE_URL");
   });

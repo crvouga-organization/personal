@@ -74,7 +74,7 @@ test('managed startup names missing credentials without exposing supplied secret
     new Response(child.stderr).text(),
   ]);
   expect(code).toBe(1);
-  expect(stderr).toContain('missing Vault fields in secret/data/personal/dev');
+  expect(stderr).toContain('missing Vault fields in secret/data/personal/prd');
   expect(stderr).toContain('AUTH_RELAY_DATABASE_URL');
   expect(stderr).not.toContain('Missing settings: AUTH_ORIGIN');
   expect(stderr).toContain('No mock fallback was started');

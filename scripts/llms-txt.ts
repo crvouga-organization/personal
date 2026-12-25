@@ -250,9 +250,7 @@ function values(ctx: Context): Record<string, string> {
   return {
     infraRepo,
     authProductionOrigin: `https://${need(config.auth_relay?.instances.production?.hostname, 'auth production hostname')}`,
-    authNonproductionOrigin: `https://${need(config.auth_relay?.instances.nonproduction?.hostname, 'auth nonproduction hostname')}`,
     authProductionIssuer: `https://${need(config.auth_relay?.instances.production?.hostname, 'auth production hostname')}/realms/${need(config.auth_relay?.instances.production?.realm, 'auth production realm')}`,
-    authNonproductionIssuer: `https://${need(config.auth_relay?.instances.nonproduction?.hostname, 'auth nonproduction hostname')}/realms/${need(config.auth_relay?.instances.nonproduction?.realm, 'auth nonproduction realm')}`,
     authStatus: need(config.auth_relay?.status, 'auth relay status'),
     observabilityLive: String(Boolean(config.observability?.live)),
     observabilityStack: need(
@@ -317,7 +315,7 @@ function blocks(ctx: Context): Record<string, string> {
     s3.bucket_secret,
   ];
   const services = config.services.filter(
-    (s) => (s.kind ?? 'railway') === 'railway' && !s.standalone && s.hostname
+    (s) => (s.kind ?? 'railway') === 'railway' && s.hostname
   );
 
   return {
@@ -361,7 +359,7 @@ function blocks(ctx: Context): Record<string, string> {
         ],
         [
           'Google sign-in',
-          `${code(v.authProductionIssuer!)} / ${code(v.authNonproductionIssuer!)}`,
+          `${code(v.authProductionIssuer!)}`,
           'Public OIDC code + S256 PKCE; agent registration uses a scoped Vault credential (§6)',
         ],
         [

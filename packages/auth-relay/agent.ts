@@ -41,7 +41,7 @@ function origin(args: string[]): string {
   const value = option(args, '--origin');
   if (!value)
     throw new Error(
-      '--origin is required (select the production or nonproduction relay).'
+      '--origin is required (the relay origin, https://auth.chrisvouga.dev).'
     );
   const url = new URL(value);
   const local =

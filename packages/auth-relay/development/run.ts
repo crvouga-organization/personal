@@ -2,9 +2,9 @@ import { developmentMode } from './mode';
 
 const mode = developmentMode(process.env);
 const scope =
-  process.env['AUTH_VAULT_CONFIG'] ?? process.env['VAULT_CONFIG'] ?? 'dev';
-if (!['dev', 'prd'].includes(scope))
-  throw new Error('AUTH_VAULT_CONFIG must be dev or prd');
+  process.env['AUTH_VAULT_CONFIG'] ?? process.env['VAULT_CONFIG'] ?? 'prd';
+if (mode !== 'local' && scope !== 'prd')
+  throw new Error('The single production relay uses the prd Vault scope');
 const args =
   mode === 'local'
     ? ['bun', 'development/start.ts']

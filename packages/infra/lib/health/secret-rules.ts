@@ -53,7 +53,6 @@ export const RULES: Readonly<Record<string, Rule>> = {
   RAILWAY_TOKEN: matches(/^[0-9a-f-]{36}$/, "is not a UUID-shaped Railway token", "warn"),
   OPENAI_API_KEY: matches(/^sk-\S+$/, "does not start with sk-", "warn"),
   AUTH_RELAY_SETUP_TOKEN_PRODUCTION: random,
-  AUTH_RELAY_SETUP_TOKEN_NONPRODUCTION: random,
   "9ROUTER_PASSWORD": random,
   "9ROUTER_JWT_SECRET": random,
   "9ROUTER_API_KEY_SECRET": random,

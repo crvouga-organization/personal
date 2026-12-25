@@ -94,18 +94,18 @@ test('independent instances overlap, and an instance failure prevents deployment
   });
   await expect(
     waitForInstances(
-      { production: entry, nonproduction: entry },
+      { first: entry, second: entry },
       240_000,
       async (name, _entry, duration) => {
         expect(duration).toBe(240_000);
         started.push(name);
         if (started.length === 2) release();
         await ready;
-        if (name === 'production') throw new Error('not ready');
+        if (name === 'first') throw new Error('not ready');
       }
     )
   ).rejects.toThrow('Auth admin readiness failed');
-  expect(started).toEqual(['production', 'nonproduction']);
+  expect(started).toEqual(['first', 'second']);
 });
 
 test('missing or changed foundation plans retain full stability for upstream networking and identities', () => {

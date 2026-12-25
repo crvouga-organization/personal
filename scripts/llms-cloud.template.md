@@ -16,7 +16,7 @@ Canonical deployed URL: {{cloudGuideUrl}} · Index of both guides: {{siteGuideUr
 
 Traps:
 
-- **`dev` does not mean local.** The Vault `dev` config, the `dev` R2 bucket, the `dev` `DATABASE_URL` and the nonproduction auth relay are **cloud** resources. They are the non-production cloud environment. A process on your laptop reaching them is still using cloud infrastructure, and everything in this guide applies.
+- **`dev` does not mean local.** The Vault `dev` config, the `dev` R2 bucket and the `dev` `DATABASE_URL` are **cloud** resources. A process on your laptop reaching them is still using cloud infrastructure, and everything in this guide applies.
 - **"Local" commands in this guide are clients of the cloud.** `personal infra-vault run`, `psql "$DATABASE_URL"` and `docker run` for an image smoke test run on your machine, but they only read cloud secrets or test a container bound for the cloud. They never set up or change your machine.
 - **A developer machine is not a hosting target.** Never deploy an app to a developer machine, and never configure a machine through OpenTofu.
 
@@ -368,7 +368,7 @@ These are `{{infraRepo}}`'s own services, deployed by its own Deploy workflow. T
 | Use | Console / agent API origin | OIDC issuer |
 | --- | --- | --- |
 | Production HTTPS apps | `{{authProductionOrigin}}` | `{{authProductionIssuer}}` |
-| Localhost, development, CI, staging, previews | `{{authNonproductionOrigin}}` | `{{authNonproductionIssuer}}` |
+| Localhost development | Local fixture stack only (`AUTH_DEV_MODE=local`); no cloud dev relay | Local OIDC issuer |
 
 ### Information and credentials to collect
 
@@ -401,10 +401,10 @@ Applications are **public PKCE clients**: there is no consuming OIDC client secr
 
    Use a separate id and `config: "prd"` for production. Protected GitHub environments can use an exact `repo:owner/my-app:environment:production` subject instead. An untrusted PR must never receive a production credential. This input controls credential delivery only; application registrations and callback scopes are never OpenTofu inventory entries.
 3. Review and apply a saved Vault-root plan through the existing deployment workflow. OpenTofu generates the random credential, writes only its isolated Vault document, and creates a read-only policy/JWT role restricted to that document. Shared `personal/*` CI/runtime tokens cannot read it. If a resource already exists, import it before applying; never replace it to adopt it.
-4. Read the **nonsecret** `auth_agent_credentials` OpenTofu output for path, role and SHA-256 fingerprint. In the correct relay console, sign in as an authorized operator, open **Agent access**, and approve that fingerprint with one project, allowed environments, exact owned HTTPS origins, optional nonproduction loopback access and expiry. Paste only the fingerprint, never the token. Application data goes into the relay's isolated PostgreSQL schema. The singleton first-operator setup and Google configuration remain platform-only operations.
+4. Read the **nonsecret** `auth_agent_credentials` OpenTofu output for path, role and SHA-256 fingerprint. In the correct relay console, sign in as an authorized operator, open **Agent access**, and approve that fingerprint with one project, allowed environments, exact owned HTTPS origins, loopback access (local fixtures only) and expiry. Paste only the fingerprint, never the token. Application data goes into the relay's isolated PostgreSQL schema. The singleton first-operator setup and Google configuration remain platform-only operations.
 5. Supply the integrating agent the credential id/path/role, approved project/scopes/expiry and relay origin. All of these are public metadata. Local agents use an existing authorized Vault login; grant narrowly scoped Vault read access through OpenTofu if needed, never a root/operator token. Runtime app containers never receive the registration credential.
 
-Grant leases last at most seven days outside production and 366 days in production. Registrations cannot outlive the grant. Operators renew grants explicitly. Rotate by incrementing `generation` in the credential input, applying the reviewed plan, and replacing the fingerprint on the **existing** grant. Its id and application ownership remain stable; the old token then fails immediately. Revoke **Agent access** to stop registration operations; revoke application clients separately to stop their new sign-ins. Existing app sessions follow the app's own policy.
+Grant leases last at most 366 days. Registrations cannot outlive the grant. Operators renew grants explicitly. Rotate by incrementing `generation` in the credential input, applying the reviewed plan, and replacing the fingerprint on the **existing** grant. Its id and application ownership remain stable; the old token then fails immediately. Revoke **Agent access** to stop registration operations; revoke application clients separately to stop their new sign-ins. Existing app sessions follow the app's own policy.
 
 ### Register from another project
 
@@ -419,28 +419,28 @@ personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev --d
 
 # A fingerprint is public; it can be supplied to the operator without revealing the token.
 personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts fingerprint
-personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts list --origin {{authNonproductionOrigin}}
+personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts list --origin {{authProductionOrigin}}
 ```
 
 Commit a **public** `auth-registration.json`. The helper defaults to a one-hour lease capped at the grant expiry; optionally set an explicit future `expiresAt` or `--ttl-seconds` within the grant and environment limits:
 
 ```json
 {
-  "name": "My app local",
+  "name": "My app staging",
   "project": "my-app",
-  "environment": "localhost",
-  "instance": "dev-server-one",
-  "callbacks": ["http://localhost:5173/auth/callback"]
+  "environment": "staging",
+  "instance": "staging-one",
+  "callbacks": ["https://staging.example.com/auth/callback"]
 }
 ```
 
 ```bash
-personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts register --origin {{authNonproductionOrigin}} --file auth-registration.json
+personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts register --origin {{authProductionOrigin}} --file auth-registration.json
 # Teardown: use the public client id from the registration result.
-personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts revoke --origin {{authNonproductionOrigin}} --id app-<UUID>
+personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts revoke --origin {{authProductionOrigin}} --id app-<UUID>
 ```
 
-For changing ports, supply `--callback http://localhost:<actual-port>/auth/callback` after the server binds; this overrides the single callback without editing the file. `--ttl-seconds 3600` requests a fresh one-hour lease capped at grant expiry.
+For changing ports on a local fixture stack, supply `--callback http://localhost:<actual-port>/auth/callback` after the server binds; this overrides the single callback without editing the file. `--ttl-seconds 3600` requests a fresh one-hour lease capped at grant expiry.
 
 The helper looks up the immutable `(project, environment, instance)`, reuses its client id and supplies its current revision. Re-running updates/renews that client, including an exact port change, without a Google change or deployment. Give each simultaneous server/preview a different instance. Choose the actual bound port before registering; do not advertise readiness until registration succeeds. Preview teardown revokes its client; expiry remains a fallback when teardown fails. A separately approved loopback grant permits changing explicit ports, never wildcard redirect URIs.
 
@@ -467,7 +467,7 @@ steps:
       exportEnv: false
       secrets: |
         {{kvMount}}/data/auth-relay-agents/my-app-dev/dev AUTH_RELAY_AGENT_TOKEN | AUTH_RELAY_AGENT_TOKEN
-  - run: bun auth-relay-agent.ts register --origin {{authNonproductionOrigin}} --file auth-registration.json
+  - run: bun auth-relay-agent.ts register --origin {{authProductionOrigin}} --file auth-registration.json
     env:
       AUTH_RELAY_AGENT_TOKEN: ${{ steps.relay-credential.outputs.AUTH_RELAY_AGENT_TOKEN }}
 ```
