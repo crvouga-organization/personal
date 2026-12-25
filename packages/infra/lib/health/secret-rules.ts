@@ -51,7 +51,6 @@ export const RULES: Readonly<Record<string, Rule>> = {
   OTEL_EXPORTER_OTLP_ENDPOINT: url(["https:"]),
   OTEL_EXPORTER_OTLP_HEADERS: matches(/^Authorization=Basic%20\S+$/, "is not an OTLP basic-auth header (Authorization=Basic%20…)"),
   RAILWAY_TOKEN: matches(/^[0-9a-f-]{36}$/, "is not a UUID-shaped Railway token", "warn"),
-  PORTFOLIO_GITHUB_TOKEN: matches(/^(ghp_|gho_|ghu_|ghs_|github_pat_)\S+$/, "does not look like a GitHub token", "warn"),
   OPENAI_API_KEY: matches(/^sk-\S+$/, "does not start with sk-", "warn"),
   AUTH_RELAY_SETUP_TOKEN_PRODUCTION: random,
   AUTH_RELAY_SETUP_TOKEN_NONPRODUCTION: random,

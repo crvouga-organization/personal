@@ -145,7 +145,7 @@
         "redirects": [
           {
             "from": "chrisvouga.dev",
-            "to_service": "portfolio",
+            "to": "www.chrisvouga.dev",
             "status": 301
           }
         ],
@@ -621,12 +621,6 @@
             "used_by": ["agents"]
           },
           {
-            "name": "PORTFOLIO_GITHUB_TOKEN",
-            "configs": ["dev", "prd"],
-            "used_by": ["ci", "portfolio"],
-            "required": true
-          },
-          {
             "name": "DOCKER_USERNAME",
             "configs": ["prd"],
             "used_by": ["github-actions"],
@@ -892,26 +886,6 @@
         "live": true
       },
       "services": [
-        {
-          "id": "portfolio",
-          "kind": "railway",
-          "hostname": "www.chrisvouga.dev",
-          "github_repo": "crvouga-organization/personal",
-          "source_code_url": "https://github.com/crvouga-organization/personal/tree/main/packages/portfolio",
-          "dockerfile": "packages/portfolio/Dockerfile",
-          "build_context": ".",
-          "port": 80,
-          "health_check": true,
-          "env": {
-            "PORT": "80"
-          },
-          "secrets": [
-            {
-              "name": "PORTFOLIO_GITHUB_TOKEN",
-              "source": "vault"
-            }
-          ]
-        },
         {
           "id": "vault",
           "kind": "railway",

@@ -8,12 +8,10 @@ export function demoSession(ui: Ui, inventory: Inventory): Session {
       dev: {
         GOOGLE_OAUTH_CLIENT_ID: '123-demo.apps.googleusercontent.com',
         GOOGLE_OAUTH_CLIENT_SECRET: 'GOCSPX-demo-old',
-        PORTFOLIO_GITHUB_TOKEN: 'ghp_demo',
       },
       prd: {
         GOOGLE_OAUTH_CLIENT_ID: '123-demo.apps.googleusercontent.com',
         GOOGLE_OAUTH_CLIENT_SECRET: 'GOCSPX-demo-old',
-        PORTFOLIO_GITHUB_TOKEN: 'ghp_demo',
       },
     },
     admin_passwords: {},

@@ -64,18 +64,6 @@ test.each(['scripts/tofu-plan.ts', 'scripts/atlas-plan.ts'])(
   }
 );
 
-test('scheduled refresh only rebuilds and deploys portfolio', () => {
-  expect(
-    deploymentPlan(config, { ...request, event: 'schedule' })
-  ).toMatchObject({
-    build: true,
-    auth: false,
-    vault: false,
-    service_ids: ['portfolio'],
-    image_tag: request.sha,
-  });
-});
-
 test('manual deployment selects exactly the requested service and revision', () => {
   expect(
     deploymentPlan(config, {

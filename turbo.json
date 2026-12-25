@@ -42,7 +42,6 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$"],
-      "passThroughEnv": ["PORTFOLIO_GITHUB_TOKEN"],
       "outputLogs": "new-only",
       "outputs": []
     },

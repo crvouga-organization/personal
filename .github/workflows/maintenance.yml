@@ -1,8 +1,8 @@
 name: Maintenance
 on:
   schedule:
-    # Daily health + portfolio links. Uptime monitoring should move to an
-    # external monitor rather than scheduled GitHub Actions runs.
+    # Daily health. Uptime monitoring should move to an external monitor
+    # rather than scheduled GitHub Actions runs.
     - cron: 30 15 * * *
   workflow_dispatch:
     inputs:
@@ -15,7 +15,6 @@ on:
           - storage-metadata
           - domains
           - vault-inputs
-          - links
         default: health
       storage_key:
         description: Production object key for read-only headers and bucket lock diagnostics
@@ -213,26 +212,6 @@ jobs:
           else
             bun run health -- --verbose
           fi
-  links:
-    name: Portfolio links
-    if: (github.event_name == 'schedule' && github.event.schedule == '30 15 * * *')
-      || (github.event_name == 'workflow_dispatch' && inputs.task == 'links')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install dependencies
-        uses: ./.github/actions/setup
-      # A failure opens a `ci-failed` issue through failure-issues.yml.
-      - name: Check every public link the portfolio shows
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: >
-          bun run packages/portfolio/scripts/health-check-urls.ts
-          --timeout-ms 30000 --retries 4 --retry-delay-ms 5000
   repair:
     name: Repair
     if: github.event_name == 'workflow_dispatch' && inputs.task == 'vault-inputs' &&
@@ -307,7 +286,7 @@ jobs:
   failure_issues:
     name: Open or close failure issues
     if: "!cancelled() && github.ref == 'refs/heads/main'"
-    needs: [storage-metadata, deployment-logs, health, links, repair]
+    needs: [storage-metadata, deployment-logs, health, repair]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

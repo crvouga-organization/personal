@@ -35,9 +35,9 @@ describe("secrets health", () => {
   });
 
   test("placeholders fail and unusual vendor prefixes only warn", async () => {
-    expect(problemsFor("PORTFOLIO_GITHUB_TOKEN", "changeme")[0]?.severity).toBe("fail");
-    expect(problemsFor("PORTFOLIO_GITHUB_TOKEN", "abc")[0]?.severity).toBe("warn");
-    expect(problemsFor("PORTFOLIO_GITHUB_TOKEN", "ghp_123")).toEqual([]);
+    expect(problemsFor("GRAFANA_SERVICE_ACCOUNT_TOKEN", "changeme")[0]?.severity).toBe("fail");
+    expect(problemsFor("GRAFANA_SERVICE_ACCOUNT_TOKEN", "abc")[0]?.severity).toBe("warn");
+    expect(problemsFor("GRAFANA_SERVICE_ACCOUNT_TOKEN", "glsa_123")).toEqual([]);
     const results = await run({ ...GOOD, AUTH_RELAY_SETUP_TOKEN_PRODUCTION: "short" });
     expect(statusOf(results, "shape personal/prd")).toBe("warn");
   });

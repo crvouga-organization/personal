@@ -32,7 +32,6 @@ const env: NodeJS.ProcessEnv = {
   AUTH_DEV_INSTANCE: instance,
   AUTH_DEV_MODE: 'local',
   VAULT_CONFIG: 'dev',
-  PORTFOLIO_PORT: String(ports[0]),
   AUTH_RELAY_PORT: String(ports[2]),
 };
 let task: Bun.Subprocess | undefined;
@@ -148,16 +147,10 @@ async function composeDown(): Promise<void> {
 }
 try {
   await start();
-  const [portfolio, relay] = await Promise.all([
-    response(ports[0], '/'),
-    response(ports[2], '/health/ready'),
-  ]);
-  assert.match(portfolio, /Chris Vouga/);
+  const relay = await response(ports[2], '/health/ready');
   assert.deepEqual(JSON.parse(relay), { ok: true });
   const registration = await checkDevBrowser(`http://localhost:${ports[2]}`);
-  console.log(
-    'PASS cold workspace: portfolio, auth readiness/sign-in/registration'
-  );
+  console.log('PASS cold workspace: auth readiness/sign-in/registration');
   await stop();
   env['AUTH_RELAY_PORT'] = String(ports[3]);
   await start();

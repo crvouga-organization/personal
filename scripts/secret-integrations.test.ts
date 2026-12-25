@@ -29,7 +29,7 @@ test('missing or malformed R2 inputs skip the probe without exposing values', as
   }
 });
 
-test('missing portfolio token does not skip R2 and unrelated settings are ignored', async () => {
+test('unrelated settings are ignored', async () => {
   const messages: string[] = [];
   let probes = 0;
   await checkSecretIntegrations(
@@ -42,11 +42,6 @@ test('missing portfolio token does not skip R2 and unrelated settings are ignore
   );
   expect(probes).toBe(1);
   expect(messages).toContain('PASS R2 integration');
-  expect(
-    messages.some((message) =>
-      message.startsWith('SKIP PORTFOLIO_GITHUB_TOKEN')
-    )
-  ).toBe(true);
   expect(
     messages.some((message) => message.startsWith('SKIP TURBO_CACHE'))
   ).toBe(false);

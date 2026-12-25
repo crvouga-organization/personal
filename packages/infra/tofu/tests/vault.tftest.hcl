@@ -131,7 +131,7 @@ variables {
   cloudflare_account_id = "test-account-id"
   admin_passwords       = { crvouga = "test-password" }
   secrets = {
-    dev = merge({ PORTFOLIO_GITHUB_TOKEN = "dev-token", TURBO_TOKEN = "retired-token", TURBO_API = "https://retired.invalid", TURBO_TEAM = "retired-team", TURBO_CACHE = "remote:rw" }, {
+    dev = merge({ S3_BUCKET = "dev-bucket", TURBO_TOKEN = "retired-token", TURBO_API = "https://retired.invalid", TURBO_TEAM = "retired-team", TURBO_CACHE = "remote:rw" }, {
       for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev")
     })
     prd = merge(
@@ -220,13 +220,13 @@ run "reject_blank_service_credential" {
   command = plan
   variables {
     secrets = {
-      dev = merge({ PORTFOLIO_GITHUB_TOKEN = "dev-token" }, {
+      dev = merge({ S3_BUCKET = "dev-bucket" }, {
         for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev")
       })
       prd = { for name, value in merge(
         { for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) },
         { for name in toset(flatten([for service in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.services : [for secret in try(service.secrets, []) : secret.name if !contains([for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name if try(key.generated, false)], secret.name)]])) : name => "test-${name}" }
-      ) : name => name == "PORTFOLIO_GITHUB_TOKEN" ? "  " : value }
+      ) : name => name == "DOCKER_USERNAME" ? "  " : value }
     }
   }
   expect_failures = [vault_kv_secret_v2.personal["prd"]]
@@ -236,7 +236,7 @@ run "reject_missing_google_client_id" {
   command = plan
   variables {
     secrets = {
-      dev = merge({ PORTFOLIO_GITHUB_TOKEN = "dev-token" }, {
+      dev = merge({ S3_BUCKET = "dev-bucket" }, {
         for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev") && key.name != "GOOGLE_OAUTH_CLIENT_ID"
       })
       prd = merge(
@@ -252,7 +252,7 @@ run "reject_blank_google_client_secret" {
   command = plan
   variables {
     secrets = {
-      dev = merge({ PORTFOLIO_GITHUB_TOKEN = "dev-token" }, {
+      dev = merge({ S3_BUCKET = "dev-bucket" }, {
         for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev")
       })
       prd = merge(

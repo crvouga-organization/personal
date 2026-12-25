@@ -4,7 +4,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Must match the tasks the CI "Test and build packages" step runs. */
-export const PLANNED_TASKS = ['test', 'build', 'test:site'] as const;
+export const PLANNED_TASKS = ['test', 'build'] as const;
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);

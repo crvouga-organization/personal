@@ -14,7 +14,7 @@ run "live_observability_monitors_every_public_service" {
     error_message = "Every public service with a health check must have a synthetic check."
   }
   assert {
-    condition     = grafana_synthetic_monitoring_check.public["vault"].target == "https://vault.chrisvouga.dev/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200" && grafana_synthetic_monitoring_check.public["portfolio"].target == "https://www.chrisvouga.dev/"
+    condition     = grafana_synthetic_monitoring_check.public["vault"].target == "https://vault.chrisvouga.dev/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200"
     error_message = "Checks must probe the same health URLs as health-check --all-public."
   }
   assert {

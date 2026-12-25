@@ -47,11 +47,6 @@ export const SECRET_INTEGRATIONS: readonly SecretIntegration[] = [
     usedBy: S3_USERS,
     hint: 'Shared R2 bucket (dev→crvouga-development, prd→crvouga-production)',
   },
-  {
-    key: 'PORTFOLIO_GITHUB_TOKEN',
-    usedBy: ['ci', 'portfolio'],
-    hint: 'GitHub user token with read:user access for the contribution calendar',
-  },
 ];
 
 export function secretHint(key: string): string {

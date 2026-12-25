@@ -4,7 +4,7 @@ import { readCheckEnvironment, runChecks } from './check-ci';
 test('unavailable Vault preserves supplied credentials for independent checks', () => {
   const env = {
     PATH: '/no-vault-fixture',
-    PORTFOLIO_GITHUB_TOKEN: 'fixture-token',
+    FIXTURE_TOKEN: 'fixture-token',
   };
   expect(readCheckEnvironment(env)).toEqual(env);
 });
