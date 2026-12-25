@@ -2,7 +2,7 @@
   "setup": ["./.superset/setup.sh"],
   "run": [
     {
-      "name": "portfolio",
+      "name": "workspace",
       "commands": ["./.superset/run.sh"],
       "stop_commands": ["./.superset/teardown.sh"],
       "default": true
