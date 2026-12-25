@@ -294,7 +294,7 @@ setup; fetching a public guide alone does not authorize installs or logins.
 ### T3 project actions
 
 Project scripts use `bash scripts/dev/project-action.sh ACTION` from the checkout.
-Actions: `warm`, `portfolio`,
+Available actions include `warm`,
 `workstation-update`, `workstation-net-fix`, `workstation-net-check`,
 `workstation-net-fix-check`.
 Workstation actions run the `personal workstation` command of the same name.

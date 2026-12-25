@@ -18,7 +18,6 @@ packages/workstation/*
 !packages/workstation/package.json
 packages/vault-service
 packages/eslint-rules
-packages/portfolio/assets
 
 # Local validation/download caches never belong in build contexts.
 .cache
@@ -39,5 +38,3 @@ __pycache__
 **/*.env
 **/.env
 **/.env.*
-packages/portfolio/storybook-static
-packages/portfolio/storybook-screenshots

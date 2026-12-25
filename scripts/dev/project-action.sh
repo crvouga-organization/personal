@@ -6,7 +6,7 @@ cd "$root"
 action=${1:-warm}
 if [[ $# -gt 0 ]]; then shift; fi
 case "$action" in
-warm | portfolio | workstation-update | workstation-net-fix | workstation-net-check | workstation-net-fix-check) ;;
+warm | workstation-update | workstation-net-fix | workstation-net-check | workstation-net-fix-check) ;;
 *)
   echo "Unknown project action: $action" >&2
   exit 2
@@ -29,5 +29,4 @@ workstation-net-fix-check)
   run_personal workstation net fix --yes
   run_personal workstation net check
   ;;
-portfolio) mise exec -- bun run portfolio ;;
 esac

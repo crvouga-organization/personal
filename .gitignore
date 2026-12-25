@@ -16,7 +16,6 @@ node.env
 .vault-token
 init-output.json
 .cursor/debug-*.log
-packages/portfolio/.astro/
 .superset/config.local.json
 .superset/.run-pid
 .superset/.run-port
