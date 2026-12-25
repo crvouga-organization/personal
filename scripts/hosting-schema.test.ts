@@ -27,7 +27,7 @@ const captures = (source: string, pattern: RegExp) =>
   [...source.matchAll(pattern)].map((match) => match[1]!);
 
 test('every field the app root and the app workflow read is defined', () => {
-  const app = ['main.tf', 'variables.tf', 'versions.tf']
+  const app = ['main.tf', 'shared.tf', 'variables.tf', 'versions.tf']
     .map((file) => read(`packages/infra/tofu/app/${file}`))
     .join('\n');
   const workflow = read('.github/workflows/app.yml');
@@ -102,4 +102,52 @@ test('the contract documents every service field and links the schema', () => {
   expect(read('.github/workflows/app.yml')).toContain(
     'SCHEMA: packages/infra/app/hosting.schema.json'
   );
+});
+
+test('retirement accepts only complete hosting deletions for the caller', () => {
+  const repository = 'example/repo';
+  const deletion = {
+    address: 'module.service["web"].railway_service.this',
+    module_address: 'module.service["web"]',
+    type: 'railway_service',
+    change: { actions: ['delete'], before: { name: 'web' } },
+  };
+  const review = (changes: unknown[], requested = ['web']) => {
+    const plan = {
+      variables: {
+        repository: { value: repository },
+        manifest: { value: { services: { web: {} } } },
+      },
+      resource_changes: changes,
+    };
+    const result = Bun.spawnSync(
+      [
+        'jq',
+        '-e',
+        '--argjson',
+        'requested',
+        JSON.stringify(requested),
+        '--arg',
+        'repository',
+        repository,
+        '-f',
+        'packages/infra/tofu/app-retire/review.jq',
+      ],
+      { stdin: Buffer.from(JSON.stringify(plan)) }
+    );
+    expect(result.stderr.toString()).toBe('');
+    return result.exitCode;
+  };
+  expect(review([deletion])).toBe(0);
+  expect(review([deletion], ['other'])).toBe(1);
+  expect(review([])).toBe(1);
+  expect(review([deletion, { ...deletion, type: 'postgresql_schema' }])).toBe(
+    1
+  );
+  expect(
+    review([
+      deletion,
+      { ...deletion, change: { actions: ['delete', 'create'] } },
+    ])
+  ).toBe(1);
 });

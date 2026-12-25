@@ -92,8 +92,13 @@ never writes or reads them except to inject the declared `secrets`.
 
 ## Retiring
 
-Remove the deployment workflow first, then delete the Railway service and its
-DNS records with an operator. A deployment never deletes.
+To retire all hosting, keep the manifest and change the reusable workflow call
+to pass `with: { retire_services: '["web"]' }` with every service name. Disable
+automatic deployments and run the retirement once from the default branch.
+Back up any volume data first. The retirement root skips builds, removes
+hosting and DNS, clears health registration and preserves database roles.
+It rejects replacements, partial lists and unrelated changes. Remove the
+caller after verifying the run. Ordinary deployments still reject deletion.
 
 ## Secrets in the repository's own workflows
 
