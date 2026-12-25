@@ -42,16 +42,9 @@ locals {
     railway     = merge(try(service.railway, {}), { health_check = try(service.health_check, true) })
   }) }
 
-  replication_roles = { for name, service in local.services : name => service.database.replication_role if try(service.database.replication_role, null) != null }
-
   aliases = merge([for name, service in local.public : {
     for alias in try(service.aliases, []) : alias.hostname => merge(alias, { service = name })
   }]...)
-}
-
-data "vault_kv_secret_v2" "deployer" {
-  mount = local.mount
-  name  = "platform/deployer"
 }
 
 data "vault_kv_secret_v2" "platform" {
@@ -121,19 +114,6 @@ resource "cloudflare_dns_record" "alias_verification" {
   type     = "TXT"
   content  = railway_custom_domain.alias[each.key].verification_record_value
   ttl      = 1
-}
-
-# A logical-replication role on the shared database. Its password exists only
-# at creation, so the connection URL lives in the repository's own document.
-resource "planetscale_postgres_branch_role" "replication" {
-  for_each         = local.replication_roles
-  organization     = local.facts["POSTGRES_ORGANIZATION"]
-  database         = local.facts["POSTGRES_DATABASE"]
-  branch           = local.facts["POSTGRES_BRANCH"]
-  name             = each.value
-  inherited_roles  = ["postgres"]
-  with_replication = true
-  lifecycle { prevent_destroy = true }
 }
 
 # What this repository hosts, for platform health checks. Hostnames and ports

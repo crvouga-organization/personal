@@ -59,7 +59,7 @@ test('distributed OpenTofu groups cover exactly the full local suite', () => {
   ]);
   expect(
     groups.filter((command) => command.endsWith(' validate'))
-  ).toHaveLength(10);
+  ).toHaveLength(11);
   expect(
     groups.filter(
       (command) => command.endsWith(' test') && command.startsWith('tofu')

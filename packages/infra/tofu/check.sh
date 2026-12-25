@@ -9,7 +9,7 @@ case "$group" in all|validate|modules|contracts) ;; *) echo "Unknown check group
 
 if [[ "$group" = all || "$group" = validate ]]; then
   tofu fmt -check -recursive
-  for root in state foundation bootstrap vault services app auth auth-hosting auth-development signing; do
+  for root in state foundation bootstrap vault services app app-retire auth auth-hosting auth-development signing; do
     tofu -chdir="$root" init -backend=false -input=false -lockfile=readonly
     tofu -chdir="$root" validate
   done

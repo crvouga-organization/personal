@@ -8,6 +8,10 @@ name: App
 on:
   workflow_call:
     inputs:
+      retire_services:
+        description: JSON array naming every service to retire from this repository.
+        type: string
+        default: ''
       manifest:
         description: Path of the hosting manifest in the calling repository.
         type: string
@@ -51,6 +55,7 @@ jobs:
           MANIFEST: app/${{ inputs.manifest }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
+          RETIRE_SERVICES: ${{ inputs.retire_services }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
@@ -63,6 +68,10 @@ jobs:
           builds="$(jq -c '[.services | to_entries[] | select(.value.build != null)
             | {name: .key, dockerfile: (.value.build.dockerfile // "./Dockerfile"), context: (.value.build.context // ".")}]' "$MANIFEST")"
           echo "builds=${builds}" >> "$GITHUB_OUTPUT"
+          if [[ -n "$RETIRE_SERVICES" && "$EVENT" != workflow_dispatch ]]; then
+            echo "::error::Hosting retirement requires a manual dispatch."
+            exit 1
+          fi
           deploy=false
           if [[ "$REF" == "refs/heads/${DEFAULT_BRANCH}" && ( "$EVENT" == push || "$EVENT" == workflow_dispatch ) ]]; then
             deploy=true
@@ -72,7 +81,7 @@ jobs:
   build:
     name: Build ${{ matrix.service.name }}
     needs: manifest
-    if: needs.manifest.outputs.deploy == 'true' && needs.manifest.outputs.builds != '[]'
+    if: inputs.retire_services == '' && needs.manifest.outputs.deploy == 'true' && needs.manifest.outputs.builds != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -130,7 +139,8 @@ jobs:
       group: platform-app-${{ github.repository }}
       cancel-in-progress: false
     env:
-      ROOT: platform/packages/infra/tofu/app
+      ROOT: platform/packages/infra/tofu/${{ inputs.retire_services != '' && 'app-retire' || 'app' }}
+      RETIRE_SERVICES: ${{ inputs.retire_services }}
       AWS_EC2_METADATA_DISABLED: "true"
     steps:
       - name: Check out the manifest
@@ -192,6 +202,14 @@ jobs:
         run: |
           set -euo pipefail
           tofu -chdir="$ROOT" plan -input=false -lock-timeout=15m -parallelism=1 -out=app.tfplan
+          if [[ -n "$RETIRE_SERVICES" ]]; then
+            tofu -chdir="$ROOT" show -json app.tfplan | jq -e --argjson requested "$RETIRE_SERVICES" \
+              --arg repository "$GITHUB_REPOSITORY" -f "$ROOT/review.jq" >/dev/null || {
+              echo "::error::Retirement must match the full manifest and only remove its hosting."
+              exit 1
+            }
+            exit 0
+          fi
           # Hosting never deletes or replaces: removing a service is not a deployment.
           tofu -chdir="$ROOT" show -json app.tfplan | jq -e '
             [(.resource_changes // [])[] | select(.change.actions | index("delete"))] | length == 0
@@ -202,6 +220,7 @@ jobs:
       - name: Apply
         run: tofu -chdir="$ROOT" apply -input=false -lock-timeout=15m -parallelism=1 app.tfplan
       - name: Check public endpoints
+        if: inputs.retire_services == ''
         run: |
           set -euo pipefail
           tofu -chdir="$ROOT" output -json services | jq -r 'to_entries[] | select(.value.hostname != null)
