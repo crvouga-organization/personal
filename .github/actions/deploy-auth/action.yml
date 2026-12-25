@@ -103,21 +103,6 @@ runs:
           echo "FIRST_DEPLOYMENT=true" >> "$GITHUB_ENV"
         fi
       shell: bash
-    - uses: ./.github/actions/tofu
-      with:
-        root: auth
-        state_key: auth-nonproduction
-        mode: prepare
-      env:
-        TF_VAR_instance: nonproduction
-      name: ./.github/actions/tofu
-    - name: Check nonproduction realm state
-      run: |
-        set -euo pipefail
-        if ! tofu -chdir=packages/infra/tofu/auth state list 2>/dev/null | grep -qx keycloak_realm.broker; then
-          echo "FIRST_DEPLOYMENT=true" >> "$GITHUB_ENV"
-        fi
-      shell: bash
     - uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
       with:
         url: ${{ env.VAULT_ADDR }}
@@ -130,8 +115,6 @@ runs:
           secret/data/personal/prd CLOUDFLARE_ACCOUNT_ID | VAULT_PROBE_ACCOUNT_ID ;
           secret/data/personal/prd GOOGLE_OAUTH_CLIENT_ID | GOOGLE_CLIENT_ID_PRODUCTION ;
           secret/data/personal/prd GOOGLE_OAUTH_CLIENT_SECRET | GOOGLE_CLIENT_SECRET_PRODUCTION ;
-          secret/data/personal/dev GOOGLE_OAUTH_CLIENT_ID | GOOGLE_CLIENT_ID_NONPRODUCTION ;
-          secret/data/personal/dev GOOGLE_OAUTH_CLIENT_SECRET | GOOGLE_CLIENT_SECRET_NONPRODUCTION
       name: Read Vault credentials
     - uses: ./.github/actions/tofu
       with:
@@ -188,27 +171,6 @@ runs:
         TF_VAR_instance: production
         TF_VAR_google_client_id: ${{ env.GOOGLE_CLIENT_ID_PRODUCTION }}
         TF_VAR_google_client_secret: ${{ env.GOOGLE_CLIENT_SECRET_PRODUCTION }}
-    - id: realm_nonproduction
-      continue-on-error: true
-      uses: ./.github/actions/tofu
-      with:
-        root: auth
-        state_key: auth-nonproduction
-      env:
-        TF_VAR_instance: nonproduction
-        TF_VAR_google_client_id: ${{ env.GOOGLE_CLIENT_ID_NONPRODUCTION }}
-        TF_VAR_google_client_secret: ${{ env.GOOGLE_CLIENT_SECRET_NONPRODUCTION }}
-      name: Apply nonproduction realm
-    - name: Retry the nonproduction realm with a fresh login
-      uses: ./.github/actions/tofu
-      if: steps.realm_nonproduction.outcome == 'failure'
-      with:
-        root: auth
-        state_key: auth-nonproduction
-      env:
-        TF_VAR_instance: nonproduction
-        TF_VAR_google_client_id: ${{ env.GOOGLE_CLIENT_ID_NONPRODUCTION }}
-        TF_VAR_google_client_secret: ${{ env.GOOGLE_CLIENT_SECRET_NONPRODUCTION }}
     - uses: ./.github/actions/tofu
       with:
         root: vault

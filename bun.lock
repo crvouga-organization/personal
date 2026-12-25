@@ -204,14 +204,6 @@
         "yaml": "catalog:",
       },
     },
-    "packages/zoomies": {
-      "name": "@pkgs/zoomies",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
   },
   "catalog": {
     "@commitlint/cli": "^21.2.4",
@@ -527,8 +519,6 @@
     "@pkgs/vault": ["@pkgs/vault@workspace:packages/vault"],
 
     "@pkgs/workstation": ["@pkgs/workstation@workspace:packages/workstation"],
-
-    "@pkgs/zoomies": ["@pkgs/zoomies@workspace:packages/zoomies"],
 
     "@playwright/test": ["@playwright/test@1.65.1", "", { "dependencies": { "playwright": "1.65.1" }, "bin": { "playwright": "cli.js" } }, "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw=="],
 

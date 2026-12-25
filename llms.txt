@@ -11,7 +11,7 @@
 
 - **Local** = runs on, or configures, a computer someone develops on. Owned by mise and `packages/workstation`. Never provisions anything in the cloud.
 - **Cloud** = OpenTofu-managed resources that hosted apps use. Owned only by OpenTofu in `crvouga-organization/personal` and changed only through a GitHub issue and a reviewed PR. Never configures a machine.
-- **`dev` does not mean local.** The Vault `dev` config, the `dev` bucket, the `dev` `DATABASE_URL` and the nonproduction auth relay are **cloud**. Reading them from a laptop (`personal infra-vault run`) is a cloud task.
+- **`dev` does not mean local.** The Vault `dev` config, the `dev` bucket and the `dev` `DATABASE_URL` are **cloud**. Reading them from a laptop (`personal infra-vault run`) is a cloud task.
 - **Machines consume cloud credentials; they do not own them.** Logging into Vault from a developer machine is a local task that reads a cloud secret. Changing the secret, its policy or its token is a cloud task.
 - **A developer machine is never a hosting target**, and a hosted app never depends on a developer machine.
 - A task that seems to need both is two tasks. Do the local part with the local guide and the cloud part with the cloud guide, and keep their commands, credentials and terminology apart.

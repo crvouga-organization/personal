@@ -5,20 +5,15 @@ import { enterValues } from './edit';
 import type { Session } from './types';
 import { GOOGLE_KEYS } from './model';
 
-test('keeping shared values preserves the different existing secret in each environment', async () => {
+test('keeping shared values preserves the existing secret in the production environment', async () => {
   const ui = fakeUi({ value: async () => '' });
   const selected = await enterValues(
     ui,
     GOOGLE_KEYS,
-    ['prd', 'dev'],
+    ['prd'],
     before,
     inventory.vault.kv_keys
   );
-  expect(
-    selected.find(
-      (fill) => fill.config === 'dev' && fill.name === GOOGLE_KEYS[1]
-    )?.value
-  ).toBe(before.secrets.dev.GOOGLE_OAUTH_CLIENT_SECRET);
   expect(
     selected.find(
       (fill) => fill.config === 'prd' && fill.name === GOOGLE_KEYS[1]

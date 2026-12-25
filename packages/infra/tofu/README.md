@@ -213,9 +213,9 @@ jobs as the only deployment signal.
 
 ## Staged authentication relay
 
-The `auth-hosting` root owns the public Bun/Hono UI/API gateway and private Keycloak services, with two gateway replicas, one Keycloak replica and one admin-tunnel connector replica per instance. Every Railway service sleeps when idle. `auth` owns each independent realm, Google upstream, signing keys and the two bootstrap system clients. Consuming applications and exact allowed callbacks are registered in the Google-protected UI and stored as runtime data in isolated PostgreSQL schemas, never in an inventory project allowlist. `foundation/auth-relay.tf` owns their restricted roles, schemas and schema-scoped Atlas definitions in the existing shared database. The Vault root stores setup/system/database credentials; it reuses the existing Google credential inputs. No Google secrets reach consuming applications.
+The `auth-hosting` root owns the public Bun/Hono UI/API gateway and private Keycloak services for the single production instance, with one gateway replica, one Keycloak replica and one admin-tunnel connector replica. Every Railway service sleeps when idle. `auth` owns each independent realm, Google upstream, signing keys and the two bootstrap system clients. Consuming applications and exact allowed callbacks are registered in the Google-protected UI and stored as runtime data in isolated PostgreSQL schemas, never in an inventory project allowlist. `foundation/auth-relay.tf` owns their restricted roles, schemas and schema-scoped Atlas definitions in the existing shared database. The Vault root stores setup/system/database credentials; it reuses the existing Google credential inputs. No Google secrets reach consuming applications.
 
-The [Deploy workflow](../../../.github/workflows/deploy.yml) applies the roots in order once `auth_relay.enabled` is true (and the gateway/Vault projection once `auth_relay.live` is true); the `auth` root reaches Keycloak's private admin API only through the foundation-owned Cloudflare Tunnel and Access application. Use `bun run infra:auth` and `bun run infra:auth-hosting`; realm states use distinct encrypted keys `auth-production.tfstate` and `auth-nonproduction.tfstate`. The feature stays disabled until [operations/adoption gates](../../auth-relay/operations.md) and [acceptance](../../auth-relay/acceptance.md) pass. The [integration recipe](../../auth-relay/README.md) describes UI registration and framework-neutral OIDC settings. Runtime registration is the explicitly authorized application-data exception; cloud provisioning and Atlas schema changes remain exclusively OpenTofu-owned.
+The [Deploy workflow](../../../.github/workflows/deploy.yml) applies the roots in order once `auth_relay.enabled` is true (and the gateway/Vault projection once `auth_relay.live` is true); the `auth` root reaches Keycloak's private admin API only through the foundation-owned Cloudflare Tunnel and Access application. Use `bun run infra:auth` and `bun run infra:auth-hosting`; the realm state uses the encrypted key `auth-production.tfstate`. The feature stays disabled until [operations/adoption gates](../../auth-relay/operations.md) and [acceptance](../../auth-relay/acceptance.md) pass. The [integration recipe](../../auth-relay/README.md) describes UI registration and framework-neutral OIDC settings. Runtime registration is the explicitly authorized application-data exception; cloud provisioning and Atlas schema changes remain exclusively OpenTofu-owned.
 
 `auth-development` is a loopback-only fixture root used by auth-relay's `dev`
 command. It owns only that worktree's local schema, Atlas scratch database and
@@ -290,16 +290,7 @@ saved plan instead of bypassing the gate. Once no old repository bindings remain
 ordinary deployment planning continues normally. Production remains reachable only
 through the main-branch CI/deployment path; never apply from a feature branch.
 
-### Volume-backed deployment recovery and diagnostics
-
-The conditional untaint step in `.github/actions/tofu/action.yml` is retained
-for Railway provider 0.6.2. That provider can create a service and volume, then
-return a null volume read-back and leave the existing service tainted. The
-step inspects state and only untaints `zoomies` when
-marked tainted; the ordinary refreshed saved plan and `prevent_destroy`
-remain authoritative. Remove this compatibility step only after a provider
-upgrade proves volume creation/read-back and subsequent plans are stable.
-A successful untaint does not establish application readiness.
+### Deployment diagnostics
 
 The Maintenance workflow's `deployment-logs` task reads build and runtime
 logs for explicit deployment UUIDs without planning, applying, restarting or

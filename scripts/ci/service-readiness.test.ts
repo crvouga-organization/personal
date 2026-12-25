@@ -122,41 +122,62 @@ test('polling waits for activation and fails closed on terminal failure, query f
 });
 
 test('rollout targets require a new deployment for changed variables even when the image tag is unchanged', () => {
+  // The platform hosts no deployable services any more; inject one so the
+  // rollout selection logic is still exercised.
+  const config: ReturnType<typeof loadServicesConfig> = {
+    ...loadServicesConfig(),
+    services: [
+      ...loadServicesConfig().services,
+      {
+        id: 'example',
+        kind: 'railway' as const,
+        hostname: 'example.chrisvouga.dev',
+        port: 8080,
+      },
+    ],
+  };
   const input = {
-    selected: ['zoomies'],
-    ids: { zoomies: 'service' },
-    tags: { zoomies: 'commit' },
+    selected: ['example'],
+    ids: { example: 'service' },
+    tags: { example: 'commit' },
     changes: [] as string[],
     startedAt: 123,
     explicitSelection: true,
   };
-  expect(rolloutTargets(input)[0]!.after).toBeUndefined();
-  expect(rolloutTargets({ ...input, explicitSelection: false })).toEqual([]);
+  expect(rolloutTargets(input, config)[0]!.after).toBeUndefined();
   expect(
-    rolloutTargets({ ...input, explicitSelection: false, revision: 'commit' })
+    rolloutTargets({ ...input, explicitSelection: false }, config)
+  ).toEqual([]);
+  expect(
+    rolloutTargets(
+      { ...input, explicitSelection: false, revision: 'commit' },
+      config
+    )
   ).toHaveLength(1);
   input.changes = [
-    'module.platform_service["zoomies"].railway_variable_collection.this',
+    'module.platform_service["example"].railway_variable_collection.this',
   ];
-  expect(rolloutTargets(input)[0]).toMatchObject({
+  expect(rolloutTargets(input, config)[0]).toMatchObject({
     after: 123,
-    image: 'ghcr.io/crvouga/chrisvouga-zoomies:commit',
+    image: 'ghcr.io/crvouga/chrisvouga-example:commit',
   });
-  expect(rolloutTargets({ ...input, explicitSelection: false })[0]!.after).toBe(
-    123
-  );
+  expect(
+    rolloutTargets({ ...input, explicitSelection: false }, config)[0]!.after
+  ).toBe(123);
   input.changes = [
-    'module.platform_service["zoomies"].cloudflare_dns_record.traffic',
+    'module.platform_service["example"].cloudflare_dns_record.traffic',
   ];
-  expect(rolloutTargets(input)[0]!.after).toBeUndefined();
+  expect(rolloutTargets(input, config)[0]!.after).toBeUndefined();
   input.changes = [
-    'module.platform_service["zoomies"].graphql_mutation.settings',
+    'module.platform_service["example"].graphql_mutation.settings',
   ];
-  expect(rolloutTargets({ ...input, explicitSelection: false })).toEqual([]);
-  expect(() => rolloutTargets({ ...input, tags: {} })).toThrow(
+  expect(
+    rolloutTargets({ ...input, explicitSelection: false }, config)
+  ).toEqual([]);
+  expect(() => rolloutTargets({ ...input, tags: {} }, config)).toThrow(
     'Missing rollout state'
   );
-  expect(() => rolloutTargets({ ...input, startedAt: NaN })).toThrow(
+  expect(() => rolloutTargets({ ...input, startedAt: NaN }, config)).toThrow(
     'start time'
   );
 });

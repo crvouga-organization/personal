@@ -37,9 +37,10 @@ export function deploymentPlan(config: InfraConfig, request: Request) {
   });
   const automatic = event === 'push' && action === 'auto';
   const build =
-    event === 'schedule' ||
-    action === 'release' ||
-    (automatic && (shared || affected.length > 0));
+    services.length > 0 &&
+    (event === 'schedule' ||
+      action === 'release' ||
+      (automatic && (shared || affected.length > 0)));
   const vault =
     automatic &&
     (changed(/^packages\/vault-service\//) || !!request.recoverVault);

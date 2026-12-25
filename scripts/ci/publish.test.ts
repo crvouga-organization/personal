@@ -4,7 +4,24 @@ import {
   loadServicesConfig,
   deployableServices,
 } from '../../packages/infra/lib/services';
-const config = loadServicesConfig();
+// The platform hosts no deployable services any more; inject two so image
+// publishing is still exercised.
+const config: ReturnType<typeof loadServicesConfig> = {
+  ...loadServicesConfig(),
+  services: [
+    ...loadServicesConfig().services,
+    ...['first', 'second'].map((id) => ({
+      id,
+      kind: 'railway' as const,
+      hostname: `${id}.chrisvouga.dev`,
+      port: 8080,
+      dockerfile: `packages/${id}/Dockerfile`,
+      build_context: `packages/${id}`,
+      github_repo: 'crvouga-organization/personal',
+      source_code_url: `https://github.com/crvouga-organization/personal/tree/main/packages/${id}`,
+    })),
+  ],
+};
 const ids = deployableServices(config)
   .slice(0, 2)
   .map((s) => s.id);

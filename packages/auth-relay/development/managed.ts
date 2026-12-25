@@ -14,7 +14,7 @@ const scope =
   process.argv[2] ??
   process.env['AUTH_VAULT_CONFIG'] ??
   process.env['VAULT_CONFIG'] ??
-  'dev';
+  'prd';
 const { env, missing, enabled } = managedSettings(process.env, scope, relay);
 if (missing.length) {
   console.error(`Managed auth relay cannot start: missing Vault fields in secret/data/personal/${scope}: ${missing.join(', ')}.

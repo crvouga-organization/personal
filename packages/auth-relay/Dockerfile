@@ -15,7 +15,6 @@ COPY packages/secret-string/package.json ./packages/secret-string/
 COPY packages/vault/package.json ./packages/vault/
 COPY packages/workstation/package.json ./packages/workstation/
 COPY packages/password-manager/package.json ./packages/password-manager/
-COPY packages/zoomies/package.json ./packages/zoomies/
 COPY packages/openrouter/package.json ./packages/openrouter/
 RUN --mount=type=cache,id=bun-1.4.4-${TARGETARCH},target=/root/.bun/install/cache bun install --filter @pkgs/auth-relay --production --frozen-lockfile --ignore-scripts
 COPY packages/admin-ui ./packages/admin-ui

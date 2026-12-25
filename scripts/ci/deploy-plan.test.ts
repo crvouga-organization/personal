@@ -4,7 +4,25 @@ import {
   loadServicesConfig,
   deployableServices,
 } from '../../packages/infra/lib/services';
-const config = loadServicesConfig();
+// The platform hosts no deployable services any more; inject one so the
+// selection logic is still exercised.
+const config: ReturnType<typeof loadServicesConfig> = {
+  ...loadServicesConfig(),
+  services: [
+    ...loadServicesConfig().services,
+    {
+      id: 'example',
+      kind: 'railway' as const,
+      hostname: 'example.chrisvouga.dev',
+      port: 8080,
+      dockerfile: 'packages/example/Dockerfile',
+      build_context: 'packages/example',
+      github_repo: 'crvouga-organization/personal',
+      source_code_url:
+        'https://github.com/crvouga-organization/personal/tree/main/packages/example',
+    },
+  ],
+};
 const local = deployableServices(config);
 const request = {
   event: 'push',

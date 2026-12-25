@@ -9,13 +9,12 @@ mock_provider "vault" {
   mock_data "vault_kv_secret_v2" {
     defaults = {
       data = {
-        AUTH_CONSOLE_CLIENT_ID               = "console-id"
-        AUTH_CONSOLE_CLIENT_SECRET           = "console-secret"
-        AUTH_MANAGER_CLIENT_ID               = "manager-id"
-        AUTH_MANAGER_CLIENT_SECRET           = "manager-secret"
-        AUTH_RELAY_DATABASE_URL              = "postgres://console:secret@db.example.net/app"
-        AUTH_RELAY_SETUP_TOKEN_PRODUCTION    = "setup-prd"
-        AUTH_RELAY_SETUP_TOKEN_NONPRODUCTION = "setup-dev"
+        AUTH_CONSOLE_CLIENT_ID            = "console-id"
+        AUTH_CONSOLE_CLIENT_SECRET        = "console-secret"
+        AUTH_MANAGER_CLIENT_ID            = "manager-id"
+        AUTH_MANAGER_CLIENT_SECRET        = "manager-secret"
+        AUTH_RELAY_DATABASE_URL           = "postgres://console:secret@db.example.net/app"
+        AUTH_RELAY_SETUP_TOKEN_PRODUCTION = "setup-prd"
       }
     }
   }
@@ -29,12 +28,10 @@ override_data {
       environment_id = "22222222-2222-4222-8222-222222222222"
       zone_id        = "33333333333333333333333333333333"
       auth_relay_database = {
-        production    = { KC_DB_URL = "jdbc:postgresql://db/app", KC_DB_USERNAME = "u", KC_DB_PASSWORD = "p", KC_DB_SCHEMA = "auth_production" }
-        nonproduction = { KC_DB_URL = "jdbc:postgresql://db/app", KC_DB_USERNAME = "u", KC_DB_PASSWORD = "p", KC_DB_SCHEMA = "auth_nonproduction" }
+        production = { KC_DB_URL = "jdbc:postgresql://db/app", KC_DB_USERNAME = "u", KC_DB_PASSWORD = "p", KC_DB_SCHEMA = "auth_production" }
       }
       auth_admin = {
-        production    = { username = "admin", password = "pw", tunnel_token = "tunnel" }
-        nonproduction = { username = "admin", password = "pw", tunnel_token = "tunnel" }
+        production = { username = "admin", password = "pw", tunnel_token = "tunnel" }
       }
     }
   }
@@ -59,7 +56,7 @@ variables {
 run "gateway_is_deployed_for_every_instance_once_live" {
   command = plan
   assert {
-    condition     = toset(keys(module.broker)) == toset(["production", "nonproduction"])
+    condition     = toset(keys(module.broker)) == toset(["production"])
     error_message = "A live relay needs a public gateway (and so its custom domain) per instance."
   }
 }
@@ -68,7 +65,7 @@ run "gateway_waits_for_projected_credentials" {
   command = plan
   variables { deploy_gateway = false }
   assert {
-    condition     = length(module.broker) == 0 && toset(keys(module.identity)) == toset(["production", "nonproduction"])
+    condition     = length(module.broker) == 0 && toset(keys(module.identity)) == toset(["production"])
     error_message = "Deferring the gateway must still deploy the private identity services."
   }
 }

@@ -6,12 +6,12 @@ export const inventory: Inventory = {
     kv_keys: [
       {
         name: 'GOOGLE_OAUTH_CLIENT_ID',
-        configs: ['dev', 'prd'],
+        configs: ['prd'],
         required: true,
       },
       {
         name: 'GOOGLE_OAUTH_CLIENT_SECRET',
-        configs: ['dev', 'prd'],
+        configs: ['prd'],
         required: true,
       },
       { name: 'OPENAI_API_KEY', configs: ['dev', 'prd'] },
@@ -33,11 +33,6 @@ export const inventory: Inventory = {
         realm: 'projects',
         vault_config: 'prd',
       },
-      nonproduction: {
-        hostname: 'auth-dev.example.test',
-        realm: 'projects-dev',
-        vault_config: 'dev',
-      },
     },
   },
 };
@@ -57,18 +52,20 @@ export const before: VaultInputs = {
   admin_passwords: { operator: 'private-password' },
   legacy_input_map: { ci: 'private-age-key' },
 };
-export const fills: Fill[] = ['prd', 'dev'].flatMap((config) => [
-  {
-    config: config as 'prd' | 'dev',
-    name: 'GOOGLE_OAUTH_CLIENT_ID',
-    value: '456-new.apps.googleusercontent.com',
-  },
-  {
-    config: config as 'prd' | 'dev',
-    name: 'GOOGLE_OAUTH_CLIENT_SECRET',
-    value: 'GOCSPX-new-secret',
-  },
-]);
+export const fills: Fill[] = ['prd']
+  .map((config) => [
+    {
+      config: config as 'prd' | 'dev',
+      name: 'GOOGLE_OAUTH_CLIENT_ID',
+      value: '456-new.apps.googleusercontent.com',
+    },
+    {
+      config: config as 'prd' | 'dev',
+      name: 'GOOGLE_OAUTH_CLIENT_SECRET',
+      value: 'GOCSPX-new-secret',
+    },
+  ])
+  .flat();
 
 export function fakeUi(
   overrides: Partial<Ui> = {}

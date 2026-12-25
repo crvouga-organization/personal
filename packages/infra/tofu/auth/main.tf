@@ -2,8 +2,8 @@ module "inventory" { source = "../modules/inventory" }
 variable "instance" {
   type = string
   validation {
-    condition     = contains(["production", "nonproduction"], var.instance)
-    error_message = "Use production or nonproduction, each with independent state and server credentials."
+    condition     = var.instance == "production"
+    error_message = "The relay has a single production instance; development shares it."
   }
 }
 locals { broker = module.inventory.config.auth_relay.instances[var.instance] }

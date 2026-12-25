@@ -128,7 +128,7 @@ test('applies reviewed saved plans in source → Vault → per-environment Googl
       fake.calls
         .filter((call) => call.args.includes('apply'))
         .map((call) => call.state)
-    ).toEqual(['foundation', 'vault', 'auth-production', 'auth-nonproduction']);
+    ).toEqual(['foundation', 'vault', 'auth-production']);
     expect(ui.messages.join('\n')).not.toContain('GOCSPX-');
   } finally {
     session.close();
@@ -149,7 +149,7 @@ test('dry-run plans all stages and never calls apply', async () => {
     await session.update(before, next, fills, true);
     expect(
       fake.calls.filter((call) => call.args.includes('plan'))
-    ).toHaveLength(4);
+    ).toHaveLength(3);
     expect(fake.calls.some((call) => call.args.includes('apply'))).toBe(false);
   } finally {
     session.close();

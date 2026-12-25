@@ -13,12 +13,7 @@ Vault supplies the
 console/manager credentials and `AUTH_RELAY_DATABASE_URL`; the launcher maps the
 latter to `AUTH_DATABASE_URL` and selects the environment's setup token.
 
-**The managed relay is deployed** at `auth.chrisvouga.dev` (production) and
-`auth-dev.chrisvouga.dev` (nonproduction) once the Deploy workflow (auth operation) has
-applied the `live` stage. If infrastructure, Vault projection or Google setup is
-missing, local managed startup reports the exact missing Vault fields and fails.
-`bun run health -- --only auth` checks those credential prerequisites and probes
-both public issuers. It does not present a mock as live authentication.
+**The managed relay is deployed** at `auth.chrisvouga.dev` once the Deploy workflow (auth operation) has applied the `live` stage. Development shares this single production instance; local development uses the loopback fixture stack (`AUTH_DEV_MODE=local`). If infrastructure, Vault projection or Google setup is missing, managed startup reports the exact missing Vault fields and fails. `bun run health -- --only auth` checks those credential prerequisites and probes the public issuer. It does not present a mock as live authentication.
 The private Railway hostname is not reachable directly from a laptop. A trusted
 private connection and routing through the configured issuer origin are required;
 changing `AUTH_ORIGIN` to a random localhost port cannot reuse an existing
@@ -120,7 +115,7 @@ it exists only in the explicit test server and is never part of the runtime imag
 
 ## Register in the UI
 
-Open the relay's public origin (`https://auth.chrisvouga.dev` for production, `https://auth-dev.chrisvouga.dev` for nonproduction once deployed). The Bun/Hono service serves the client-side application, management API and public OIDC endpoints from this same domain. Keycloak is the private OIDC engine; its administration API has no public ingress.
+Open the relay's public origin (`https://auth.chrisvouga.dev`). The Bun/Hono service serves the client-side application, management API and public OIDC endpoints from this same domain. Keycloak is the private OIDC engine; its administration API has no public ingress.
 
 1. Select **Continue with Google**. The console authenticates through this relay's own OIDC provider with code + S256 PKCE, state and nonce. Google credentials stay in the provider.
 2. An existing operator grants access using your exact relay subject, shown after sign-in. On first installation only, an authorized infrastructure administrator enters the instance's one-time setup token from Vault. **Signing in with Google does not make someone an operator.** The first claim is atomic and cannot be repeated, including after a token rotation.
@@ -129,7 +124,7 @@ Open the relay's public origin (`https://auth.chrisvouga.dev` for production, `h
 
 **Registrations and allowed URLs live in PostgreSQL, never an application list in source code or infrastructure inventory.** UI operations are runtime application data, explicitly separate from OpenTofu-owned hosting, secrets, roles and Atlas schema definitions. Do not use the Keycloak admin console or old registration workflows to edit consuming clients. Only the console's own two system clients are bootstrapped through OpenTofu, so the UI can authenticate before any application exists.
 
-The database is the existing shared Postgres. Application tables live exclusively in `auth_relay_production` or `auth_relay_nonproduction`, each with a restricted runtime role. They are separate from `public`, other projects and Keycloak's internal schemas. [schema.hcl](schema.hcl) is applied by the foundation root's Atlas provider with an explicit schema-scoped `search_path`. Bun never creates or migrates tables on startup.
+The database is the existing shared Postgres. Application tables live exclusively in `auth_relay_production`, with a restricted runtime role. They are separate from `public`, other projects and Keycloak's internal schemas. [schema.hcl](schema.hcl) is applied by the foundation root's Atlas provider with an explicit schema-scoped `search_path`. Bun never creates or migrates tables on startup.
 
 ## Agent registration
 
@@ -164,7 +159,7 @@ HTTPS origins, optional nonproduction loopback access and expiry. Paths within a
 approved origin are delegated. Loopback access permits exact HTTP localhost and
 127.0.0.1 callbacks on changing explicit ports, not wildcard redirects. Grants
 follow the existing seven-day / 366-day lease bounds; registrations cannot outlive
-them. Independent production and nonproduction credentials/grants are required.
+them. One production credential set is used by every environment.
 
 `/agent/v1/clients` exposes GET, PUT `/:id` and DELETE `/:id` over server-side bearer
 authentication. It rejects browser Origin/cookies and cannot authorize console,
@@ -189,7 +184,7 @@ not establish live Google or production acceptance.
 Install a maintained OIDC library for your application's framework, then copy the values the UI displays:
 
 ```dotenv
-OIDC_ISSUER=https://auth-dev.chrisvouga.dev/realms/projects-dev
+OIDC_ISSUER=https://auth.chrisvouga.dev/realms/projects
 OIDC_CLIENT_ID=app-<UUID shown in the UI>
 OIDC_REDIRECT_URI=http://localhost:5173/callback
 OIDC_SCOPES=openid email profile
@@ -209,7 +204,7 @@ Each application creates its own session and owns permissions/user data. SSR coo
 
 ## Localhost and changing ports
 
-In the nonproduction UI, choose `localhost`, give every concurrent server its own instance, and register its actual exact URL:
+In the local fixture UI, choose `localhost`, give every concurrent server its own instance, and register its actual exact URL:
 
 ```text
 Project A / localhost / server-one: http://localhost:3000/callback
@@ -223,7 +218,7 @@ The standalone [agent client](agent.ts) registers and renews exact callbacks usi
 
 ## Production and previews
 
-Use the production console for HTTPS production callbacks, and the nonproduction console for staging, development, CI and previews. These use independent issuers, clients, sessions, schemas and runtime credentials. Register exact unrelated domains freely after an operator verifies their ownership; no shared parent domain is required. Never approve a shared hosting suffix, wildcard, dangling domain or someone else's preview URL.
+Use the production console for every HTTPS callback (production, staging, CI and previews). Clients, sessions and registrations are independent per application; the issuer, schema and runtime credentials are shared. Localhost development uses the local fixture stack, not the cloud relay. Register exact unrelated domains freely after an operator verifies their ownership; no shared parent domain is required. Never approve a shared hosting suffix, wildcard, dangling domain or someone else's preview URL.
 
 Register each preview under a unique instance and a short expiry. Revoke in the UI on teardown. The gateway enforces expiry using the database clock even if cleanup is unavailable. A replica-safe maintenance job disables expired/revoked private-provider clients and removes stale transactions. Registrations retain identity tombstones and audit history; they are not reassigned. Scoped registration automation is implemented below; live acceptance remains a gate. There is no unauthenticated public dynamic registration.
 

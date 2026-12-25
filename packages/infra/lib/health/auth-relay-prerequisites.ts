@@ -7,7 +7,7 @@ export function relayConfiguration(ctx: HealthContext, config: AuthRelayConfig):
   const instances = Object.values(config.instances);
   const problems: string[] = [];
   const configs = ctx.config.vault?.kv.configs ?? ['dev', 'prd'];
-  if (!config.instances['production'] || !config.instances['nonproduction']) problems.push('production and nonproduction instances are required');
+  if (Object.keys(config.instances).length !== 1 || !config.instances['production']) problems.push('exactly one production instance is required; development shares it');
   if (new Set(instances.map((instance) => instance.hostname)).size !== instances.length) problems.push('broker hostnames must be distinct');
   if (new Set(instances.flatMap((instance) => [instance.database_schema, instance.console_database_schema])).size !== instances.length * 2) problems.push('database schemas must be distinct');
   if (new Set(instances.map((instance) => instance.setup_token_key)).size !== instances.length) problems.push('setup credentials must be distinct by environment');

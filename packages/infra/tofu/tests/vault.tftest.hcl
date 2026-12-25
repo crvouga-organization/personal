@@ -90,13 +90,12 @@ override_data {
         STATE_PASSPHRASE = "fixture-application-state-passphrase"
       }
       auth_console_database = {
-        production    = "postgres://console-prd:secret@db.example.net/app?sslmode=verify-full"
-        nonproduction = "postgres://console-dev:secret@db.example.net/app?sslmode=verify-full"
+        production = "postgres://console-prd:secret@db.example.net/app?sslmode=verify-full"
       }
     }
   }
 }
-# One override covers both realm states (auth-production / auth-nonproduction).
+# One override covers the single production realm state (auth-production).
 override_data {
   target = data.terraform_remote_state.auth_relay
   values = {
@@ -182,13 +181,13 @@ run "reject_empty_operator_credentials" {
 run "auth_relay_credentials_are_projected" {
   command = plan
   assert {
-    condition = alltrue([
-      for config, url in { dev = "console-dev", prd = "console-prd" } :
-      jsondecode(vault_kv_secret_v2.personal[config].data_json).AUTH_CONSOLE_CLIENT_ID == "console-id"
-      && jsondecode(vault_kv_secret_v2.personal[config].data_json).AUTH_MANAGER_CLIENT_SECRET == "manager-secret"
-      && strcontains(jsondecode(vault_kv_secret_v2.personal[config].data_json).AUTH_RELAY_DATABASE_URL, url)
-    ])
-    error_message = "Each Vault document must carry its own realm's console and manager credentials and its own console database URL."
+    condition = (
+      jsondecode(vault_kv_secret_v2.personal["prd"].data_json).AUTH_CONSOLE_CLIENT_ID == "console-id"
+      && jsondecode(vault_kv_secret_v2.personal["prd"].data_json).AUTH_MANAGER_CLIENT_SECRET == "manager-secret"
+      && strcontains(jsondecode(vault_kv_secret_v2.personal["prd"].data_json).AUTH_RELAY_DATABASE_URL, "console-prd")
+      && !contains(keys(jsondecode(vault_kv_secret_v2.personal["dev"].data_json)), "AUTH_RELAY_DATABASE_URL")
+    )
+    error_message = "Only the production Vault document carries the single relay's console and manager credentials and its console database URL."
   }
 }
 
@@ -201,18 +200,6 @@ run "generated_application_credentials" {
   assert {
     condition     = alltrue(flatten([for config in ["dev", "prd"] : [for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : contains(keys(jsondecode(vault_kv_secret_v2.personal[config].data_json)), key.name) == contains(key.configs, config) if try(key.generated, false)]]))
     error_message = "Generated application secrets must appear only in their inventory configurations."
-  }
-}
-
-run "zoomies_encryption_key_is_exactly_32_bytes_and_production_only" {
-  command = plan
-  assert {
-    condition     = random_id.zoomies_encryption_key.byte_length == 32
-    error_message = "Zoomies seals credentials with exactly 32 random bytes."
-  }
-  assert {
-    condition     = contains(keys(jsondecode(vault_kv_secret_v2.personal["prd"].data_json)), "ZOOMIES_ENCRYPTION_KEY") && !contains(keys(jsondecode(vault_kv_secret_v2.personal["dev"].data_json)), "ZOOMIES_ENCRYPTION_KEY")
-    error_message = "The Zoomies encryption key must be managed in production only."
   }
 }
 
@@ -237,15 +224,15 @@ run "reject_missing_google_client_id" {
   variables {
     secrets = {
       dev = merge({ S3_BUCKET = "dev-bucket" }, {
-        for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev") && key.name != "GOOGLE_OAUTH_CLIENT_ID"
+        for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev")
       })
       prd = merge(
-        { for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) },
+        { for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && key.name != "GOOGLE_OAUTH_CLIENT_ID" },
         { for name in toset(flatten([for service in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.services : [for secret in try(service.secrets, []) : secret.name if !contains([for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name if try(key.generated, false)], secret.name)]])) : name => "test-${name}" }
       )
     }
   }
-  expect_failures = [vault_kv_secret_v2.personal["dev"]]
+  expect_failures = [vault_kv_secret_v2.personal["prd"]]
 }
 
 run "reject_blank_google_client_secret" {

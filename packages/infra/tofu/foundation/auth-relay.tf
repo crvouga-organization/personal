@@ -2,6 +2,10 @@
 # separate schema/role per broker, never a dedicated database or owner password.
 locals {
   auth_instances = local.config.auth_relay.enabled ? local.config.auth_relay.instances : {}
+  # Keep existing data and ownership in shared Postgres when compute retires.
+  auth_databases = merge(local.auth_instances, local.config.auth_relay.enabled ? {
+    nonproduction = { database_schema = "auth_nonproduction" }
+  } : {})
   # PlanetScale usernames carry a ".<branch id>" routing suffix that exists only
   # on the wire; the Postgres role itself is the part before the dot. The
   # PostgreSQL provider looks roles up in pg_roles, so it needs the bare name.
@@ -10,7 +14,7 @@ locals {
   openbao_role      = split(".", planetscale_postgres_branch_role.openbao.username)[0]
 }
 resource "planetscale_postgres_branch_role" "auth_relay" {
-  for_each        = local.auth_instances
+  for_each        = local.auth_databases
   organization    = local.postgres.organization
   database        = local.postgres.name
   branch          = planetscale_postgres_branch.openbao.name
@@ -19,7 +23,7 @@ resource "planetscale_postgres_branch_role" "auth_relay" {
   lifecycle { prevent_destroy = true }
 }
 resource "postgresql_schema" "auth_relay" {
-  for_each = local.auth_instances
+  for_each = local.auth_databases
   name     = each.value.database_schema
   lifecycle { prevent_destroy = true }
 }
@@ -27,7 +31,7 @@ resource "postgresql_schema" "auth_relay" {
 # provider needs to assign ownership to an API-created role. The connection
 # role owns the schema; Keycloak gets what it needs to create its own tables.
 resource "postgresql_grant" "auth_relay_schema" {
-  for_each    = local.auth_instances
+  for_each    = local.auth_databases
   database    = planetscale_postgres_branch_role.openbao.database_name
   role        = local.auth_relay_role[each.key]
   schema      = postgresql_schema.auth_relay[each.key].name
@@ -42,14 +46,14 @@ output "auth_relay_database" {
     KC_DB_URL      = "jdbc:postgresql://${role.access_host_url}/${role.database_name}?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
     KC_DB_USERNAME = role.username
     KC_DB_PASSWORD = role.password
-    KC_DB_SCHEMA   = local.auth_instances[key].database_schema
-  } }
+    KC_DB_SCHEMA   = local.auth_databases[key].database_schema
+  } if contains(keys(local.auth_instances), key) }
 }
 
 # UI registrations are runtime data. Atlas owns only this application's
 # isolated schema; Keycloak's own tables remain in its separate schema above.
 resource "planetscale_postgres_branch_role" "auth_console" {
-  for_each        = local.auth_instances
+  for_each        = local.auth_databases
   organization    = local.postgres.organization
   database        = local.postgres.name
   branch          = planetscale_postgres_branch.openbao.name
@@ -58,12 +62,12 @@ resource "planetscale_postgres_branch_role" "auth_console" {
   lifecycle { prevent_destroy = true }
 }
 resource "postgresql_schema" "auth_console" {
-  for_each = local.auth_instances
+  for_each = local.auth_databases
   name     = "auth_relay_${each.key}"
   lifecycle { prevent_destroy = true }
 }
 resource "atlas_schema" "auth_console" {
-  for_each   = local.auth_instances
+  for_each   = local.auth_databases
   url        = "${local.database_url}&search_path=auth_relay_${each.key}"
   dev_url    = var.schema_dev_url
   hcl        = templatefile("${path.module}/../../../auth-relay/schema.hcl", { schema = "auth_relay_${each.key}" })
@@ -71,7 +75,7 @@ resource "atlas_schema" "auth_console" {
   lifecycle { prevent_destroy = true }
 }
 resource "postgresql_grant" "auth_console_schema" {
-  for_each    = local.auth_instances
+  for_each    = local.auth_databases
   database    = planetscale_postgres_branch_role.openbao.database_name
   role        = local.auth_console_role[each.key]
   schema      = postgresql_schema.auth_console[each.key].name
@@ -79,7 +83,7 @@ resource "postgresql_grant" "auth_console_schema" {
   privileges  = ["USAGE"]
 }
 resource "postgresql_grant" "auth_console_tables" {
-  for_each    = local.auth_instances
+  for_each    = local.auth_databases
   database    = planetscale_postgres_branch_role.openbao.database_name
   role        = local.auth_console_role[each.key]
   schema      = postgresql_schema.auth_console[each.key].name
@@ -88,7 +92,7 @@ resource "postgresql_grant" "auth_console_tables" {
   depends_on  = [atlas_schema.auth_console]
 }
 resource "postgresql_grant" "auth_console_sequences" {
-  for_each    = local.auth_instances
+  for_each    = local.auth_databases
   database    = planetscale_postgres_branch_role.openbao.database_name
   role        = local.auth_console_role[each.key]
   schema      = postgresql_schema.auth_console[each.key].name
@@ -97,7 +101,7 @@ resource "postgresql_grant" "auth_console_sequences" {
   depends_on  = [atlas_schema.auth_console]
 }
 resource "postgresql_default_privileges" "auth_console_tables" {
-  for_each    = local.auth_instances
+  for_each    = local.auth_databases
   database    = planetscale_postgres_branch_role.openbao.database_name
   owner       = local.openbao_role
   role        = local.auth_console_role[each.key]
@@ -106,7 +110,7 @@ resource "postgresql_default_privileges" "auth_console_tables" {
   privileges  = ["SELECT", "INSERT", "UPDATE", "DELETE"]
 }
 resource "postgresql_default_privileges" "auth_console_sequences" {
-  for_each    = local.auth_instances
+  for_each    = local.auth_databases
   database    = planetscale_postgres_branch_role.openbao.database_name
   owner       = local.openbao_role
   role        = local.auth_console_role[each.key]
@@ -117,7 +121,7 @@ resource "postgresql_default_privileges" "auth_console_sequences" {
 output "auth_console_database" {
   sensitive = true
   value = { for key, role in planetscale_postgres_branch_role.auth_console : key =>
-    "postgres://${urlencode(role.username)}:${urlencode(role.password)}@${role.access_host_url}/${role.database_name}?sslmode=verify-full"
+    "postgres://${urlencode(role.username)}:${urlencode(role.password)}@${role.access_host_url}/${role.database_name}?sslmode=verify-full" if contains(keys(local.auth_instances), key)
   }
 }
 

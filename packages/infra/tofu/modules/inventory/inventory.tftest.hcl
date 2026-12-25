@@ -2,8 +2,16 @@
 run "services_contract" {
   command = plan
   assert {
-    condition     = length(output.config.services) == 2
-    error_message = "Maintain the expected inventory of 2 hosted services."
+    condition     = length(output.config.services) == 1 && output.config.services[0].id == "vault"
+    error_message = "The platform hosts only Vault; every other service sleeps or is decommissioned."
+  }
+  assert {
+    condition     = toset(keys(output.config.auth_relay.instances)) == toset(["production"]) && output.config.auth_relay.instances.production.service.railway.replicas == 1
+    error_message = "The auth relay is a single production instance with one replica; development shares it."
+  }
+  assert {
+    condition     = alltrue([for service in output.config.services : try(service.railway.sleep, true)]) && output.config.auth_relay.instances.production.service.railway.sleep == true
+    error_message = "Every Railway service must sleep when idle."
   }
   assert {
     condition     = length(distinct([for service in output.config.services : service.id])) == length(output.config.services)

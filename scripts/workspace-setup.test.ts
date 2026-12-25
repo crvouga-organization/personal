@@ -22,7 +22,7 @@ test('fresh workspace setup excludes runtime auth environments and preserves exi
     '#!/bin/sh\ntest "$1" = install && test "$2" = --frozen-lockfile\n',
     { mode: 0o700 }
   );
-  for (const name of ['auth-relay', 'zoomies']) {
+  for (const name of ['auth-relay', 'logger']) {
     const directory = join(primary, 'packages', name);
     mkdirSync(directory, { recursive: true });
     writeFileSync(join(directory, '.env'), 'FIXTURE=primary\n');
@@ -39,11 +39,11 @@ test('fresh workspace setup excludes runtime auth environments and preserves exi
   try {
     expect(run().exitCode).toBe(0);
     expect(existsSync(join(workspace, 'packages/auth-relay/.env'))).toBe(false);
-    const zoomies = join(workspace, 'packages/zoomies/.env');
-    expect(readFileSync(zoomies, 'utf8')).toBe('FIXTURE=primary\n');
-    writeFileSync(zoomies, 'FIXTURE=workspace\n');
+    const logger = join(workspace, 'packages/logger/.env');
+    expect(readFileSync(logger, 'utf8')).toBe('FIXTURE=primary\n');
+    writeFileSync(logger, 'FIXTURE=workspace\n');
     expect(run().exitCode).toBe(0);
-    expect(readFileSync(zoomies, 'utf8')).toBe('FIXTURE=workspace\n');
+    expect(readFileSync(logger, 'utf8')).toBe('FIXTURE=workspace\n');
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
