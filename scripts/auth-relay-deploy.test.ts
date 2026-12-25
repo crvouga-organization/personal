@@ -222,3 +222,39 @@ test('staged auth populates Vault setup credentials before its health check', ()
   );
   expect(parentVault.if).toContain("steps.plan.outputs.auth != 'true'");
 });
+
+test('relay retirement deletes only moved nonproduction resources before foundation', () => {
+  const deploy: Array<Record<string, string>> = workflow.jobs.deploy.steps;
+  const index = deploy.findIndex((step) =>
+    step.name?.startsWith('Stop retired relay')
+  );
+  expect(index).toBeGreaterThan(0);
+  expect(index).toBeLessThan(
+    deploy.findIndex((step) => step.id === 'foundation')
+  );
+  const run = deploy[index]!.run!;
+  const filter = run.match(
+    /show -json retire\.tfplan \| jq -e '([^']+)'/u
+  )![1]!;
+  const review = (instance: string, action: string) =>
+    Bun.spawnSync(['jq', '-e', filter], {
+      stdin: Buffer.from(
+        JSON.stringify({
+          resource_changes: [
+            {
+              mode: 'managed',
+              module_address: 'module.retired_admin_connector',
+              previous_address: `module.admin_connector["${instance}"].railway_service.this`,
+              change: { actions: [action] },
+            },
+          ],
+        })
+      ),
+    }).exitCode;
+  expect(review('nonproduction', 'delete')).toBe(0);
+  expect(review('production', 'delete')).toBe(1);
+  expect(review('nonproduction', 'update')).toBe(1);
+  expect(run).toContain(
+    'apply -input=false -parallelism=1 -lock-timeout=15m retire.tfplan'
+  );
+});
