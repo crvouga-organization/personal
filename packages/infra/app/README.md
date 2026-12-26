@@ -31,21 +31,21 @@ gives editors completion and checking. It is served at
 Each key of `services` is the Railway service name and the image name
 (`ghcr.io/crvouga/chrisvouga-<name>`). Fields:
 
-| Field           | Meaning                                                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `build`         | `dockerfile` and `context` to build on every deployment. Exactly one of `build` or `image`.                                                            |
-| `image`         | A published image to run as it is (for example a vendor sidecar).                                                                                      |
-| `hostname`      | Public hostname in a platform zone. Without it the service is reachable only on the private network as `<name>.railway.internal`.                      |
-| `aliases`       | `[{ "hostname": "www.example.app", "zone": "example.app", "proxied": true }]`: more hostnames in any platform zone.                                    |
-| `port`          | The port the service listens on.                                                                                                                       |
-| `health_check`  | `false` turns off Railway's deployment health check (default `true`).                                                                                  |
-| `health_path`   | Health check path (default `/`); deployments also probe it publicly.                                                                                   |
-| `env`           | Plain configuration.                                                                                                                                   |
-| `secrets`       | Values from the repository's own Vault document `secret/apps/<owner>/<repo>/prd`: a list keeps each name, or `{ "ENV_NAME": "DOCUMENT_KEY" }` renames. |
-| `platform`      | Values the platform provides in `secret/platform/prd`: a list or a rename map, as for `secrets`.                                                       |
-| `observability` | `false` leaves out the OpenTelemetry variables (default `true`).                                                                                       |
-| `railway`       | `replicas`, `sleep`, `volume` (`{ "name", "mount_path" }`, created once), `start_command`, `draining_seconds`, `health_timeout_seconds`.               |
-| `database`      | `{ "replication_role": "<role>" }` creates a logical-replication role on the shared database. Keep its URL in the repository's own document.           |
+| Field           | Meaning                                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`         | `dockerfile` and `context` to build on every deployment. Exactly one of `build` or `image`.                                                              |
+| `image`         | A published image to run as it is (for example a vendor sidecar).                                                                                        |
+| `hostname`      | Public hostname in a platform zone. Without it the service is reachable only on the private network as `<name>.railway.internal`.                        |
+| `aliases`       | `[{ "hostname": "www.example.app", "zone": "example.app", "proxied": true }]`: more hostnames in an existing Cloudflare zone accessible to the deployer. |
+| `port`          | The port the service listens on.                                                                                                                         |
+| `health_check`  | `false` turns off Railway's deployment health check (default `true`).                                                                                    |
+| `health_path`   | Health check path (default `/`); deployments also probe it publicly.                                                                                     |
+| `env`           | Plain configuration.                                                                                                                                     |
+| `secrets`       | Values from the repository's own Vault document `secret/apps/<owner>/<repo>/prd`: a list keeps each name, or `{ "ENV_NAME": "DOCUMENT_KEY" }` renames.   |
+| `platform`      | Values the platform provides in `secret/platform/prd`: a list or a rename map, as for `secrets`.                                                         |
+| `observability` | `false` leaves out the OpenTelemetry variables (default `true`).                                                                                         |
+| `railway`       | `replicas`, `sleep`, `volume` (`{ "name", "mount_path" }`, created once), `start_command`, `draining_seconds`, `health_timeout_seconds`.                 |
+| `database`      | `{ "replication_role": "<role>" }` creates a logical-replication role on the shared database. Keep its URL in the repository's own document.             |
 
 Platform values: `DATABASE_URL` (shared PostgreSQL; use a schema of your own),
 `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,

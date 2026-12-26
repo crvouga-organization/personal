@@ -11,7 +11,11 @@ mock_provider "railway" {
   }
 }
 mock_provider "graphql" {}
-mock_provider "cloudflare" {}
+mock_provider "cloudflare" {
+  mock_data "cloudflare_zone" {
+    defaults = { id = "zone-other" }
+  }
+}
 mock_provider "planetscale" {}
 mock_provider "vault" {
   override_data {
@@ -26,7 +30,7 @@ mock_provider "vault" {
         RAILWAY_ENVIRONMENT_ID       = "12345678-1234-4234-8234-123456789013"
         RAILWAY_REGION               = "us-west2"
         PRIMARY_ZONE                 = "example.com"
-        ZONES                        = "{\"example.com\":\"zone-primary\",\"example.app\":\"zone-other\"}"
+        ZONES                        = "{\"example.com\":\"zone-primary\"}"
         IMAGE_REPOSITORY_PREFIX      = "ghcr.io/example/platform-"
         POSTGRES_ORGANIZATION        = "org"
         POSTGRES_DATABASE            = "db"
@@ -62,7 +66,7 @@ variables {
       web = {
         build       = { dockerfile = "./Dockerfile", context = "." }
         hostname    = "web.example.com"
-        aliases     = [{ hostname = "www.example.app", zone = "example.app", proxied = true }]
+        aliases     = [{ hostname = "www.example.app", zone = "example.app", proxied = true }, { hostname = "alt.example.com", zone = "example.com", proxied = false }]
         port        = 8080
         health_path = "/health"
         railway     = { sleep = false }
@@ -112,8 +116,12 @@ run "hosts_the_manifest" {
     error_message = "A service can opt out of telemetry and rename a secret."
   }
   assert {
-    condition     = cloudflare_dns_record.alias["www.example.app"].zone_id == "zone-other" && cloudflare_dns_record.alias["www.example.app"].proxied
-    error_message = "Aliases resolve their zone through the platform's zone map."
+    condition     = cloudflare_dns_record.alias["alt.example.com"].zone_id == "zone-primary" && length(data.cloudflare_zone.alias) == 1
+    error_message = "Known zones use the platform map without an API lookup."
+  }
+  assert {
+    condition     = cloudflare_dns_record.alias_verification["www.example.app"].zone_id == "zone-other" && cloudflare_dns_record.alias["www.example.app"].zone_id == "zone-other" && cloudflare_dns_record.alias["www.example.app"].proxied
+    error_message = "Aliases resolve existing application-owned zones."
   }
   assert {
     condition     = planetscale_postgres_branch_role.replication["sidecar"].name == "sidecar-replication" && planetscale_postgres_branch_role.replication["sidecar"].with_replication
