@@ -33,11 +33,13 @@ class Handler(BaseHTTPRequestHandler):
         elif "query Image" in request["query"]:
             assert variables["environmentId"] == environment_id
             result = {"serviceInstance": {"serviceId": service_id, "source": {"image": images[-1] if images else None}}}
+        elif "mutation Regions" in request["query"]:
+            assert "multiRegionConfig: $multiRegionConfig" in request["query"]
+            regions.append(variables["multiRegionConfig"])
+            result = {"serviceInstanceUpdate": True}
         elif "mutation Settings" in request["query"]:
             assert variables["environmentId"] == environment_id
             assert isinstance(variables["sleepApplication"], bool)
-            assert "multiRegionConfig: $multiRegionConfig" in request["query"]
-            regions.append(variables.pop("multiRegionConfig"))
             state.update(variables)
             writes.append(dict(variables))
             result = {"serviceInstanceUpdate": True}
@@ -60,7 +62,8 @@ try:
         source = (tofu_root / "modules/railway-service/main.tf").read_text()
         start = source.index("locals {")
         end = source.index('resource "railway_variable_collection"')
-        settings = source[start:end].replace("railway_service.this.id", "var.service_id")
+        source = source[start:end] + (tofu_root / "modules/railway-service/regions.tf").read_text()
+        settings = source.replace("railway_service.this.id", "var.service_id")
         (root / "main.tf").write_text(settings + """
 terraform {
   required_providers {

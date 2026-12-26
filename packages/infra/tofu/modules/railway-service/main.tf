@@ -53,7 +53,7 @@ locals {
     }
   GRAPHQL
   update_settings = <<-GRAPHQL
-    mutation Settings_${substr(sha256(var.image), 0, 12)}($serviceId: String!, $environmentId: String!, $healthcheckPath: String, $sleepApplication: Boolean!, $startCommand: String, $drainingSeconds: Int, $healthcheckTimeout: Int, $multiRegionConfig: JSON!) {
+    mutation Settings_${substr(sha256(var.image), 0, 12)}($serviceId: String!, $environmentId: String!, $healthcheckPath: String, $sleepApplication: Boolean!, $startCommand: String, $drainingSeconds: Int, $healthcheckTimeout: Int) {
       serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: {
         autoInstrumentationEnabled: false
         buildCommand: null
@@ -63,7 +63,6 @@ locals {
         healthcheckPath: $healthcheckPath
         healthcheckTimeout: $healthcheckTimeout
         ipv6EgressEnabled: false
-        multiRegionConfig: $multiRegionConfig
         overlapSeconds: null
         preDeployCommand: null
         preDeployTimeoutSeconds: null
@@ -85,7 +84,6 @@ resource "graphql_mutation" "settings" {
     serviceId          = railway_service.this.id
     environmentId      = var.environment_id
     healthcheckPath    = try(var.service.railway.health_check, true) ? try(var.service.railway.health_path, var.service.health_path, "/") : "null"
-    multiRegionConfig  = jsonencode({ (var.region) = { numReplicas = try(var.service.railway.replicas, 1) } })
     sleepApplication   = jsonencode(try(var.service.railway.sleep, true))
     startCommand       = try(var.service.railway.start_command, "null")
     drainingSeconds    = jsonencode(try(var.service.railway.draining_seconds, null))
