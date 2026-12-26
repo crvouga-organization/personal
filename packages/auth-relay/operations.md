@@ -147,6 +147,20 @@ The realm root generates `AUTH_CONSOLE_CLIENT_ID`, `AUTH_CONSOLE_CLIENT_SECRET`,
 
 Upstream, database, manager and console secret rotation require overlapping credentials/roles and a two-phase rollout. Established console sessions are opaque database-backed sessions and do not depend on an unchanged client secret, but an outstanding console code exchange can fail if its old secret is revoked early. No secret-overlap automation or live rotation test is claimed. Signing-key generations are managed through the realm root: activate a higher-priority key, retain the former verification key for the token lifetime plus JWKS cache/skew window, validate both, then retire separately. Never regenerate keys on startup. The pinned Keycloak provider requires managed realm name and internal ID to match.
 
+## Idle behavior
+
+The gateway runs cleanup on the next two minute ticks after traffic, then
+stops querying Postgres until another request arrives. Expired sessions,
+revocations and callback overlap limits are checked at request time. Physical
+row deletion and private client reconciliation can wait until traffic resumes.
+The gateway pool releases idle connections after ten seconds.
+
+The identity image starts with a 64 MiB Java heap and allows up to 512 MiB
+of heap plus native memory. Its pool keeps no minimum connections and limits
+connection lifetime to two minutes. Check cold sign-in latency, memory and
+database connection churn after rollout. Keycloak background jobs and the
+admin tunnel can still generate outbound traffic during quiet periods.
+
 ## Consistency, restart and recovery
 
 Runtime diagnostics follow the [shared service contract](../logger/README.md).
@@ -154,7 +168,7 @@ Every gateway response carries `X-Request-ID`; sign-in failure pages display the
 same reference. Search JSON events by that ID and deployment/replica. Callback
 steps identify transaction consumption, code exchange and session persistence;
 cleanup logs identify logins, sessions, limits or client reconciliation with a
-job ID, duration, safe cause and retry delay. Readiness reports database, identity
+job ID, duration, safe cause and retry interval during activity. Readiness reports database, identity
 discovery and UI assets separately. Gateway-to-Keycloak requests include the
 public HTTPS forwarding headers and correlation headers; no OAuth query, cookie,
 token, verifier, raw database error detail or personal subject is logged.

@@ -51,7 +51,12 @@ export async function provider(config: Config): Promise<oidc.Configuration> {
         ...init,
         headers: forwardedHeaders(config.origin, init.headers),
         body,
-        signal: AbortSignal.timeout(5000),
+        // Startup discovery may need to wake the private identity service.
+        signal: AbortSignal.timeout(
+          url.pathname.endsWith('/.well-known/openid-configuration')
+            ? 45000
+            : 5000
+        ),
         redirect: 'manual',
       })
     );
