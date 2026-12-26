@@ -121,6 +121,26 @@ test('polling waits for activation and fails closed on terminal failure, query f
   ).rejects.toThrow('timed out');
 });
 
+test('an empty rollout requires empty inventory and state after retirement', () => {
+  const config = { ...loadServicesConfig(), services: [] };
+  const input = {
+    selected: [],
+    ids: {},
+    tags: {},
+    changes: [],
+    startedAt: 123,
+  };
+  expect(rolloutTargets(input, config)).toEqual([]);
+  for (const stale of [
+    { ids: { example: 'id' } },
+    { tags: { example: 'tag' } },
+    { startedAt: NaN },
+  ])
+    expect(() => rolloutTargets({ ...input, ...stale }, config)).toThrow(
+      'Missing rollout'
+    );
+});
+
 test('rollout targets require a new deployment for changed variables even when the image tag is unchanged', () => {
   // The platform hosts no deployable services any more; inject one so the
   // rollout selection logic is still exercised.
@@ -144,6 +164,9 @@ test('rollout targets require a new deployment for changed variables even when t
     startedAt: 123,
     explicitSelection: true,
   };
+  expect(() =>
+    rolloutTargets({ ...input, selected: [], ids: {}, tags: {} }, config)
+  ).toThrow('Missing rollout');
   expect(rolloutTargets(input, config)[0]!.after).toBeUndefined();
   expect(
     rolloutTargets({ ...input, explicitSelection: false }, config)

@@ -127,9 +127,14 @@ export function rolloutTargets(
   },
   config = loadServicesConfig()
 ): Target[] {
-  if (!input.selected.length || !Number.isFinite(input.startedAt))
-    throw new Error('Missing rollout selection or start time');
   const services = deployableServices(config);
+  // Retirement can empty the services root. Require both state outputs to agree.
+  const empty =
+    !services.length &&
+    !Object.keys(input.ids).length &&
+    !Object.keys(input.tags).length;
+  if ((!input.selected.length && !empty) || !Number.isFinite(input.startedAt))
+    throw new Error('Missing rollout selection or start time');
   return input.selected
     .map((name) => {
       const service = services.find((service) => service.id === name);
