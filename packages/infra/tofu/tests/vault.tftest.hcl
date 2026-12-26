@@ -306,6 +306,8 @@ run "application_contract" {
   assert {
     condition = (
       strcontains(local.application_policies["app-deploy"], "secret/data/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}/*") &&
+      strcontains(local.application_policies["app-deploy"], "path \"secret/metadata/registry/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}\" { capabilities = [\"read\", \"update\"] }") &&
+      alltrue([for name, policy in local.application_policies : !strcontains(policy, "/metadata/registry/") if name != "app-deploy"]) &&
       !strcontains(local.application_policies["app-ci"], "deployer") &&
       !strcontains(local.application_policies["app-ci"], "/prd")
     )

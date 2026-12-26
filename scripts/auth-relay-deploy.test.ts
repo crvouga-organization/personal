@@ -232,6 +232,15 @@ test('relay retirement deletes only moved nonproduction resources before foundat
   expect(index).toBeLessThan(
     deploy.findIndex((step) => step.id === 'foundation')
   );
+  const login = deploy[index - 1]!;
+  expect(login.uses).toStartWith('hashicorp/vault-action@');
+  expect(login.with).toMatchObject({
+    method: 'jwt',
+    role: 'github-actions',
+    exportToken: true,
+  });
+  expect(login.if).toBe("steps.retirement.outputs.pending == 'true'");
+  expect(deploy[index]!.if).toBe(login.if);
   const run = deploy[index]!.run!;
   const filter = run.match(
     /show -json retire\.tfplan \| jq -e '([^']+)'/u

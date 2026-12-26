@@ -42,7 +42,7 @@ locals {
       path "${vault_mount.secret.path}/data/platform/+" { capabilities = ["read"] }
       path "${vault_mount.secret.path}/data/apps/${local.repository_path}/*" { capabilities = ["read"] }
       path "${vault_mount.secret.path}/data/registry/apps/${local.repository_path}" { capabilities = ["create", "update", "read"] }
-      path "${vault_mount.secret.path}/metadata/registry/apps/${local.repository_path}" { capabilities = ["read"] }
+      path "${vault_mount.secret.path}/metadata/registry/apps/${local.repository_path}" { capabilities = ["read", "update"] }
       path "auth/token/lookup-self" { capabilities = ["read"] }
     HCL
     # Any job of a repository: its own development values.
