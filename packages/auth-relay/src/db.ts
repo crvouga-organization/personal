@@ -4,7 +4,7 @@ import type { Config } from './config';
 export function database(config: Config): SQL {
   return new SQL({
     url: config.database,
-    // Four gateways share a small cluster with Keycloak, Vault and other apps.
+    // The gateway shares a small cluster with Keycloak, Vault and other apps.
     // Serialize each replica's queries and release idle connections so sign-in
     // bursts cannot reserve twelve slots just for the consoles.
     max: 1,

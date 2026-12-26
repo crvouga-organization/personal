@@ -4,6 +4,7 @@ import type { Config } from './config';
 import { database } from './db';
 import { provider } from './oidc';
 import { application } from './app';
+import { maintenanceWindow } from './maintenance-window';
 import { maintenance } from './maintenance';
 import { backgroundJob, relayLogger, step } from './telemetry';
 
@@ -18,10 +19,14 @@ async function start(config: Config) {
     }
   );
   const app = application({ config, db, oidc, log });
+  const activity = maintenanceWindow();
   const server = Bun.serve({
     hostname: config.developmentIdentity ? '127.0.0.1' : '0.0.0.0',
     port: Number(process.env['PORT'] ?? 8080),
-    fetch: app.fetch,
+    fetch(request) {
+      activity.recordRequest();
+      return app.fetch(request);
+    },
   });
   log.info('service_listening', { port: server.port });
   let job: Promise<void> | undefined;
@@ -30,6 +35,7 @@ async function start(config: Config) {
       log.warn('maintenance_skipped', { reason: 'previous_run_active' });
       return;
     }
+    if (!activity.takeTick()) return;
     job = backgroundJob(log, () => maintenance({ config, db })).finally(() => {
       job = undefined;
     });
