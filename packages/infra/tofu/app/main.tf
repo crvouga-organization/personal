@@ -88,7 +88,16 @@ module "internal_service" {
   variables      = local.variables[each.key]
 }
 
-# Additional hostnames in any zone the platform hosts.
+# Resolve existing application-owned zones without adopting their lifecycle.
+data "cloudflare_zone" "alias" {
+  for_each = toset([for alias in local.aliases : alias.zone if !contains(keys(local.zones), alias.zone)])
+  filter   = { name = each.key }
+}
+
+locals {
+  alias_zones = merge(local.zones, { for name, zone in data.cloudflare_zone.alias : name => zone.id })
+}
+
 resource "railway_custom_domain" "alias" {
   for_each       = local.aliases
   domain         = each.key
@@ -99,7 +108,7 @@ resource "railway_custom_domain" "alias" {
 
 resource "cloudflare_dns_record" "alias" {
   for_each = local.aliases
-  zone_id  = local.zones[each.value.zone]
+  zone_id  = local.alias_zones[each.value.zone]
   name     = each.key
   type     = "CNAME"
   content  = railway_custom_domain.alias[each.key].dns_record_value
@@ -109,7 +118,7 @@ resource "cloudflare_dns_record" "alias" {
 
 resource "cloudflare_dns_record" "alias_verification" {
   for_each = local.aliases
-  zone_id  = local.zones[each.value.zone]
+  zone_id  = local.alias_zones[each.value.zone]
   name     = railway_custom_domain.alias[each.key].verification_host_label
   type     = "TXT"
   content  = railway_custom_domain.alias[each.key].verification_record_value
