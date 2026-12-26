@@ -161,6 +161,12 @@ connection lifetime to two minutes. Check cold sign-in latency, memory and
 database connection churn after rollout. Keycloak background jobs and the
 admin tunnel can still generate outbound traffic during quiet periods.
 
+Startup discovery retries with backoff for up to two minutes: the first
+gateway request wakes the sleeping identity service, and Keycloak needs
+~15s to bootstrap before discovery answers, so a single attempt exits
+on `ECONNREFUSED`/`503` and Railway exhausts its restarts in seconds. After
+the deadline the gateway exits and Railway restarts it with a fresh window.
+
 ## Consistency, restart and recovery
 
 Runtime diagnostics follow the [shared service contract](../logger/README.md).

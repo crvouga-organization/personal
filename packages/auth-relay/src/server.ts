@@ -3,6 +3,7 @@ import { configuration } from './config';
 import type { Config } from './config';
 import { database } from './db';
 import { provider } from './oidc';
+import { discoverWithRetry } from './startup-discovery';
 import { application } from './app';
 import { maintenanceWindow } from './maintenance-window';
 import { maintenance } from './maintenance';
@@ -12,12 +13,19 @@ async function start(config: Config) {
   const log = relayLogger(config);
   const db = database(config);
   log.info('service_starting', { runtime: Bun.version, databasePoolMax: 1 });
-  const oidc = await step('startup.discovery', () => provider(config)).catch(
-    async (error: unknown) => {
-      await db.close();
-      throw error;
-    }
-  );
+  const oidc = await step('startup.discovery', () =>
+    discoverWithRetry(() => provider(config), {
+      onRetry: (error, attempt) => {
+        log.warn('startup_discovery_retry', {
+          attempt,
+          error: errorDetails(error),
+        });
+      },
+    })
+  ).catch(async (error: unknown) => {
+    await db.close();
+    throw error;
+  });
   const app = application({ config, db, oidc, log });
   const activity = maintenanceWindow();
   const server = Bun.serve({
