@@ -212,17 +212,32 @@ jobs:
         with:
           root: auth-hosting
           mode: prepare
-      - name: Stop retired relay services before deleting their tunnel
+      - name: Detect retired relay services
+        id: retirement
         if: steps.plan.outputs.apply == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          root=packages/infra/tofu/auth-hosting
-          state=$(tofu -chdir="$root" state list)
-          if ! grep -Eq '^module\.(admin_connector|broker|identity)\["nonproduction"\]' <<< "$state"; then
-            echo "No retired hosting remains."
-            exit 0
+          state=$(tofu -chdir=packages/infra/tofu/auth-hosting state list)
+          if grep -Eq '^module\.(admin_connector|broker|identity)\["nonproduction"\]' <<< "$state"; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Authenticate the relay retirement plan
+        if: steps.retirement.outputs.pending == 'true'
+        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+        with:
+          url: ${{ env.VAULT_ADDR }}
+          method: jwt
+          path: jwt
+          role: github-actions
+          jwtGithubAudience: ${{ env.VAULT_ADDR }}
+          exportToken: true
+      - name: Stop retired relay services before deleting their tunnel
+        if: steps.retirement.outputs.pending == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=packages/infra/tofu/auth-hosting
           # The root requires immutable image inputs even for a deletion-only plan.
           images=$(tofu -chdir="$root" show -json | jq -ce '
             [.values.root_module.child_modules[] | .resources[] |
