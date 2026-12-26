@@ -27,7 +27,9 @@ resource "railway_service" "this" {
     # graphql_mutation.image owns the image; see below. Railway reads a
     # volume back as null, so an imported service would otherwise plan a
     # replacement; a volume is set only when the service is created.
-    ignore_changes  = [source_image, volume]
+    # Railway 0.6.2 ignores replica updates. As for identity services,
+    # set regions on creation and let the settings mutation update them.
+    ignore_changes  = [source_image, volume, regions]
     prevent_destroy = true
     precondition {
       condition     = try(var.service.railway.volume, null) == null || try(var.service.railway.replicas, 1) == 1
@@ -51,7 +53,7 @@ locals {
     }
   GRAPHQL
   update_settings = <<-GRAPHQL
-    mutation Settings_${substr(sha256(var.image), 0, 12)}($serviceId: String!, $environmentId: String!, $healthcheckPath: String, $sleepApplication: Boolean!, $startCommand: String, $drainingSeconds: Int, $healthcheckTimeout: Int) {
+    mutation Settings_${substr(sha256(var.image), 0, 12)}($serviceId: String!, $environmentId: String!, $healthcheckPath: String, $sleepApplication: Boolean!, $startCommand: String, $drainingSeconds: Int, $healthcheckTimeout: Int, $multiRegionConfig: JSON!) {
       serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: {
         autoInstrumentationEnabled: false
         buildCommand: null
@@ -61,6 +63,7 @@ locals {
         healthcheckPath: $healthcheckPath
         healthcheckTimeout: $healthcheckTimeout
         ipv6EgressEnabled: false
+        multiRegionConfig: $multiRegionConfig
         overlapSeconds: null
         preDeployCommand: null
         preDeployTimeoutSeconds: null
@@ -82,6 +85,7 @@ resource "graphql_mutation" "settings" {
     serviceId          = railway_service.this.id
     environmentId      = var.environment_id
     healthcheckPath    = try(var.service.railway.health_check, true) ? try(var.service.railway.health_path, var.service.health_path, "/") : "null"
+    multiRegionConfig  = jsonencode({ (var.region) = { numReplicas = try(var.service.railway.replicas, 1) } })
     sleepApplication   = jsonencode(try(var.service.railway.sleep, true))
     startCommand       = try(var.service.railway.start_command, "null")
     drainingSeconds    = jsonencode(try(var.service.railway.draining_seconds, null))
