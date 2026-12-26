@@ -16,6 +16,7 @@ environment_id = "00000000-0000-4000-8000-000000000002"
 state = {"serviceId": service_id, "environmentId": environment_id}
 writes = []
 images = []
+regions = []
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -32,6 +33,10 @@ class Handler(BaseHTTPRequestHandler):
         elif "query Image" in request["query"]:
             assert variables["environmentId"] == environment_id
             result = {"serviceInstance": {"serviceId": service_id, "source": {"image": images[-1] if images else None}}}
+        elif "mutation Regions" in request["query"]:
+            assert "multiRegionConfig: $multiRegionConfig" in request["query"]
+            regions.append(variables["multiRegionConfig"])
+            result = {"serviceInstanceUpdate": True}
         elif "mutation Settings" in request["query"]:
             assert variables["environmentId"] == environment_id
             assert isinstance(variables["sleepApplication"], bool)
@@ -57,13 +62,15 @@ try:
         source = (tofu_root / "modules/railway-service/main.tf").read_text()
         start = source.index("locals {")
         end = source.index('resource "railway_variable_collection"')
-        settings = source[start:end].replace("railway_service.this.id", "var.service_id")
+        source = source[start:end] + (tofu_root / "modules/railway-service/regions.tf").read_text()
+        settings = source.replace("railway_service.this.id", "var.service_id")
         (root / "main.tf").write_text(settings + """
 terraform {
   required_providers {
     graphql = { source = "sullivtr/graphql", version = "= 2.6.2" }
   }
 }
+variable "region" { default = "us-west2" }
 variable "service_id" { type = string }
 variable "environment_id" { type = string }
 variable "service" { type = any }
@@ -138,6 +145,12 @@ provider "graphql" { url = "http://127.0.0.1:PORT/graphql" }
         assert state["drainingSeconds"] is None
         assert state["healthcheckTimeout"] is None
         run("plan", "-detailed-exitcode", "-input=false")
+        for count in (2, 1):
+            inputs["service"]["railway"]["replicas"] = count
+            (root / "inputs.auto.tfvars.json").write_text(json.dumps(inputs))
+            run("apply", "-auto-approve", "-input=false")
+            assert regions[-1] == {"us-west2": {"numReplicas": count}}
+            run("plan", "-detailed-exitcode", "-input=false")
         print("PASS: Railway settings apply, stable plan, detect drift, repair, image via serviceConnect, clear command, stable plan")
 finally:
     server.shutdown()

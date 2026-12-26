@@ -190,6 +190,7 @@ test('CI-only edits do not roll the identity service; auth runtime dependencies 
       false
     );
   for (const path of [
+    'packages/infra/tofu/modules/railway-service/main.tf',
     'packages/admin-ui/src/theme.ts',
     'packages/logger/src/index.ts',
     'bun.lock',

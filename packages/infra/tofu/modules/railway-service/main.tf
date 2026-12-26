@@ -27,7 +27,9 @@ resource "railway_service" "this" {
     # graphql_mutation.image owns the image; see below. Railway reads a
     # volume back as null, so an imported service would otherwise plan a
     # replacement; a volume is set only when the service is created.
-    ignore_changes  = [source_image, volume]
+    # Railway 0.6.2 ignores replica updates. As for identity services,
+    # set regions on creation and let the settings mutation update them.
+    ignore_changes  = [source_image, volume, regions]
     prevent_destroy = true
     precondition {
       condition     = try(var.service.railway.volume, null) == null || try(var.service.railway.replicas, 1) == 1
