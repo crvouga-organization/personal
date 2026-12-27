@@ -3,12 +3,61 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import { loadServicesConfig } from '../packages/infra/lib/services';
 
 const workflow = parse(
   readFileSync(join(import.meta.dir, '../.github/workflows/app.yml'), 'utf8')
 );
 const { manifest, retire } = workflow.jobs;
 const gate = manifest.steps.find((step: { id?: string }) => step.id === 'read');
+
+test('historical hosting cannot acquire new allocations or callers', () => {
+  const config = loadServicesConfig();
+  expect(config.applications).toEqual({
+    workflow: '.github/workflows/app.yml',
+    state_bucket: ['crvouga', 'application', 'state'].join('-'),
+    ref: 'refs/heads/main',
+    default_branches: ['main', 'master'],
+  });
+  expect(
+    config.postgres?.projects.map(({ id, purpose }) => [id, purpose])
+  ).toEqual([['openbao', 'openbao-storage']]);
+  expect(
+    config.object_stores?.map(({ id, namespaces, key_prefix }) => [
+      id,
+      namespaces,
+      key_prefix,
+    ])
+  ).toEqual([
+    ['development', ['dev'], undefined],
+    ['production', ['prd'], undefined],
+  ]);
+  expect(Object.keys(config.auth_relay?.instances ?? {})).toEqual([
+    'production',
+  ]);
+  expect([...(config.observability?.ingest_scopes ?? [])].sort()).toEqual([
+    'logs:write',
+    'metrics:write',
+    'traces:write',
+  ]);
+});
+
+test('the retirement login exports only its five backend inputs', () => {
+  const logins = retire.steps.filter((step: { uses?: string }) =>
+    step.uses?.startsWith('hashicorp/vault-action@')
+  );
+  expect(logins).toHaveLength(1);
+  const login = logins[0].with;
+  expect(login.role).toBe(['app', 'deploy'].join('-'));
+  const path = ['secret', 'data', 'platform', 'deployer'].join('/');
+  expect(login.secrets.trim().split(/\s*;\s*/)).toEqual([
+    `${path} STATE_BUCKET | STATE_BUCKET`,
+    `${path} STATE_ENDPOINT | STATE_ENDPOINT`,
+    `${path} STATE_ACCESS_KEY_ID | AWS_ACCESS_KEY_ID`,
+    `${path} STATE_SECRET_ACCESS_KEY | AWS_SECRET_ACCESS_KEY`,
+    `${path} STATE_PASSPHRASE | TF_VAR_state_passphrase`,
+  ]);
+});
 
 function run(event: string, ref: string, names = '') {
   const dir = mkdtempSync(join(tmpdir(), 'hosting-freeze-'));

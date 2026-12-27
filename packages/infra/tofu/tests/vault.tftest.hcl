@@ -338,10 +338,20 @@ run "only_manual_retirement_can_access_legacy_state" {
   }
   assert {
     condition = (
-      jsondecode(vault_kv_secret_v2.deployer.data_json).STATE_PASSPHRASE == "fixture-application-state-passphrase" &&
-      vault_kv_secret_v2.platform["prd"].name == "platform/prd" &&
-      alltrue([for key in keys(jsondecode(vault_kv_secret_v2.platform["prd"].data_json)) : contains(local.platform_keys, key)])
+      toset(keys(vault_kv_secret_v2.platform)) == toset(["dev", "prd"]) &&
+      toset(local.platform_keys) == toset([
+        "DATABASE_URL", "S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",
+        "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS", "OTEL_RESOURCE_ATTRIBUTES",
+      ]) &&
+      alltrue([for scope, document in vault_kv_secret_v2.platform :
+        document.name == "platform/${scope}" &&
+        alltrue([for key in keys(jsondecode(document.data_json)) : contains(local.platform_keys, key)])
+      ])
     )
+    error_message = "Keep the historical documents limited to their existing scopes and keys."
+  }
+  assert {
+    condition     = jsondecode(vault_kv_secret_v2.deployer.data_json).STATE_PASSPHRASE == "fixture-application-state-passphrase"
     error_message = "Preserve the existing deployment and historical KV documents for recovery."
   }
   assert {
