@@ -12,7 +12,7 @@ added, changed or retired.
   "services": {
     "web": {
       "build": { "dockerfile": "./Dockerfile", "context": "." },
-      "hostname": "web.chrisvouga.dev",
+      "hostname": "web.example.test",
       "port": 8080,
       "health_path": "/health",
       "env": { "PORT": "8080" },

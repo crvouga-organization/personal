@@ -147,10 +147,6 @@ locals {
   }
 }
 
-moved {
-  from = random_password.pickflix
-  to   = random_password.application
-}
 resource "random_password" "application" {
   for_each = toset([for key in local.config.vault.kv_keys : key.name if try(key.generated, false)])
   length   = 48
