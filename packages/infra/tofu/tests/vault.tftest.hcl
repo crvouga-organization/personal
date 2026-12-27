@@ -1,6 +1,6 @@
 mock_provider "vault" {
   mock_data "vault_kv_secret_v2" {
-    defaults = { data = { NIX_CACHE_PRIVATE_KEY_PEM = "mock-existing-key" } }
+    defaults = { data = { EXISTING_FIELD = "current", DB_CONNECTION_URI = "current" } }
   }
 }
 mock_provider "random" {}
@@ -130,7 +130,7 @@ variables {
   cloudflare_account_id = "test-account-id"
   admin_passwords       = { crvouga = "test-password" }
   secrets = {
-    dev = merge({ S3_BUCKET = "dev-bucket", TURBO_TOKEN = "retired-token", TURBO_API = "https://retired.invalid", TURBO_TEAM = "retired-team", TURBO_CACHE = "remote:rw" }, {
+    dev = merge({ EXISTING_FIELD = "preserve", S3_BUCKET = "dev-bucket", TURBO_TOKEN = "retired-token", TURBO_API = "https://retired.invalid", TURBO_TEAM = "retired-team", TURBO_CACHE = "remote:rw" }, {
       for key in jsondecode(file("../modules/inventory/inventory.tf.json")).locals.inventory.vault.kv_keys : key.name => "test-${key.name}" if try(key.required, false) && !try(key.generated, false) && contains(key.configs, "dev")
     })
     prd = merge(
@@ -249,6 +249,29 @@ run "reject_blank_google_client_secret" {
     }
   }
   expect_failures = [vault_kv_secret_v2.personal["prd"]]
+}
+
+run "existing_inputs_remain_config_scoped" {
+  command = plan
+  assert {
+    condition = (
+      jsondecode(vault_kv_secret_v2.personal["dev"].data_json).EXISTING_FIELD == "preserve" &&
+      !contains(keys(jsondecode(vault_kv_secret_v2.personal["prd"].data_json)), "EXISTING_FIELD") &&
+      alltrue([for config, lookup in data.vault_kv_secret_v2.existing :
+        lookup.mount == "secret" && lookup.name == vault_kv_secret_v2.personal[config].name
+      ])
+    )
+    error_message = "Keep existing operator fields in the same document and inspect only top-level names."
+  }
+}
+
+run "reject_stale_input_absent_from_this_config" {
+  command = plan
+  override_data {
+    target = data.vault_kv_secret_v2.existing["dev"]
+    values = { data = { OTHER_FIELD = "unrelated" } }
+  }
+  expect_failures = [vault_kv_secret_v2.personal["dev"]]
 }
 
 run "retired_cache_credentials_are_filtered_from_stale_inputs" {

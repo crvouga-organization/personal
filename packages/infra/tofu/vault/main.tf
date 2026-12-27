@@ -208,20 +208,44 @@ locals {
   }
 }
 
-resource "vault_kv_secret_v2" "personal" {
+# The adopted documents must already exist. OpenBao requires a KV read to
+# enumerate fields. Only keys enter the check, scoped to the same document.
+data "vault_kv_secret_v2" "existing" {
   for_each = toset(local.vault.kv.configs)
-  mount    = vault_mount.secret.path
+  mount    = local.vault.kv.mount
   name     = "${local.vault.kv.project}/${each.key}"
-  # Exclude retired inputs even when an older complete secrets export still
-  # contains them. Do not remove unrelated application values from that export.
-  data_json = jsonencode(merge({
-    for name, value in var.secrets[each.key] : name => value
-    if !contains(["TURBO_TOKEN", "TURBO_API", "TURBO_TEAM", "FLEET_ADMIN_TOKEN", "FLEET_SESSION_SECRET", "FLEET_ROLE_TOKEN_HASHES", "MOCKINGBIRD_FLEET_OPERATOR_TOKEN",
-      "CLIPROXY_FLEET_CLIENT_API_KEY", "CLIPROXY_FLEET_MANAGEMENT_KEY", "CLIPROXY_FLEET_RESTIC_PASSWORD"
-    ], name)
-  }, local.managed_values[each.key]))
+}
+
+locals {
+  personal_inputs = {
+    for config in local.vault.kv.configs : config => {
+      for name, value in var.secrets[config] : name => value
+      if !contains(["TURBO_TOKEN", "TURBO_API", "TURBO_TEAM"], name)
+    }
+  }
+  # A complete operator document may contain older, unregistered fields.
+  # Keep those inputs without allowing a stale export to add retired ones.
+  accepted_input_keys = {
+    for config in local.vault.kv.configs : config => setunion(
+      toset(keys(data.vault_kv_secret_v2.existing[config].data)),
+      toset([for key in local.vault.kv_keys : key.name if contains(key.configs, config)]),
+      local.required_input_keys[config],
+      toset(keys(local.managed_values[config]))
+    )
+  }
+}
+
+resource "vault_kv_secret_v2" "personal" {
+  for_each  = toset(local.vault.kv.configs)
+  mount     = vault_mount.secret.path
+  name      = "${local.vault.kv.project}/${each.key}"
+  data_json = jsonencode(merge(local.personal_inputs[each.key], local.managed_values[each.key]))
   lifecycle {
     prevent_destroy = true
+    precondition {
+      condition     = length(setsubtract(toset(keys(local.personal_inputs[each.key])), local.accepted_input_keys[each.key])) == 0
+      error_message = "Unexpected new fields in ${each.key}. Check for a stale export and declare new infrastructure inputs in the inventory."
+    }
     precondition {
       condition = alltrue([for name in local.required_input_keys[each.key] :
         try(trimspace(var.secrets[each.key][name]) != "", false)
