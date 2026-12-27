@@ -5,10 +5,6 @@
       "id": "83db052d18159889dd290724ac7d52d9/94fce9b16f83f6e51f6c77f970dfa62b"
     },
     {
-      "to": "cloudflare_dns_record.redirect",
-      "id": "83db052d18159889dd290724ac7d52d9/caae6067f09672b8c4c23dd1acc9ba97"
-    },
-    {
       "to": "cloudflare_r2_bucket.shared[\"development\"]",
       "id": "2698e76355a8c8d1ee21e15fa9fd44f7/crvouga-development/default"
     },
@@ -51,10 +47,6 @@
     {
       "to": "module.vault_service.railway_variable_collection.this",
       "id": "b254e483-1773-4947-bdd0-6d0300436e97:production:PORT:DB_CONNECTION_URI:BAO_API_ADDR"
-    },
-    {
-      "to": "cloudflare_ruleset.redirects",
-      "id": "zones/83db052d18159889dd290724ac7d52d9/0f4a4b7e7e63431cbce6a2bb2cee3aa7"
     }
   ]
 }

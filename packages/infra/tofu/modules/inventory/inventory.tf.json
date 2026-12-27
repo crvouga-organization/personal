@@ -7,18 +7,8 @@
           "manage_zone": false,
           "records": {},
           "dnssec_status": "disabled",
-          "web_usage": "required",
-          "https": [
-            {
-              "url": "https://chrisvouga.dev/",
-              "status": 301,
-              "location": "https://www.chrisvouga.dev/"
-            },
-            {
-              "url": "https://www.chrisvouga.dev/",
-              "status": 200
-            }
-          ],
+          "web_usage": "external",
+          "https": [],
           "availability": "critical",
           "existing_zone_id": "83db052d18159889dd290724ac7d52d9",
           "nameservers": ["carioca.ns.cloudflare.com", "dan.ns.cloudflare.com"],
@@ -100,7 +90,6 @@
         },
         "network_error_logging": true,
         "dnssec_status": "disabled",
-        "placeholder_ipv4": "192.0.2.1",
         "dns": {
           "records": {
             "links.resend.chrisvouga.dev_CNAME": {
@@ -142,17 +131,9 @@
             }
           }
         },
-        "redirects": [
-          {
-            "from": "chrisvouga.dev",
-            "to": "www.chrisvouga.dev",
-            "status": 301
-          }
-        ],
         "custom_rulesets": {},
         "additional_tunnels": {},
-        "bundled_workers": {},
-        "redirect_ruleset_name": "Redirect rules ruleset"
+        "bundled_workers": {}
       },
       "railway": {
         "project": "personal",

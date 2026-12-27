@@ -265,35 +265,16 @@ removed {
   lifecycle { destroy = false }
 }
 
-resource "cloudflare_dns_record" "redirect" {
-  zone_id = cloudflare_zone.primary.id
-  name    = local.config.zone
-  type    = "A"
-  content = local.config.cloudflare.placeholder_ipv4
-  ttl     = 1
-  proxied = true
+# Release the existing website records from state without changing Cloudflare.
+# The website owner imports the same objects after both entries have left state.
+removed {
+  from = cloudflare_dns_record.redirect
+  lifecycle { destroy = false }
 }
 
-resource "cloudflare_ruleset" "redirects" {
-  zone_id = cloudflare_zone.primary.id
-  name    = local.config.cloudflare.redirect_ruleset_name
-  kind    = "zone"
-  phase   = "http_request_dynamic_redirect"
-  rules = [for redirect in local.config.cloudflare.redirects : {
-    action      = "redirect"
-    expression  = "(http.host eq \"${redirect.from}\")"
-    description = "Redirect ${redirect.from}"
-    enabled     = true
-    action_parameters = {
-      from_value = {
-        status_code           = redirect.status
-        preserve_query_string = true
-        target_url = {
-          expression = "concat(\"https://${try(redirect.to, null) != null ? redirect.to : one([for service in local.config.services : service.hostname if service.id == redirect.to_service])}\", http.request.uri.path)"
-        }
-      }
-    }
-  }]
+removed {
+  from = cloudflare_ruleset.redirects
+  lifecycle { destroy = false }
 }
 
 resource "cloudflare_ruleset" "custom" {
