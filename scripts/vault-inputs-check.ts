@@ -20,6 +20,10 @@ const inventory = JSON.parse(
 
 const raw = process.env['TF_VAR_vault_inputs'];
 if (!raw) {
+  if (process.env['VAULT_INPUTS_REQUIRED'] === 'true') {
+    console.error('Missing TOFU_VAULT_INPUTS for the main branch check.');
+    process.exit(1);
+  }
   console.log(
     'TF_VAR_vault_inputs is not set; skipping the vault inputs check.'
   );

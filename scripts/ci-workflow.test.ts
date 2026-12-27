@@ -35,6 +35,37 @@ test('no repository can call CI or publish through this platform', () => {
   ).toBe(false);
 });
 
+test('the repository check validates the supplied Vault inputs and fails closed on main', () => {
+  const step = workflow.jobs.repository.steps.find(
+    (s: { run?: string }) => s.run === 'bun run check:vault-inputs'
+  );
+  expect(step.env.TF_VAR_vault_inputs).toBe('${{ secrets.TOFU_VAULT_INPUTS }}');
+  expect(step.env.VAULT_INPUTS_REQUIRED).toBe(
+    "${{ github.event_name == 'push' }}"
+  );
+  expect(step.env.VAULT_INPUTS_STRICT).toBe(
+    "${{ needs.changes.outputs.vault_inputs == 'true' }}"
+  );
+  const check = (input: string, required: boolean) =>
+    Bun.spawnSync([process.execPath, 'scripts/vault-inputs-check.ts'], {
+      cwd: join(import.meta.dirname, '..'),
+      env: {
+        TF_VAR_vault_inputs: input,
+        VAULT_INPUTS_REQUIRED: String(required),
+        VAULT_INPUTS_STRICT: 'true',
+      },
+    });
+  expect(check('', false).exitCode).toBe(0);
+  expect(check('', true).exitCode).toBe(1);
+  const incomplete = check(
+    JSON.stringify({ secrets: { dev: {}, prd: { TOKEN: 'do-not-log' } } }),
+    true
+  );
+  expect(incomplete.exitCode).toBe(1);
+  expect(incomplete.stderr.toString()).toContain('missing required fields');
+  expect(incomplete.stderr.toString()).not.toContain('do-not-log');
+});
+
 test('optional integrations cannot suppress core checks or require production credentials', () => {
   const optional = workflow.jobs.optional.steps.filter((s: { name: string }) =>
     /optional/i.test(s.name)
