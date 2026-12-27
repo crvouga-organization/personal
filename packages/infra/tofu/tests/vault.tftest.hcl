@@ -303,7 +303,7 @@ run "no_foreign_tunnel_or_worker_credentials" {
   }
 }
 
-run "application_contract" {
+run "only_manual_retirement_can_access_legacy_state" {
   command = plan
   override_resource {
     target = vault_jwt_auth_backend.github
@@ -315,26 +315,34 @@ run "application_contract" {
       vault_kv_secret_v2.platform["prd"].name == "platform/prd" &&
       alltrue([for key in keys(jsondecode(vault_kv_secret_v2.platform["prd"].data_json)) : contains(local.platform_keys, key)])
     )
-    error_message = "Publish deployment credentials and only the shared platform values."
+    error_message = "Preserve the existing deployment and historical KV documents for recovery."
   }
   assert {
     condition = (
-      vault_jwt_auth_backend_role.application["app-deploy"].bound_claims.job_workflow_ref == "crvouga-organization/personal/.github/workflows/app.yml@refs/heads/main,crvouga/personal/.github/workflows/app.yml@refs/heads/main" &&
-      vault_jwt_auth_backend_role.application["stack"].bound_claims.job_workflow_ref == "crvouga-organization/personal/.github/workflows/stack.yml@refs/heads/main,crvouga/personal/.github/workflows/stack.yml@refs/heads/main" &&
-      !contains(keys(vault_jwt_auth_backend_role.application["app-ci"].bound_claims), "job_workflow_ref") &&
-      alltrue([for role in vault_jwt_auth_backend_role.application : role.claim_mappings == tomap({ repository = "repository" })])
+      toset(keys(vault_jwt_auth_backend_role.application)) == toset(["app-deploy"]) &&
+      toset(keys(vault_generic_endpoint.application_policy)) == toset(["app-deploy"]) &&
+      vault_jwt_auth_backend_role.application["app-deploy"].bound_claims == tomap({
+        repository       = "crvouga-organization/*,crvouga/*"
+        job_workflow_ref = "crvouga-organization/personal/.github/workflows/app.yml@refs/heads/main,crvouga/personal/.github/workflows/app.yml@refs/heads/main"
+        event_name       = "workflow_dispatch"
+        ref_type         = "branch"
+        ref              = "refs/heads/main,refs/heads/master"
+      }) &&
+      vault_jwt_auth_backend_role.application["app-deploy"].claim_mappings == tomap({ repository = "repository" }) &&
+      vault_jwt_auth_backend_role.application["app-deploy"].token_no_default_policy &&
+      toset(vault_jwt_auth_backend_role.application["app-deploy"].token_policies) == toset(["app-deploy"])
     )
-    error_message = "Deployment credentials go only to the platform's own reusable workflows."
+    error_message = "Only manual default-branch retirement through the pinned workflow may access the retirement policy."
   }
   assert {
-    condition = (
-      strcontains(local.application_policies["app-deploy"], "secret/data/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}/*") &&
-      strcontains(local.application_policies["app-deploy"], "path \"secret/metadata/registry/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}\" { capabilities = [\"read\", \"update\"] }") &&
-      alltrue([for name, policy in local.application_policies : !strcontains(policy, "/metadata/registry/") if name != "app-deploy"]) &&
-      !strcontains(local.application_policies["app-ci"], "deployer") &&
-      !strcontains(local.application_policies["app-ci"], "/prd")
+    condition = trimspace(local.application_policies["app-deploy"]) == trimspace(<<-HCL
+      path "secret/data/platform/deployer" { capabilities = ["read"] }
+      path "secret/data/registry/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}" { capabilities = ["create", "update", "read"] }
+      path "secret/metadata/registry/apps/{{identity.entity.aliases.auth_jwt_fixture.metadata.repository}}" { capabilities = ["read", "update"] }
+      path "auth/token/lookup-self" { capabilities = ["read"] }
+    HCL
     )
-    error_message = "Each repository reaches only its own documents; CI reads development values only."
+    error_message = "Retirement needs only the deployer document, the caller's registry and token lookup."
   }
   assert {
     condition = alltrue([for name, policy in vault_generic_endpoint.application_policy :
@@ -344,19 +352,8 @@ run "application_contract" {
     ])
     error_message = "Application policies template the <owner>/<repo> claim, which OpenBao accepts only when the policy allows slashes."
   }
-  assert {
-    condition = (
-      vault_jwt_auth_backend_role.application["app-release"].bound_claims.ref == "refs/heads/main,refs/heads/master" &&
-      vault_jwt_auth_backend_role.application["app-release"].bound_claims.ref_type == "branch" &&
-      !strcontains(local.application_policies["app-release"], "deployer") &&
-      !strcontains(local.application_policies["app-release"], "platform/+")
-    )
-    error_message = "Default-branch workflows read their own and shared values, never deployment credentials."
-  }
 }
 
-# Only the infrastructure repository reads the platform's own documents; other
-# repositories use the application roles.
 run "platform_roles_bind_only_the_infrastructure_repository" {
   command = plan
   assert {

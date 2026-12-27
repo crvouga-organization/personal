@@ -240,7 +240,6 @@ export type TunnelSpec = {
 export type ApplicationsConfig = {
   readonly state_bucket: string;
   readonly workflow: string;
-  readonly stack_workflow: string;
   readonly default_branches: readonly string[];
   readonly ref: string;
 };

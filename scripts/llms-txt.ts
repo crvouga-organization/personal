@@ -87,10 +87,6 @@ const BOUNDARY: Record<'local' | 'cloud', readonly string[]> = {
 const APPLICATION_DATABASE_SECRET = 'DATABASE_URL';
 /** Where the application Vault roles and shared platform values are declared. */
 const APP_VAULT = 'packages/infra/tofu/vault/applications.tf';
-const APP_ROLES = { ci: 'app-ci', release: 'app-release' } as const;
-/** Every repository's own Vault documents, by GitHub OIDC repository claim. */
-const APP_PROJECT = 'apps/<owner>/<repo>';
-
 type Context = {
   config: InfraConfig;
   scripts: Record<string, string>;
@@ -171,27 +167,9 @@ function policyPaths(ctx: Context, policy: string): string[] {
   return paths;
 }
 
-function oidcSecrets(
-  ctx: Context,
-  entries: readonly (readonly [project: string, key: string])[]
-): string {
-  const { kv } = need(ctx.config.vault, 'vault');
-  const paths = entries.map(([project]) => `${kv.mount}/data/${project}/dev`);
-  const width = Math.max(...paths.map((p) => p.length));
-  return entries
-    .map(([, key], i) => {
-      const sep = i === entries.length - 1 ? '' : ' ;';
-      return `${paths[i]!.padEnd(width)} ${key} | ${key}${sep}`;
-    })
-    .join('\n');
-}
-
-/** Application roles and shared values, checked against the Vault root. */
+/** Historical shared keys retained for operator recovery. */
 function appVault(): { platformKeys: string[] } {
   const source = read(APP_VAULT);
-  for (const role of Object.values(APP_ROLES))
-    if (!new RegExp(`^\\s+${role}\\s+=`, 'm').test(source))
-      fail(`${APP_VAULT} declares no ${role} role`);
   const list = need(
     /platform_keys\s*=\s*\[([^\]]*)\]/.exec(source)?.[1],
     `platform_keys in ${APP_VAULT}`
@@ -218,7 +196,6 @@ function values(ctx: Context): Record<string, string> {
     ),
     'postgres.projects OpenBao storage entry'
   );
-  const org = need(config.github?.org, 'github.org');
   const applications = need(config.applications, 'applications');
   appVault();
   return {
@@ -235,7 +212,6 @@ function values(ctx: Context): Record<string, string> {
     localGuideUrl: `${guideBase}/${GUIDES.local.root}`,
     cloudGuideUrl: `${guideBase}/${GUIDES.cloud.root}`,
     zone: config.zone,
-    githubOrg: org,
     vaultAddr: vaultAddr(config),
     kvMount: vault.kv.mount,
     kvProject: vault.kv.project,
@@ -260,9 +236,6 @@ function values(ctx: Context): Record<string, string> {
     railwayRegion: config.railway.region,
     imagePrefix: imagePrefix(config),
     ghcrPattern: `ghcr.io/${config.image_owner}/${imagePrefix(config)}-<name>`,
-    appProject: APP_PROJECT,
-    appCiRole: APP_ROLES.ci,
-    appReleaseRole: APP_ROLES.release,
     appWorkflow: need(applications.workflow, 'applications.workflow'),
     appDefaultBranches: applications.default_branches.map(code).join(' / '),
     appStateBucket: need(
@@ -358,30 +331,9 @@ function blocks(ctx: Context): Record<string, string> {
     vaultYaml: stringifyYaml({
       addr: v.vaultAddr,
       mount: vault.kv.mount,
-      project: APP_PROJECT,
+      project: vault.kv.project,
       config: 'dev',
     }).trimEnd(),
-    oidcExample: [
-      'permissions:',
-      '  id-token: write',
-      '  contents: read',
-      '',
-      'steps:',
-      '  - uses: hashicorp/vault-action@v4',
-      '    with:',
-      `      url: ${v.vaultAddr}`,
-      '      method: jwt',
-      `      path: ${v.jwtPath}`,
-      `      role: ${APP_ROLES.ci}`,
-      `      jwtGithubAudience: ${v.vaultAddr}`,
-      '      secrets: |',
-      ...oidcSecrets(ctx, [
-        ['platform', APPLICATION_DATABASE_SECRET],
-        [APP_PROJECT, 'SOME_KEY'],
-      ])
-        .split('\n')
-        .map((l) => `        ${l}`),
-    ].join('\n'),
     buckets: table(
       ['Vault config', 'Bucket'],
       need(config.object_stores, 'object_stores').map((o) => [
