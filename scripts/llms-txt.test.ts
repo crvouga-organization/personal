@@ -34,3 +34,29 @@ test('the guides do not route application requests through this repository', () 
     expect(renderGuide(id)).not.toMatch(/gh issue create|\[[a-z-]+\] <id> —/i);
   }
 });
+
+test('the cloud guide preserves operator recovery without shared onboarding', () => {
+  const guide = renderGuide('cloud');
+  expect(guide).toContain('Applications manage their own databases');
+  expect(guide).toContain('Applications own their buckets');
+  expect(guide).toContain('Projects must use their own identity provider');
+  expect(guide).toContain(
+    'independent ingest credentials or disable telemetry'
+  );
+  expect(guide).toContain('GET /agent/v1/clients');
+  expect(guide).toContain('manual retirement');
+  expect(guide).toContain(config.applications!.state_bucket);
+  for (const store of config.object_stores ?? []) {
+    expect(guide).toContain(store.bucket!);
+  }
+
+  expect(guide).not.toMatch(
+    /shared platform value|app-specific allocation|db:migrate|prefix every key|apps partition|method:\s*['"]PUT['"]/i
+  );
+  expect(guide).not.toMatch(
+    /register from another project|auth-registration\.json|auth-relay-agent\.ts register|(?:PUT|DELETE) \/agent\/v1|hashicorp\/vault-action/i
+  );
+  expect(guide).not.toMatch(
+    /every project shares|send .*to the shared stack|send telemetry from your project/i
+  );
+});

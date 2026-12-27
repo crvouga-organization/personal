@@ -229,7 +229,7 @@ jobs as the only deployment signal.
 
 The `auth-hosting` root owns the public Bun/Hono UI/API gateway and private Keycloak services for the single production instance, with one gateway replica, one Keycloak replica and one admin-tunnel connector replica. Every Railway service sleeps when idle. `auth` owns each independent realm, Google upstream, signing keys and the two bootstrap system clients. Consuming applications and exact allowed callbacks are registered in the Google-protected UI and stored as runtime data in isolated PostgreSQL schemas, never in an inventory project allowlist. `foundation/auth-relay.tf` owns their restricted roles, schemas and schema-scoped Atlas definitions in the existing shared database. The Vault root stores setup/system/database credentials; it reuses the existing Google credential inputs. No Google secrets reach consuming applications.
 
-The [Deploy workflow](../../../.github/workflows/deploy.yml) applies the roots in order once `auth_relay.enabled` is true (and the gateway/Vault projection once `auth_relay.live` is true); the `auth` root reaches Keycloak's private admin API only through the foundation-owned Cloudflare Tunnel and Access application. Use `bun run infra:auth` and `bun run infra:auth-hosting`; the realm state uses the encrypted key `auth-production.tfstate`. The feature stays disabled until [operations/adoption gates](../../auth-relay/operations.md) and [acceptance](../../auth-relay/acceptance.md) pass. The [integration recipe](../../auth-relay/README.md) describes UI registration and framework-neutral OIDC settings. Runtime registration is the explicitly authorized application-data exception; cloud provisioning and Atlas schema changes remain exclusively OpenTofu-owned.
+The [Deploy workflow](../../../.github/workflows/deploy.yml) applies the roots in order once `auth_relay.enabled` is true (and the gateway/Vault projection once `auth_relay.live` is true); the `auth` root reaches Keycloak's private admin API only through the foundation-owned Cloudflare Tunnel and Access application. Use `bun run infra:auth` and `bun run infra:auth-hosting`; the realm state uses the encrypted key `auth-production.tfstate`. Production acceptance requires that the [operations/adoption gates](../../auth-relay/operations.md) and [acceptance](../../auth-relay/acceptance.md) pass. Shared registration is frozen. The [relay reference](../../auth-relay/README.md) describes UI registration and framework-neutral OIDC settings. Runtime registration is the explicitly authorized application-data exception; cloud provisioning and Atlas schema changes remain exclusively OpenTofu-owned.
 
 `auth-development` is a loopback-only fixture root used by auth-relay's `dev`
 command. It owns only that worktree's local schema, Atlas scratch database and
@@ -243,20 +243,20 @@ or production migrations.
 The Vault root's [auth-agents.tf](vault/auth-agents.tf) owns isolated generated
 registration credentials and exact-repository/subject GitHub JWT read roles. Its
 complete `auth_agent_credentials` input map travels in `TOFU_VAULT_INPUTS` and is
-preserved by the secret editor. Default `{}` provisions nothing. Supply separate
-credential ids for dev/prd; each isolated document contains only
+preserved by the secret editor. Default `{}` provisions nothing. Keep existing
+credential IDs and scopes intact. Each isolated document contains only
 `AUTH_RELAY_AGENT_TOKEN`. The public `auth_agent_credentials` output contains paths,
 role names and SHA-256 fingerprints, never raw values. Credentials remain in Vault
 and encrypted OpenTofu state. Import existing resources before adoption; generated
 KV documents have destroy protection.
 
 Project callback scopes and client registrations remain runtime application data
-in the relay's Atlas-managed schema. Operators approve a fingerprint through
-**Agent access** after verifying ownership. Increment a credential's `generation`
+in the relay's Atlas-managed schema. Operators verify existing fingerprints through
+**Agent access**. Increment a credential's `generation`
 for rotation, apply its reviewed saved plan, then update the existing runtime grant
 fingerprint. Omission from the complete input map is blocked by KV destroy
 protection; revoke runtime access first and treat permanent removal as a separately
-reviewed infrastructure change. See [agent onboarding](../../auth-relay/README.md#agent-registration).
+reviewed infrastructure change. See [grant recovery](../../auth-relay/README.md#agent-registration).
 
 The shared Turbo/Nix cache service is retired. The services root removes its
 Railway service, variable collection, domain and DNS records. The vault root

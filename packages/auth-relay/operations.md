@@ -196,9 +196,9 @@ References: [Keycloak production](https://www.keycloak.org/server/configuration-
 
 ## Scoped registration credentials
 
-[Agent onboarding](README.md#agent-registration) and the generated public
-[consumer guide](../../llms-cloud.txt)
-cover the CLI/HTTP interface. The additive `agent_grants` table and nullable
+Shared registration is frozen. See the [protocol reference](README.md#agent-registration)
+and [cloud operations guide](../../llms-cloud.txt) to audit existing grants.
+The additive `agent_grants` table and nullable
 `clients.agent_id` are Atlas-owned; apply a reviewed foundation schema plan before
 deploying this gateway. Readiness checks those tables/columns as well as provider
 and UI availability. An older gateway can ignore the additive data; do not drop it
@@ -211,7 +211,7 @@ read-only policy / exact repository-and-subject GitHub JWT role (five-minute TTL
 ten-minute maximum). No plaintext token is output or stored in the relay database.
 Raw material also exists in encrypted OpenTofu state under its existing access and
 backup controls. Use the nonsecret output fingerprint in **Agent access**; verify
-ownership before approving origins. Runtime grants, client ownership, expiry and
+ownership of existing origins. Runtime grants, client ownership, expiry and
 audits are application data, never an infrastructure project allowlist.
 
 `dev-read` previously matched every KV document. Its source now limits reads and

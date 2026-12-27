@@ -1,6 +1,6 @@
 # Shared authentication relay
 
-**Preproduction: deployed (`auth_relay.live`) but its live and reliability gates are not yet passed.** Any project using the shared managed infrastructure can integrate Google sign-in through standard OIDC without obtaining its own Google credentials, within the supported profile below. Read [operations.md](operations.md) and [acceptance.md](acceptance.md) before deployment.
+**Preproduction: deployed (`auth_relay.live`) but its live and reliability gates are not yet passed.** **Shared registration is frozen.** Preserve current clients, callbacks and agent grants. Use the loopback fixtures for registration tests. Other projects manage their own identity providers. Read [operations.md](operations.md) and [acceptance.md](acceptance.md) before deployment.
 
 ## Managed local development
 
@@ -69,9 +69,9 @@ not prepare local fixtures. Local fixture mode refuses production environments.
 
 ## Guided relay setup
 
-After deployment, `bun run auth:setup` reads the production relay's managed Vault credentials, displays its Google callbacks, waits for relay readiness and guides the initial operator claim. It opens the management UI for application registration. This setup reads only the relay database; it does not register clients, edit application access lists or change hosting inventory.
+After deployment, `bun run auth:setup` reads the production relay's managed Vault credentials, displays its Google callbacks, waits for relay readiness and guides the initial operator claim. It opens the management UI for inspection. This setup reads only the relay database; it does not register clients, edit application access lists or change hosting inventory.
 
-The Google console and initial operator claim remain manual. Approved agents can use the scoped registration API described below. Application registrations and access decisions belong to each consuming application.
+The Google console and initial operator claim remain manual. Check existing grants with the scoped API described below. Application registrations and access decisions belong to each consuming application.
 
 ## Console interface
 
@@ -113,14 +113,11 @@ acceptance. The preview's `/__test/state` endpoint injects anonymous, setup,
 nonoperator and unavailable sessions or write/list failures for browser checks;
 it exists only in the explicit test server and is never part of the runtime image.
 
-## Register in the UI
+## Inspect existing registrations
 
-Open the relay's public origin (`https://auth.chrisvouga.dev`). The Bun/Hono service serves the client-side application, management API and public OIDC endpoints from this same domain. Keycloak is the private OIDC engine; its administration API has no public ingress.
+Open the relay’s public origin (`https://auth.chrisvouga.dev`). Select **Continue with Google** using an authorized operator account. A Google login alone grants no operator access. The Bun/Hono service owns the console and public endpoints. Keycloak administration stays private.
 
-1. Select **Continue with Google**. The console authenticates through this relay's own OIDC provider with code + S256 PKCE, state and nonce. Google credentials stay in the provider.
-2. An existing operator grants access using your exact relay subject, shown after sign-in. On first installation only, an authorized infrastructure administrator enters the instance's one-time setup token from Vault. **Signing in with Google does not make someone an operator.** The first claim is atomic and cannot be repeated, including after a token rotation.
-3. In **Applications**, select **New application**. Enter a project, environment, independent instance name, exact callback URLs and expiry. Verify domain/repository/deployment ownership before checking the ownership declaration. Operators are trusted infrastructure administrators with authority across their broker environment, not arbitrary project owners. A hostname or Google email alone is not ownership proof.
-4. Save, then use **Copy .env** to copy the displayed issuer, client ID, callback and scopes into the application. Use **Manage** to edit or renew a registration; revocation asks for confirmation. Registration takes effect without a deployment. The generated client ID is stable across updates; project/environment/instance are immutable. A duplicate identity is rejected rather than taking over an existing client.
+In **Applications**, check the client ID, project, environment, instance, exact callbacks and expiry against the approved record. Keep the existing identity and registration intact. Verify ownership independently before changing access. Use the local fixture UI to exercise creation and renewal.
 
 **Registrations and allowed URLs live in PostgreSQL, never an application list in source code or infrastructure inventory.** UI operations are runtime application data, explicitly separate from OpenTofu-owned hosting, secrets, roles and Atlas schema definitions. Do not use the Keycloak admin console or old registration workflows to edit consuming clients. Only the console's own two system clients are bootstrapped through OpenTofu, so the UI can authenticate before any application exists.
 
@@ -128,14 +125,11 @@ The database is the existing shared Postgres. Application tables live exclusivel
 
 ## Agent registration
 
-The public, generated [cloud app infrastructure guide](../../llms-cloud.txt)
-is the entry point for an agent in another repository. It includes hosting,
-PostgreSQL, S3-compatible object storage, Vault coordinates, exact relay issuers,
-credential onboarding, CLI/CI examples and the language-independent HTTP contract.
-Its source is [the cloud template](../../scripts/llms-cloud.template.md); run
-`bun run llms:sync` after editing it.
+See the [cloud operations guide](../../llms-cloud.txt) for recovery checks.
+Use `fingerprint` and `list` to audit existing grants. Keep registration
+tests on the loopback fixtures.
 
-The dependency-free [Bun client](agent.ts) can be copied into any project. It reads
+The [Bun client](agent.ts) supports the existing registration protocol. It reads
 `AUTH_RELAY_AGENT_TOKEN` from a Vault-injected environment, reconciles the immutable
 project/environment/instance identity, preserves the client id and supplies the
 current revision. It supports `fingerprint`, `list`, `register --file <public.json>`
@@ -153,9 +147,9 @@ Encrypted OpenTofu state also holds generated material and retains its existing
 protected backup/access requirements. Only nonsecret fingerprints and coordinates
 are outputs. No application process generates or seeds Vault secrets.
 
-After ownership verification, an operator uses **Agent access** in the matching
-console to approve a fingerprint, one project, allowed environments, exact owned
-HTTPS origins, optional nonproduction loopback access and expiry. Paths within an
+For an existing grant, check **Agent access** in the matching console. Verify the
+fingerprint, project, environments, exact approved HTTPS origins, loopback
+policy and expiry. Paths within an
 approved origin are delegated. Loopback access permits exact HTTP localhost and
 127.0.0.1 callbacks on changing explicit ports, not wildcard redirects. Grants
 follow the existing seven-day / 366-day lease bounds; registrations cannot outlive
@@ -179,9 +173,9 @@ First-operator bootstrap remains protected by its one-time setup token. This pat
 requires the additive Atlas schema migration and a deployed gateway; local tests do
 not establish live Google or production acceptance.
 
-## Integrate any framework
+## Verify an existing integration
 
-Install a maintained OIDC library for your application's framework, then copy the values the UI displays:
+Compare the application’s OIDC configuration with the registered public settings.
 
 ```dotenv
 OIDC_ISSUER=https://auth.chrisvouga.dev/realms/projects
@@ -218,9 +212,9 @@ The standalone [agent client](agent.ts) registers and renews exact callbacks usi
 
 ## Production and previews
 
-Use the production console for every HTTPS callback (production, staging, CI and previews). Clients, sessions and registrations are independent per application; the issuer, schema and runtime credentials are shared. Localhost development uses the local fixture stack, not the cloud relay. Register exact unrelated domains freely after an operator verifies their ownership; no shared parent domain is required. Never approve a shared hosting suffix, wildcard, dangling domain or someone else's preview URL.
+Check existing HTTPS callbacks in the production console. Use only loopback fixtures for new registration tests. Never approve a shared hosting suffix, wildcard, dangling domain or someone else's preview URL.
 
-Register each preview under a unique instance and a short expiry. Revoke in the UI on teardown. The gateway enforces expiry using the database clock even if cleanup is unavailable. A replica-safe maintenance job disables expired/revoked private-provider clients and removes stale transactions. Registrations retain identity tombstones and audit history; they are not reassigned. Scoped registration automation is implemented below; live acceptance remains a gate. There is no unauthenticated public dynamic registration.
+The gateway enforces expiry using the database clock even if cleanup is unavailable. A replica-safe maintenance job disables expired/revoked private-provider clients and removes stale transactions. Registrations retain identity tombstones and audit history; they are not reassigned. Scoped registration automation is implemented below; live acceptance remains a gate. There is no unauthenticated public dynamic registration.
 
 Google only sees the relay's fixed upstream callback `/realms/<realm>/broker/google/endpoint`. Google consent branding, verified domains, organization policy, test-user restrictions and platform rules still apply. The relay does not bypass these requirements or impersonate each consuming application's brand.
 
@@ -239,4 +233,4 @@ The deterministic suite uses disposable PostgreSQL, Atlas through OpenTofu, two 
 
 `unauthorized_client`: confirm active registration, expiry, client ID and exact callback. `invalid_redirect_uri`: compare scheme, host, port and path; callbacks do not support query strings/fragments in this profile. `invalid_grant`: restart login; check the verifier and consumed/expired code. State failure: check stale tabs and localhost cookie namespaces. Operator denied: supply the relay subject to an existing operator, not an email. Registration fails: previous valid configuration stays active; retry the same record after provider recovery. A provider-accepted write followed by a database failure can leave an inaccessible superset internally; the public gateway still permits only committed callbacks. Google `redirect_uri_mismatch`: check the fixed upstream callback on the existing Google web client. Setup denied: check the correct environment's Vault token and whether bootstrap was already claimed.
 
-For the live Google smoke test, register two independent applications on unrelated owned HTTPS domains, sign into both with fresh browser profiles, verify independent local sessions and token issuer/audience, then repeat on concurrent localhost ports and in two tabs. Confirm Google receives only the fixed relay callback. Repeat during a one-replica rolling restart and after stopping the relay with application sessions already established. Record image digest, timestamps, browser versions and outcomes without secrets/codes/tokens. Run Chrome, Safari, Firefox and Edge; Chromium alone does not establish all-browser compatibility.
+The live Google smoke test requires two previously approved clients on unrelated owned HTTPS domains. If unavailable, record the check as blocked. Sign into both with fresh browser profiles, verify independent local sessions and token issuer/audience, then repeat on concurrent localhost ports and in two tabs. Confirm Google receives only the fixed relay callback. Repeat during a one-replica rolling restart and after stopping the relay with application sessions already established. Record image digest, timestamps, browser versions and outcomes without secrets/codes/tokens. Run Chrome, Safari, Firefox and Edge; Chromium alone does not establish all-browser compatibility.
