@@ -1,5 +1,5 @@
-# Manual retirement uses the adopted state and complete caller manifest.
-# Review the saved plan before retiring any hosting.
+# These providers read historical hosting state and are shared with app-retire.
+# The workflow applies only an explicitly reviewed retirement plan.
 terraform {
   required_version = "~> 1.13.0"
   required_providers {
