@@ -1,0 +1,16 @@
+{
+  "services": {
+    "web": {
+      "build": {},
+      "port": 8080,
+      "hostname": "web.example.test",
+      "env": { "PORT": "8080" }
+    },
+    "docs": {
+      "build": {},
+      "port": 8080,
+      "hostname": "docs.example.test",
+      "env": { "PORT": "8080" }
+    }
+  }
+}

@@ -9,13 +9,13 @@ function run(group: string, failure = '') {
   const directory = mkdtempSync(join(tmpdir(), 'infra-validation-'));
   try {
     const log = join(directory, 'commands');
-    for (const command of ['tofu', 'python3', 'bun'])
+    for (const command of ['tofu', 'python3', 'bun', 'bash'])
       writeFileSync(
         join(directory, command),
         '#!/bin/bash\nprintf "%s %s\\n" "${0##*/}" "$*" >> "$CI_TEST_LOG"\nif [[ -n "$CI_TEST_FAILURE" && "$*" == *"$CI_TEST_FAILURE"* ]]; then exit 19; fi\n',
         { mode: 0o700 }
       );
-    const result = Bun.spawnSync(['bash', script, group], {
+    const result = Bun.spawnSync(['/bin/bash', script, group], {
       env: {
         ...process.env,
         PATH: `${directory}:${process.env.PATH}`,
@@ -44,6 +44,9 @@ test('distributed OpenTofu groups cover exactly the full local suite', () => {
   });
   expect(all.code).toBe(0);
   expect(groups).toEqual(all.commands);
+  expect(
+    groups.filter((command) => command === 'bash hosting/check.sh')
+  ).toHaveLength(1);
   const contracts = groups.find((command) =>
     command.startsWith('python3 tests/run-contracts.py ')
   );
@@ -73,6 +76,7 @@ test('each OpenTofu lane propagates a failing command and rejects unknown groups
   for (const [group, command] of [
     ['validate', 'validate'],
     ['modules', 'test'],
+    ['modules', 'hosting/check.sh'],
     ['contracts', 'tests/run-contracts.py'],
   ])
     expect(run(group!, command!).code).toBe(19);

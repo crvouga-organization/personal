@@ -1,0 +1,162 @@
+name: Application hosting
+on:
+  workflow_call:
+    inputs:
+      validate_only:
+        type: boolean
+        default: false
+        description: Check the application contract without building or deploying.
+      publish_only:
+        type: boolean
+        default: false
+        description: Publish the initial images for operator setup without releasing.
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  HOSTING: platform/packages/infra/tofu/hosting
+jobs:
+  manifest:
+    name: Read manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      source: ${{ steps.platform.outputs.commit }}
+      builds: ${{ steps.read.outputs.builds }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          persist-credentials: false
+      - id: platform
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: crvouga-organization/personal
+          ref: main
+          path: platform
+          sparse-checkout: packages/infra/tofu/hosting
+          persist-credentials: false
+      - id: read
+        env:
+          VALIDATE_ONLY: ${{ inputs.validate_only }}
+        run: |
+          set -euo pipefail
+          test -f app/hosting.json && test ! -L app/hosting.json || exit 1
+          pipx run --spec 'check-jsonschema==0.40.0' check-jsonschema \
+            --schemafile "$HOSTING/hosting.schema.json" app/hosting.json
+          builds=$(python3 -I "$HOSTING/manifest.py" app)
+          echo "builds=$builds" >> "$GITHUB_OUTPUT"
+  build:
+    name: Build ${{ matrix.service.name }}
+    needs: manifest
+    if: >-
+      !inputs.validate_only && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.manifest.outputs.builds) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.service.context }}
+          file: ${{ matrix.service.dockerfile }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          pull: true
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=registry,ref=docker.io/${{ secrets.DOCKER_USERNAME }}/${{ github.event.repository.name }}-${{ matrix.service.name }}:buildcache
+          cache-to: type=registry,ref=docker.io/${{ secrets.DOCKER_USERNAME }}/${{ github.event.repository.name }}-${{ matrix.service.name }}:buildcache,mode=max,ignore-error=true
+          tags: |
+            docker.io/${{ secrets.DOCKER_USERNAME }}/${{ github.event.repository.name }}-${{ matrix.service.name }}:latest
+            docker.io/${{ secrets.DOCKER_USERNAME }}/${{ github.event.repository.name }}-${{ matrix.service.name }}:${{ github.sha }}
+  deploy:
+    name: Deploy
+    needs: [manifest, build]
+    if: >-
+      !inputs.validate_only && !inputs.publish_only && needs.build.result == 'success'
+      && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    concurrency:
+      group: deploy-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Only the manifest enters the operator checkout. Caller scripts and
+      # provider configuration never run in the release job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          sparse-checkout: /hosting.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Require the validated implementation revision
+        env:
+          REVISION: ${{ needs.manifest.outputs.source }}
+        run: test -f app/hosting.json && test ! -L app/hosting.json && [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: crvouga-organization/personal
+          ref: ${{ needs.manifest.outputs.source }}
+          path: platform
+          sparse-checkout: packages/infra/tofu/hosting
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.0
+          tofu_wrapper: false
+      - name: Refuse a superseded build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          test "$head" = "$GITHUB_SHA" || { echo "::error::A newer revision is on the default branch."; exit 1; }
+      - name: Review, release and verify the application
+        env:
+          TF_VAR_repository: ${{ github.repository }}
+          TF_VAR_image_tag: ${{ github.sha }}
+          TF_VAR_image_owner: ${{ secrets.DOCKER_USERNAME }}
+          TF_VAR_credential: ${{ secrets.RAILWAY_RELEASE }}
+          TF_VAR_state_passphrase: ${{ secrets.PROJECT_STATE_PASSPHRASE }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.PROJECT_STATE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PROJECT_STATE_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          STATE_BUCKET: ${{ secrets.STATE_BUCKET }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$HOSTING/release"
+          cp "$GITHUB_WORKSPACE/app/hosting.json" hosting.json
+          test -n "$TF_VAR_credential" && test -n "$TF_VAR_state_passphrase" || exit 1
+          test -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY" || exit 1
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ && "$STATE_BUCKET" =~ ^[a-z0-9-]{3,63}$ ]]
+          jq -n '{
+            bucket: env.STATE_BUCKET, key: "app.tfstate", region: "auto",
+            endpoints: {s3: ("https://" + env.CLOUDFLARE_ACCOUNT_ID + ".r2.cloudflarestorage.com")},
+            skip_credentials_validation: true, skip_region_validation: true,
+            skip_requesting_account_id: true, skip_metadata_api_check: true,
+            use_path_style: true, use_lockfile: true
+          }' > backend.backend.json
+          tofu init -input=false -lockfile=readonly -backend-config=backend.backend.json
+          tofu plan -input=false -lock-timeout=15m -parallelism=1 -out=app.tfplan > /dev/null
+          tofu show -json app.tfplan | jq -e -f review.jq >/dev/null
+          tofu show -json app.tfplan | python3 -I ../verify.py dns
+          tofu apply -input=false -lock-timeout=15m -parallelism=1 app.tfplan
+          tofu show -json app.tfplan | python3 -I ../verify.py deployment

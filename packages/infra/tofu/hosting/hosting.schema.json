@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "hosting.json",
+  "description": "Provider-neutral application requirements for the shared hosting workflow.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["services"],
+  "properties": {
+    "$schema": {
+      "description": "This schema's URL, for editors.",
+      "type": "string"
+    },
+    "services": {
+      "description": "Each key identifies one independently built service.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/service"
+      },
+      "maxProperties": 32
+    }
+  },
+  "$defs": {
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build", "port", "env"],
+      "properties": {
+        "build": {
+          "description": "Build this image from the repository on every deployment.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dockerfile": {
+              "description": "Default ./Dockerfile.",
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?:\\./)?[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$"
+            },
+            "context": {
+              "description": "Default the repository root.",
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?:\\.|(?:\\./)?[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$"
+            }
+          }
+        },
+        "hostname": {
+          "description": "Public hostname. Omit only for an independently bound route verified by the operator.",
+          "$ref": "#/$defs/hostname"
+        },
+        "port": {
+          "description": "The port the service listens on.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "health_check": {
+          "description": "Enable deployment readiness checks. Public HTTP verification always runs.",
+          "type": "boolean"
+        },
+        "health_path": {
+          "description": "Health check path (default /); deployments also probe it publicly.",
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9._~/-]*$"
+        },
+        "env": {
+          "description": "Plain configuration.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/variable"
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "required": ["PORT"],
+          "properties": {
+            "PORT": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,4}$"
+            }
+          }
+        },
+        "secrets": {
+          "description": "Reference project runtime secret names or map environment variables to secret names. Supply values through the protected operator root.",
+          "$ref": "#/$defs/references"
+        },
+        "observability": {
+          "description": "false leaves out the OpenTelemetry variables (default true).",
+          "type": "boolean"
+        }
+      }
+    },
+    "hostname": {
+      "type": "string",
+      "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+    },
+    "variable": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "references": {
+      "oneOf": [
+        {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/variable"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/variable"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/variable"
+          }
+        }
+      ]
+    }
+  }
+}
