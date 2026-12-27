@@ -4,7 +4,7 @@ export type DomainSpec = {
   readonly domain_manager: 'squarespace';
   readonly registrar_iana_id: string;
   readonly nameservers: readonly string[];
-  readonly web_usage: 'required' | 'none';
+  readonly web_usage: 'required' | 'external' | 'none';
   readonly manage_zone: boolean;
   readonly existing_zone_id?: string;
   readonly records: Readonly<Record<string, DnsRecord>>;
@@ -41,7 +41,11 @@ export function validateSpec(domain: string, spec: DomainSpec): void {
   if (!['critical', 'best-effort'].includes(spec.availability)) throw new Error('Explicit availability policy required');
   if (spec.nameservers.length < 2) throw new Error('Existing nameservers must be declared');
   if (!['disabled', 'active'].includes(spec.dnssec_status)) throw new Error('Invalid DNSSEC policy');
-  if (spec.availability === 'critical' && (spec.web_usage !== 'required' || spec.https.length < 2)) throw new Error('Critical domains require apex and www probes');
+  if (spec.web_usage === 'external') {
+    if (spec.https.length !== 0) throw new Error('External websites own their HTTPS probes');
+  } else if (spec.availability === 'critical' && (spec.web_usage !== 'required' || spec.https.length < 2)) {
+    throw new Error('Critical managed sites require apex and www probes');
+  }
   for (const endpoint of spec.https) {
     const url = new URL(endpoint.url);
     if (url.protocol !== 'https:' || url.username || url.password || url.hash || !(url.hostname === domain || url.hostname.endsWith(`.${domain}`))) throw new Error('Invalid domain HTTPS probe');

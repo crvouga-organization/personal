@@ -50,7 +50,6 @@ export type CloudflareAdditionalTunnelSpec = {
 
 export type CloudflareConfig = {
   readonly ssl_mode?: "off" | "flexible" | "full" | "strict";
-  readonly placeholder_ipv4?: string;
   readonly dns?: CloudflareDnsConfig;
   readonly dns_settings?: { readonly nameservers?: { readonly type?: string } };
   readonly redirects?: readonly CloudflareRedirectSpec[];

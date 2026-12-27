@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { checkDomains } from './check-domains.js';
 import { fakeContext, fakeFetch } from './fixtures.test-support.js';
 import { retainedRegistrar } from '../domains/checks.js';
-import type { DomainSpec } from '../domains/model.js';
+import { validateSpec, type DomainSpec } from '../domains/model.js';
 import { sslMode } from '../domains/cloudflare.js';
 
 test('origin TLS policy is read from Cloudflare without mutations or credential fallback', async () => {
@@ -30,6 +30,24 @@ const routes = (doc: unknown) => ({
 });
 
 describe('retained Squarespace domains', () => {
+  test('external web hosting keeps critical delegation checks while prohibiting site probes', async () => {
+    const external = { ...spec, availability: 'critical', web_usage: 'external' } as const;
+    expect(() => validateSpec(domain, { ...external, https: [{ url: 'https://example.dev/', status: 200 }] })).toThrow('External websites');
+    expect(() => validateSpec(domain, { ...external, web_usage: 'required' })).toThrow('apex and www');
+    const seen: string[] = [];
+    const ctx = fakeContext({
+      config: { ...fakeContext().config, zone: 'other.dev', domains: { [domain]: external } },
+      env: {}, fetch: fakeFetch(routes(registrar()), seen),
+      run: async () => ({ code: 9, stdout: '', stderr: 'unreachable' }),
+      options: { ...fakeContext().options, retries: 0 },
+    });
+    const results = await checkDomains(ctx);
+    expect(results.find((row) => row.name === `${domain}: registration`)?.status).toBe('pass');
+    expect(results.find((row) => row.name === `${domain}: existing delegation`)?.status).toBe('fail');
+    expect(results.find((row) => row.name === `${domain}: DNSSEC`)?.status).toBe('fail');
+    expect(seen.some((url) => new URL(url).hostname === domain)).toBe(false);
+  });
+
   test('accepts locked Squarespace registration and rejects transfers or another registrar', async () => {
     for (const name of ['Squarespace Domains LLC', 'Squarespace Domains II LLC.']) {
       await expect(retainedRegistrar(fakeContext({ config: { ...fakeContext().config, domains: { [domain]: spec } }, fetch: fakeFetch(routes(registrar(name))) }), domain)).resolves.toContain('transfer locked');

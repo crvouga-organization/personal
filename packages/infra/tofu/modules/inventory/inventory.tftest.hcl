@@ -70,8 +70,15 @@ run "squarespace_domain_contract" {
     error_message = "Declare delegation for each domain and keep registration outside OpenTofu."
   }
   assert {
-    condition     = toset([for domain, spec in output.config.domains : domain if spec.availability == "critical"]) == toset(["chrisvouga.dev"]) && alltrue([for spec in values(output.config.domains) : spec.availability != "critical" || (spec.web_usage == "required" && length(spec.https) >= 2)])
-    error_message = "Critical sites must retain apex/www availability probes."
+    condition = (
+      output.config.domains[output.config.zone].availability == "critical" &&
+      output.config.domains[output.config.zone].web_usage == "external" &&
+      length(output.config.domains[output.config.zone].https) == 0 &&
+      alltrue([for record in values(output.config.cloudflare.dns.records) :
+        !contains([output.config.zone, "www.${output.config.zone}"], trimsuffix(lower(record.name), "."))
+      ])
+    )
+    error_message = "Keep registration and delegation critical. The external website owns its DNS and HTTPS checks."
   }
   assert {
     condition     = output.config.domains[output.config.zone].dnssec_status == output.config.cloudflare.dnssec_status
@@ -121,7 +128,7 @@ run "platform_hosts_only_itself" {
       length(output.config.cloudflare.additional_tunnels) == 0 &&
       length(try(output.config.dedicated_object_stores, {})) == 0 &&
       alltrue([for token in output.config.vault.tokens : token.name == "personal-runtime"]) &&
-      alltrue([for redirect in output.config.cloudflare.redirects : try(redirect.to, output.config.zone) == output.config.zone || endswith(try(redirect.to, ""), ".${output.config.zone}")]) &&
+      !contains(keys(output.config.cloudflare), "redirects") &&
       !contains(keys(output.config.cloudflare.dns.records), "gl-mt3000.chrisvouga.dev_A")
     )
     error_message = "The inventory must not manage another project's domain, tunnel, bucket or machine token."
