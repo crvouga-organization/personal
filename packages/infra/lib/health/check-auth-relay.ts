@@ -1,7 +1,30 @@
 /** Credential/configuration preflight plus public probes for deployed brokers. */
 import { relayConfiguration, relayCredentials } from './auth-relay-prerequisites.js';
-import { errorMessage, type HealthContext } from './context.js';
+import { asStrings, errorMessage, type HealthContext } from './context.js';
 import { fail, pass, skip, type CheckResult } from './report.js';
+
+// The gateway and its private identity service can sleep independently.
+// Only readiness may retry while they wake. Never retry OIDC validation.
+async function waitForReadiness(ctx: HealthContext, url: string): Promise<number> {
+  const { coldStartTimeoutMs, retries, retryDelayMs } = ctx.options;
+  for (let attempt = 1; ; attempt++) {
+    const signal = AbortSignal.timeout(coldStartTimeoutMs);
+    let response: Response | undefined;
+    try {
+      response = await ctx.fetch(url, { redirect: 'error', signal });
+      if (response.ok) return attempt;
+      throw new Error(`HTTP ${response.status}`);
+    } catch (error) {
+      const transient = response
+        ? [502, 503, 504].includes(response.status)
+        : signal.aborted || (error instanceof Error && error.name === 'TimeoutError');
+      if (!transient || attempt > retries) throw new Error(`${errorMessage(error)} on attempt ${attempt}`);
+    } finally {
+      await response?.body?.cancel();
+    }
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+  }
+}
 
 export async function checkAuthRelay(ctx: HealthContext): Promise<readonly CheckResult[]> {
   const config = ctx.config.auth_relay;
@@ -14,22 +37,26 @@ export async function checkAuthRelay(ctx: HealthContext): Promise<readonly Check
   return [...prerequisites, ...await Promise.all(Object.entries(config.instances).map(async ([name, instance]) => {
     const base = `https://${instance.hostname}`;
     const issuer = `${base}/realms/${instance.realm}`;
+    let stage = 'readiness';
     try {
       const get = async (url: string) => {
         const response = await ctx.fetch(url, { redirect: 'error', signal: AbortSignal.timeout(ctx.options.timeoutMs) });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response;
       };
-      await get(`${base}/health/ready`);
+      const attempt = await waitForReadiness(ctx, `${base}/health/ready`);
+      stage = 'OIDC discovery';
       const doc = await (await get(`${issuer}/.well-known/openid-configuration`)).json() as Record<string, unknown>;
-      if (doc.issuer !== issuer || doc.jwks_uri !== `${issuer}/protocol/openid-connect/certs` || doc.token_endpoint !== `${issuer}/protocol/openid-connect/token` || !(doc.code_challenge_methods_supported as string[] | undefined)?.includes('S256')) {
+      if (doc.issuer !== issuer || doc.jwks_uri !== `${issuer}/protocol/openid-connect/certs` || doc.token_endpoint !== `${issuer}/protocol/openid-connect/token` || !asStrings(doc.code_challenge_methods_supported).includes('S256')) {
         return fail(name, 'OIDC issuer, endpoints or PKCE support differs from inventory');
       }
+      stage = 'JWKS';
       const jwks = await (await get(String(doc.jwks_uri))).json() as { keys?: { kid?: string; use?: string }[] };
       if (!jwks.keys?.some((key) => key.kid && key.use === 'sig')) return fail(name, 'no published signing key');
-      return pass(name, 'ready; expected OIDC issuer, S256 PKCE and signing keys published');
+      const retried = attempt > 1 ? ` on attempt ${attempt}` : '';
+      return pass(name, `ready${retried} with expected OIDC issuer, S256 PKCE and signing keys published`);
     } catch (error) {
-      return fail(name, errorMessage(error));
+      return fail(name, `${stage} failed — ${errorMessage(error)}`);
     }
   }))];
 }
