@@ -19,6 +19,10 @@ variable "apex_passphrase" {
 }
 
 variable "manifest" {
+  validation {
+    condition     = try(var.manifest.disabled, false) == false && !can(var.manifest.edge)
+    error_message = "Only enabled container services may be provisioned here."
+  }
   type     = any
   nullable = false
 }

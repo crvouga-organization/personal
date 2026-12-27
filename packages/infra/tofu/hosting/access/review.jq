@@ -3,7 +3,7 @@ try (
   .variables.credential.value as $input |
   .format_version == "1.2" and .errored == false and (.resource_drift // []) == [] and
   (.output_changes // {}) == {} and
-  ([.checks[].address.to_display] | sort) == ["github_actions_secret.release","var.operator_key","var.repository"] and
+  ([.checks[].address.to_display] | sort) == ["github_actions_secret.release","var.manifest_path","var.operator_key","var.repository"] and
   all(.checks[]; .status == "pass") and
   .variables.operator_key.value == env.TF_VAR_operator_key and
   .variables.repository.value == env.TF_VAR_repository and

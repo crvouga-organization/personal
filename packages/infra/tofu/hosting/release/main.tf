@@ -1,5 +1,6 @@
 locals {
-  services = jsondecode(file("${path.root}/hosting.json")).services
+  manifest = jsondecode(file("${path.root}/hosting.json"))
+  services = local.manifest.services
   ids      = nonsensitive({ for key, value in var.credential : key => value if !contains(["token", "manifest_sha256"], key) })
   targets = local.ids.services != null ? local.ids.services : {
     for name in keys(local.services) : name => {

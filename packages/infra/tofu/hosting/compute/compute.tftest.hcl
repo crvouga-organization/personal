@@ -199,3 +199,17 @@ run "reject_port_mismatch" {
   }
   expect_failures = [var.manifest]
 }
+
+run "disabled_projects_cannot_be_provisioned" {
+  command = plan
+  module { source = "./tests/fixture" }
+  variables {
+    manifest = {
+      disabled = true
+      services = { web = {
+        build = {}, port = 8080, hostname = "web.example.test", env = { PORT = "8080" }, secrets = ["INPUT"]
+      } }
+    }
+  }
+  expect_failures = [var.manifest]
+}

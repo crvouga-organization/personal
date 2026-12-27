@@ -20,6 +20,11 @@ export type Certificate = {
   readonly validTo: Date;
 };
 
+export type TlsListener = {
+  readonly port: number;
+  readonly starttls?: "postgres";
+};
+
 export type BucketAccess = {
   readonly endpoint: string;
   readonly region: string;
@@ -71,7 +76,7 @@ export type HealthContext = {
   readonly now: () => Date;
   readonly fetch: typeof fetch;
   readonly dns: DnsPort;
-  readonly certificate: (hostname: string) => Promise<Certificate>;
+  readonly certificate: (hostname: string, listener?: TlsListener) => Promise<Certificate>;
   /** Object keys in a bucket, at most `maxKeys`. */
   readonly listBucket: (access: BucketAccess, maxKeys: number) => Promise<readonly string[]>;
   /** Runs `SELECT 1`; rejects with a credential-free message. */

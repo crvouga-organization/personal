@@ -23,6 +23,17 @@ const report = (
 
 const registry = fixers({ dryRun: true, given: {} });
 
+test('hosted edge failures point to the manifest and hosting plan', () => {
+  const { fixes, manual } = triage(
+    findingsOf(report({ edge: [['gateway', 'fail', 'TLS refused']] })),
+    registry,
+    ADVICE
+  );
+  expect(fixes).toEqual([]);
+  expect(manual[0]?.advice).toContain('HOSTING_EDGE_MANIFEST');
+  expect(manual[0]?.advice).toContain('OpenTofu');
+});
+
 test('only non-passing results become findings', () => {
   const found = findingsOf(
     report({

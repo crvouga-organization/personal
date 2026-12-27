@@ -172,6 +172,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
             "TF_VAR_project_key": key, "TF_VAR_state_bucket": bucket,
         })
         review("recovery", data, env, "permission", permission)
+    with tempfile.TemporaryDirectory(dir=hosting / "recovery/.terraform") as tmp:
+        data, env = plan("recovery", Path(tmp), url, {
+            "TF_VAR_manage_backend_settings": "true", "TF_VAR_account_id": account,
+            "TF_VAR_project_key": key, "TF_VAR_state_bucket": bucket,
+            "TF_VAR_separate_state_account": "true",
+        })
+        review("recovery", data, env, "permission", permission)
+        assert {row["change"]["after"]["secret_name"] for row in data["resource_changes"]
+                if row["type"] == "github_actions_secret"} == {
+            "PROJECT_STATE_PASSPHRASE", "PROJECT_STATE_ACCESS_KEY_ID", "PROJECT_STATE_SECRET_ACCESS_KEY",
+            "STATE_BUCKET", "PROJECT_STATE_ACCOUNT_ID"}
     with tempfile.TemporaryDirectory(dir=hosting / "access/.terraform") as tmp:
         bind(hosting / "access/tests/single.json", "false")
         bind(hosting / "access/tests/multiple.json", "false")

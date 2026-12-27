@@ -30,6 +30,10 @@ locals {
 output "project_id" {
   value = local.ids.project_id
   precondition {
+    condition     = try(local.manifest.disabled, false) == false && !can(local.manifest.edge)
+    error_message = "Only enabled container services may be released here."
+  }
+  precondition {
     condition = (
       local.ids.services == null ? length(local.services) == 1 :
       toset(keys(local.services)) == toset(keys(local.ids.services)) &&

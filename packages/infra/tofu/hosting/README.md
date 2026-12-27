@@ -21,7 +21,9 @@ Validate the exact tracked file against [the schema](hosting.schema.json). Use a
 }
 ```
 
-Use one entry per image. Build context and Dockerfile paths are relative to the repository, defaulting to `.` and `./Dockerfile`. Keep the port and `env.PORT` equal. The service must answer HTTPS with 200 at `health_path` (default `/`). Setting `health_check` to false disables only the provider's internal probe. Each service has one verified hostname. Omit it only for a pre-existing separately routed service with an approved domain ID. No provider options, external images or alias records are accepted.
+Use exactly one of `services` and [`edge`](edge/README.md). Set top-level `disabled: true` for a validation-only project. A disabled manifest must use `validate_only: true` and omit credentials. It cannot build, publish, provision or release. This does not stop existing processes. Verify any previous deployment independently.
+
+For container services use one entry per image. Build context and Dockerfile paths are relative to the repository, defaulting to `.` and `./Dockerfile`. Keep the port and `env.PORT` equal. The service must answer HTTPS with 200 at `health_path` (default `/`). Setting `health_check` to false disables only the provider's internal probe. Each service has one verified hostname. Omit it only for a pre-existing separately routed service with an approved domain ID. No provider options, external images or alias records are accepted.
 
 Declare public values in `env`, secret names or environment-to-secret name mappings in `secrets`, and use `observability: false` to opt out of configured telemetry. Keep all values for secret references in protected project inputs. A database binding, extra environment settings, secrets or separate routing require approval of the raw file digest. For changes to runtime variables, first review the complete [compute](compute/README.md) plan and then update [delivery](access/README.md) with the matching digest. A release never writes the variable collection.
 

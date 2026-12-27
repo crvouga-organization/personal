@@ -1,7 +1,9 @@
 /** Real implementations of the health-check ports. */
 import { spawn, spawnSync } from "node:child_process";
 import { resolve4, resolveCname, resolveMx, resolveNs, resolveTxt } from "node:dns/promises";
+import { once } from "node:events";
 import { existsSync, readFileSync } from "node:fs";
+import { connect } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import tls from "node:tls";
@@ -20,6 +22,7 @@ import {
   type HealthContext,
   type HealthOptions,
   type KvRead,
+  type TlsListener,
 } from "./context.js";
 
 const TRANSIENT_DNS_CODES = new Set(["ETIMEOUT", "ESERVFAIL", "ECONNREFUSED", "EAI_AGAIN"]);
@@ -43,20 +46,31 @@ const dns: DnsPort = {
   resolveMx: (name) => resolveWithRetry(() => resolveMx(name)),
 };
 
-function certificate(hostname: string, timeoutMs: number): Promise<Certificate> {
+async function certificate(hostname: string, timeoutMs: number, listener?: TlsListener): Promise<Certificate> {
   assert.nonEmptyString(hostname, "certificate hostname must be non-empty");
-  return new Promise((resolve, reject) => {
-    // Verification stays on: an expired or untrusted chain rejects the
-    // handshake with the reason (e.g. "certificate has expired").
-    const socket = tls.connect({ host: hostname, port: 443, servername: hostname, timeout: timeoutMs }, () => {
-      const peer = socket.getPeerCertificate();
-      socket.end();
-      if (!peer?.valid_to) return reject(new Error("no peer certificate"));
-      resolve({ validTo: new Date(peer.valid_to) });
-    });
-    socket.on("timeout", () => socket.destroy(new Error(`TLS handshake timed out after ${timeoutMs}ms`)));
-    socket.on("error", reject);
-  });
+  const signal = AbortSignal.timeout(timeoutMs);
+  const endpoint = { host: hostname, port: listener?.port ?? 443 };
+  const tcp = listener?.starttls === "postgres" ? connect(endpoint) : undefined;
+  let socket: tls.TLSSocket | undefined;
+  try {
+    if (tcp) {
+      // PostgreSQL SSLRequest only. Never send a StartupMessage or credentials.
+      tcp.write(Buffer.from("0000000804d2162f", "hex"));
+      const [reply] = await once(tcp, "data", { signal });
+      if (reply.length !== 1 || reply[0] !== 0x53) throw new Error("PostgreSQL TLS refused");
+    }
+    socket = tls.connect({ ...endpoint, socket: tcp, servername: hostname, rejectUnauthorized: true });
+    await once(socket, "secureConnect", { signal });
+    const peer = socket.getPeerCertificate();
+    if (!peer?.valid_to) throw new Error("no peer certificate");
+    return { validTo: new Date(peer.valid_to) };
+  } catch (error) {
+    if (signal.aborted) throw new Error(`TLS handshake timed out after ${timeoutMs}ms`);
+    throw error;
+  } finally {
+    socket?.destroy();
+    tcp?.destroy();
+  }
 }
 
 async function listBucket(access: BucketAccess, maxKeys: number): Promise<readonly string[]> {
@@ -193,7 +207,7 @@ export function createHealthContext(input: ContextInput): HealthContext {
     env,
     now: () => new Date(),
     dns,
-    certificate: (hostname) => certificate(hostname, input.options.timeoutMs),
+    certificate: (hostname, listener) => certificate(hostname, input.options.timeoutMs, listener),
     listBucket,
     sqlPing: (url) => sqlPing(url, input.options.timeoutMs),
     run,

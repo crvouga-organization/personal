@@ -52,7 +52,7 @@ for edit in '.services.web.env.MODE="production"' '.services.web.secrets=["API_K
 done
 
 echo "$single" > fixture.json
-for edit in '.services.web.hostname="other.example.test"' '.services.web.env.PORT="9090"' \
+for edit in '.disabled=true' '.services.web.hostname="other.example.test"' '.services.web.env.PORT="9090"' \
             '.services.web |= (.port=9090 | .env.PORT="9090")' '.services.web.aliases=[]' \
             '.services.web.image="other"' 'del(.services.web.build)'; do
   jq "$edit" <<<"$public" > hosting.json

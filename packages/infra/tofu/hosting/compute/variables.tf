@@ -3,6 +3,10 @@ locals {
 }
 
 variable "manifest" {
+  validation {
+    condition     = try(var.manifest.disabled, false) == false && !can(var.manifest.edge)
+    error_message = "Only enabled container services may be provisioned here."
+  }
   type        = any
   nullable    = false
   description = "The validated, provider-neutral hosting.json, including its original $schema string."

@@ -1,9 +1,10 @@
 # First bootstrap only. Inventory contains Actions secret metadata, never values.
+def account_name: if env.TF_VAR_separate_state_account == "true" then "PROJECT_STATE_ACCOUNT_ID" else "CLOUDFLARE_ACCOUNT_ID" end;
 def secrets: {
   "github_actions_secret.project": "PROJECT_STATE_PASSPHRASE",
   "github_actions_secret.access": "PROJECT_STATE_ACCESS_KEY_ID",
   "github_actions_secret.secret": "PROJECT_STATE_SECRET_ACCESS_KEY",
-  "github_actions_secret.backend[\"CLOUDFLARE_ACCOUNT_ID\"]": "CLOUDFLARE_ACCOUNT_ID",
+  ("github_actions_secret.backend[\"" + account_name + "\"]"): account_name,
   "github_actions_secret.backend[\"STATE_BUCKET\"]": "STATE_BUCKET"
 };
 def targets: (secrets | keys) + ["cloudflare_r2_bucket.state", "cloudflare_account_token.state", "terraform_data.deployment[0]"];
@@ -18,7 +19,7 @@ def valid_secret($name):
   .after.secret_name == $name and .after_sensitive.value == true and
   (if $name == "PROJECT_STATE_PASSPHRASE" then .after.value == env.TF_VAR_project_key
    elif $name == "STATE_BUCKET" then .after.value == env.TF_VAR_state_bucket
-   elif $name == "CLOUDFLARE_ACCOUNT_ID" then .after.value == env.TF_VAR_account_id
+   elif $name == account_name then .after.value == env.TF_VAR_account_id
    else .after_unknown.value == true and .after.value == null end);
 def scoped_token($account; $bucket):
   .after.name == ($bucket + "-backend") and .after.account_id == $account and
@@ -46,6 +47,7 @@ try (
   .format_version == "1.2" and .errored == false and (.resource_drift // []) == [] and
   (.output_changes // {}) == {} and absent and
   (.variables.manage_backend_settings.value | tostring) == "true" and env.TF_VAR_manage_backend_settings == "true" and
+  (.variables.separate_state_account.value | tostring) == (env.TF_VAR_separate_state_account // "false") and
   .variables.account_id.value == $account and .variables.state_bucket.value == $bucket and
   .variables.repository.value == env.TF_VAR_repository and
   .variables.operator_key.value == env.TF_VAR_operator_key and
