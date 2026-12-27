@@ -38,25 +38,18 @@ import {
 import { secretHint } from './secret-integrations.js';
 
 const ROOT = join(import.meta.dirname, '..');
-// The portfolio (separate repo) serves the index as /llms-infra.txt and
-// the guides as /llms-local.txt and /llms-cloud.txt; this script only
-// writes the root copies, and portfolio CI checks its committed ones.
-const PORTFOLIO_HOSTNAME = 'www.chrisvouga.dev';
 const GUIDES = {
   index: {
     template: 'scripts/llms-txt.template.md',
     root: 'llms.txt',
-    site: 'llms-infra.txt',
   },
   local: {
     template: 'scripts/llms-local.template.md',
     root: 'llms-local.txt',
-    site: 'llms-local.txt',
   },
   cloud: {
     template: 'scripts/llms-cloud.template.md',
     root: 'llms-cloud.txt',
-    site: 'llms-cloud.txt',
   },
 } as const;
 export type GuideId = keyof typeof GUIDES;
@@ -71,7 +64,7 @@ const BOUNDARY: Record<'local' | 'cloud', readonly string[]> = {
   // Cloud-only content that must never appear in the local guide.
   local: [
     '## 1. Vault',
-    '[portfolio] <id>',
+    '## 3. Object store',
     'hosting.json',
     'hashicorp/vault-action',
     'app-release',
@@ -232,6 +225,7 @@ function values(ctx: Context): Record<string, string> {
   const { config } = ctx;
   const vault = need(config.vault, 'vault');
   const infraRepo = infraGithubRepo(config);
+  const guideBase = `https://raw.githubusercontent.com/${infraRepo}/main`;
   const { path: jwtPath, role } = jwtRole(ctx);
   const token = runtimeToken(ctx);
   const databaseSecret = need(
@@ -257,11 +251,9 @@ function values(ctx: Context): Record<string, string> {
       config.observability?.stack?.slug,
       'observability stack slug'
     ),
-    siteGuideUrl: `https://${PORTFOLIO_HOSTNAME}/${GUIDES.index.site}`,
-    localGuideUrl: `https://${PORTFOLIO_HOSTNAME}/${GUIDES.local.site}`,
-    cloudGuideUrl: `https://${PORTFOLIO_HOSTNAME}/${GUIDES.cloud.site}`,
-    localRawUrl: `https://raw.githubusercontent.com/${infraRepo}/main/${GUIDES.local.root}`,
-    cloudRawUrl: `https://raw.githubusercontent.com/${infraRepo}/main/${GUIDES.cloud.root}`,
+    indexGuideUrl: `${guideBase}/${GUIDES.index.root}`,
+    localGuideUrl: `${guideBase}/${GUIDES.local.root}`,
+    cloudGuideUrl: `${guideBase}/${GUIDES.cloud.root}`,
     zone: config.zone,
     githubOrg: org,
     vaultAddr: vaultAddr(config),

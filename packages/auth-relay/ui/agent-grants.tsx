@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { request } from './api';
 import { useResource } from './use-resource';
 import { errorMessage, type Session } from './model';
-import { ErrorNotice, PageHeading } from './shared';
+import { ErrorNotice, PageHeading, cloudGuideUrl } from './shared';
 import { AgentGrantEditor } from './agent-grant-editor';
 import type { AgentGrant } from '../src/agent-policy';
 
@@ -46,7 +46,7 @@ export function AgentGrants({ session }: { session: Session }) {
         SHA-256 fingerprint here. Verify project and domain ownership before
         approving exact origins. Anyone who can read that credential can
         exercise this grant.
-        <Text component="a" href="https://www.chrisvouga.dev/llms.txt" inherit>
+        <Text component="a" href={cloudGuideUrl} inherit>
           {' '}
           Read the agent onboarding guide.
         </Text>

@@ -5,27 +5,16 @@
 | Your task is about… | Guide | URL |
 | --- | --- | --- |
 | A **developer machine**: installing or updating tools (mise, Bun, Node, Docker engine, CLIs), workstation config, the `personal` CLI, Turborepo caching, disposable test databases | **LOCAL development infrastructure** | {{localGuideUrl}} |
-| An **app's cloud resources**: Vault/OpenBao secrets, `DATABASE_URL` / PostgreSQL, the R2 object store, hosting on Railway with GHCR images, DNS/TLS on `*.{{zone}}`, GitHub OIDC in CI, Google sign-in via the auth relay, `[portfolio]` / `[secrets]` / `[database]` / `[storage]` / `[auth]` issues | **CLOUD app infrastructure** | {{cloudGuideUrl}} |
+| **Cloud resources owned here**: Vault/OpenBao secrets, `DATABASE_URL` / PostgreSQL, the R2 object store, hosting on Railway with GHCR images, DNS/TLS on `*.{{zone}}`, GitHub OIDC in CI, Google sign-in via the auth relay | **CLOUD app infrastructure** | {{cloudGuideUrl}} |
 
 ## How to tell them apart
 
 - **Local** = runs on, or configures, a computer someone develops on. Owned by mise and `packages/workstation`. Never provisions anything in the cloud.
-- **Cloud** = OpenTofu-managed resources that hosted apps use. Owned only by OpenTofu in `{{infraRepo}}` and changed only through a GitHub issue and a reviewed PR. Never configures a machine.
+- **Cloud** = OpenTofu-managed resources that hosted apps use. Owned only by OpenTofu in `{{infraRepo}}` and changed through a reviewed PR. Never configures a machine.
 - **`dev` does not mean local.** The Vault `dev` config, the `dev` bucket and the `dev` `DATABASE_URL` are **cloud**. Reading them from a laptop (`personal infra-vault run`) is a cloud task.
 - **Machines consume cloud credentials; they do not own them.** Logging into Vault from a developer machine is a local task that reads a cloud secret. Changing the secret, its policy or its token is a cloud task.
 - **A developer machine is never a hosting target**, and a hosted app never depends on a developer machine.
 - A task that seems to need both is two tasks. Do the local part with the local guide and the cloud part with the cloud guide, and keep their commands, credentials and terminology apart.
-
-## Linking from another project
-
-Link only the guide(s) your project needs, with their labels, from `AGENTS.md` / `CLAUDE.md`:
-
-```md
-Cloud app infra (Vault, PostgreSQL, R2, hosting, Google sign-in): {{cloudGuideUrl}}
-Local dev machine setup (toolchain, workstation, Turborepo cache): {{localGuideUrl}}
-```
-
-Re-fetch instead of trusting a cached copy. Source snapshots on `main`: {{localRawUrl}} and {{cloudRawUrl}}. If anything in either guide disagrees with OpenTofu or `mise.toml` in `{{infraRepo}}`, those win; tell the human the guide is stale and open an `[infra]` issue.
 
 ## Maintaining these files (agents working inside `{{infraRepo}}`)
 
