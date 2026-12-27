@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import type { InfraConfig } from '../schema.js';
 import { checkAuthRelay } from './check-auth-relay.js';
 import { CONFIG, fakeContext, fakeFetch, statusOf, type Routes } from './fixtures.test-support.js';
@@ -12,17 +12,88 @@ const config = { ...CONFIG, auth_relay: { enabled: true, status: 'preproduction'
 const credentials = { SETUP_TOKEN: 'setup-secret', AUTH_RELAY_DATABASE_URL: 'test-db', AUTH_CONSOLE_CLIENT_ID: 'console', AUTH_CONSOLE_CLIENT_SECRET: 'console-secret', AUTH_MANAGER_CLIENT_ID: 'manager', AUTH_MANAGER_CLIENT_SECRET: 'manager-secret', GOOGLE_ID: 'test-id', GOOGLE_SECRET: 'do-not-print-this-test-secret' };
 const issuer = `https://${production.hostname}/realms/${production.realm}`;
 const discovery = { issuer, token_endpoint: `${issuer}/protocol/openid-connect/token`, jwks_uri: `${issuer}/protocol/openid-connect/certs`, code_challenge_methods_supported: ['S256'] };
+const readyUrl = `https://${production.hostname}/health/ready`;
+const discoveryUrl = `${issuer}/.well-known/openid-configuration`;
 
-function context(doc = discovery) {
-  const routes: Record<string, Routes[string]> = {};
-  const base = `https://${production.hostname}`;
-  const id = `${base}/realms/${production.realm}`;
-  routes[`${base}/health/ready`] = { status: 200 };
-  routes[`${id}/.well-known/openid-configuration`] = { body: { issuer: id, token_endpoint: `${id}/protocol/openid-connect/token`, jwks_uri: `${id}/protocol/openid-connect/certs`, code_challenge_methods_supported: ['S256'] } };
-  routes[`${id}/protocol/openid-connect/certs`] = { body: { keys: [{ kid: 'key-1', use: 'sig' }] } };
-  routes[`${issuer}/.well-known/openid-configuration`] = { body: doc };
+function context(doc = discovery, overrides: Routes = {}) {
+  const routes = {
+    [readyUrl]: { status: 200 },
+    [discoveryUrl]: { body: doc },
+    [discovery.jwks_uri]: { body: { keys: [{ kid: 'key-1', use: 'sig' }] } },
+    ...overrides,
+  };
   return fakeContext({ config, kv: async () => ({ ok: true, data: credentials }), fetch: fakeFetch(routes) });
 }
+
+async function probe(failures: (number | Error)[], retries = 2, overrides: Routes = {}) {
+  const ctx = context(discovery, overrides);
+  const requests: string[] = [];
+  const redirects: (RequestRedirect | undefined)[] = [];
+  const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push(String(input));
+    redirects.push(init?.redirect);
+    const failure = String(input) === readyUrl && failures.shift();
+    if (failure instanceof Error) throw failure;
+    if (failure) return new Response(null, { status: failure });
+    return ctx.fetch(input, init);
+  }) as typeof fetch;
+  const results = await checkAuthRelay({ ...ctx, options: { ...ctx.options, retries }, fetch: fetcher });
+  expect(redirects).toEqual(requests.map(() => 'error'));
+  return { result: results.find((entry) => entry.name === 'production')!, requests };
+}
+
+test('a sleeping relay gets cold-start deadlines before the ordinary discovery and JWKS deadlines', async () => {
+  const timeout = spyOn(AbortSignal, 'timeout');
+  try {
+    const { result, requests } = await probe([503]);
+    expect(result.status).toBe('pass');
+    expect(result.detail).toContain('attempt 2');
+    expect(requests).toEqual([readyUrl, readyUrl, discoveryUrl, discovery.jwks_uri]);
+    const { coldStartTimeoutMs, timeoutMs } = fakeContext().options;
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([coldStartTimeoutMs, coldStartTimeoutMs, timeoutMs, timeoutMs]);
+  } finally {
+    timeout.mockRestore();
+  }
+});
+
+test('a readiness timeout and a transient gateway failure can recover', async () => {
+  const { result, requests } = await probe([new DOMException('timeout', 'TimeoutError'), 502]);
+  expect(result.status).toBe('pass');
+  expect(requests).toEqual([readyUrl, readyUrl, readyUrl, discoveryUrl, discovery.jwks_uri]);
+});
+
+test.each([0, 2])('persistent startup failures stop before discovery with %i retries', async (retries) => {
+  const { result, requests } = await probe([503, 502, 504], retries);
+  expect(result.status).toBe('fail');
+  expect(result.detail).toContain('readiness');
+  expect(result.detail).toContain(retries ? 'HTTP 504' : 'HTTP 503');
+  expect(requests).toEqual(Array(retries + 1).fill(readyUrl));
+});
+
+test('permanent readiness errors fail immediately', async () => {
+  for (const failure of [403, new TypeError('redirect refused')]) {
+    const { result, requests } = await probe([failure]);
+    expect(result.status).toBe('fail');
+    expect(requests).toEqual([readyUrl]);
+  }
+});
+
+test('readiness recovery never retries or bypasses discovery or key verification', async () => {
+  for (const [url, response, detail] of [
+    [discoveryUrl, { status: 503 }, 'OIDC discovery'],
+    [discoveryUrl, { body: { ...discovery, code_challenge_methods_supported: 'S256' } }, 'PKCE'],
+    [discoveryUrl, { body: { ...discovery, jwks_uri: 'https://other.example.dev/keys' } }, 'endpoints'],
+    [discovery.jwks_uri, { status: 503 }, 'JWKS'],
+    [discovery.jwks_uri, { body: { keys: [{ kid: 'id', use: 'enc' }] } }, 'no published signing key'],
+  ] as const) {
+    const { result, requests } = await probe([503], 2, { [url]: response });
+    expect(result.status).toBe('fail');
+    expect(result.detail).toContain(detail);
+    expect(requests).toEqual(url === discoveryUrl
+      ? [readyUrl, readyUrl, discoveryUrl]
+      : [readyUrl, readyUrl, discoveryUrl, discovery.jwks_uri]);
+  }
+});
 
 test('an undeclared relay skips without making live requests', async () => {
   expect((await checkAuthRelay(fakeContext()))[0]?.status).toBe('skip');
