@@ -1,20 +1,15 @@
 # Historical allocations retained during migration (packages/infra/app).
-#   secret/platform/{dev,prd}       values the platform provides to every app
-#   secret/platform/deployer        credentials retained for retirement
-#   secret/apps/<owner>/<repo>/*    values each repository owns and maintains
-#   secret/registry/apps/<owner>/<repo>  what the repository hosts, for health checks
-# Access is scoped by the GitHub OIDC repository claim, so nothing here names
-# an application.
+# Existing KV documents and backups are retained for operator recovery.
+# Only the manual retirement workflow can read the deployment document.
 locals {
   platform_keys = [
     "DATABASE_URL", "S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",
     "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS", "OTEL_RESOURCE_ATTRIBUTES",
   ]
   applications = local.config.applications
-  # Every alias of the platform repository's owner (see local.github_owners).
-  platform_workflows = { for name, file in { app = local.applications.workflow, stack = local.applications.stack_workflow } : name => join(",", [
-    for owner in local.github_owners : "${owner}/${split("/", local.config.github.infra_repo)[1]}/${file}@${local.applications.ref}"
-  ]) }
+  retirement_workflow = join(",", [
+    for owner in local.github_owners : "${owner}/${split("/", local.config.github.infra_repo)[1]}/${local.applications.workflow}@${local.applications.ref}"
+  ])
   repository_claim = join(",", [for owner in local.github_owners : "${owner}/*"])
   repository_path  = "{{identity.entity.aliases.${vault_jwt_auth_backend.github.accessor}.metadata.repository}}"
 }
@@ -39,33 +34,8 @@ locals {
     # Default-branch retirement operates on the caller’s adopted state.
     app-deploy = <<-HCL
       path "${vault_mount.secret.path}/data/platform/deployer" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/data/platform/+" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/data/apps/${local.repository_path}/*" { capabilities = ["read"] }
       path "${vault_mount.secret.path}/data/registry/apps/${local.repository_path}" { capabilities = ["create", "update", "read"] }
       path "${vault_mount.secret.path}/metadata/registry/apps/${local.repository_path}" { capabilities = ["read", "update"] }
-      path "auth/token/lookup-self" { capabilities = ["read"] }
-    HCL
-    # Any job of a repository: its own development values.
-    app-ci = <<-HCL
-      path "${vault_mount.secret.path}/data/platform/dev" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/data/apps/${local.repository_path}/dev" { capabilities = ["read"] }
-      path "auth/token/lookup-self" { capabilities = ["read"] }
-    HCL
-    # Any workflow on a repository's default branch (migrations, live checks):
-    # its own values and the shared ones, never the deployer credentials.
-    app-release = <<-HCL
-      path "${vault_mount.secret.path}/data/platform/dev" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/data/platform/prd" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/data/apps/${local.repository_path}/*" { capabilities = ["read"] }
-      path "auth/token/lookup-self" { capabilities = ["read"] }
-    HCL
-    # The reusable stack workflow on a default branch: runs a repository's own
-    # OpenTofu root, which owns its documents under its own path.
-    stack = <<-HCL
-      path "${vault_mount.secret.path}/data/platform/deployer" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/data/platform/+" { capabilities = ["read"] }
-      path "${vault_mount.secret.path}/data/apps/${local.repository_path}/*" { capabilities = ["create", "update", "read", "delete"] }
-      path "${vault_mount.secret.path}/metadata/apps/${local.repository_path}/*" { capabilities = ["read", "list", "delete"] }
       path "auth/token/lookup-self" { capabilities = ["read"] }
     HCL
   }
@@ -88,23 +58,24 @@ removed {
 }
 
 resource "vault_jwt_auth_backend_role" "application" {
-  for_each = {
-    app-deploy  = { claims = { job_workflow_ref = local.platform_workflows.app, ref_type = "branch" }, ttl = 3600 }
-    app-ci      = { claims = {}, ttl = 900 }
-    app-release = { claims = { ref = join(",", [for branch in local.applications.default_branches : "refs/heads/${branch}"]), ref_type = "branch" }, ttl = 900 }
-    stack       = { claims = { job_workflow_ref = local.platform_workflows.stack, ref_type = "branch" }, ttl = 3600 }
+  for_each          = local.application_policies
+  backend           = vault_jwt_auth_backend.github.path
+  role_name         = each.key
+  role_type         = "jwt"
+  user_claim        = "repository"
+  claim_mappings    = { repository = "repository" }
+  bound_audiences   = [local.vault_addr]
+  bound_claims_type = "glob"
+  bound_claims = {
+    repository       = local.repository_claim
+    job_workflow_ref = local.retirement_workflow
+    event_name       = "workflow_dispatch"
+    ref_type         = "branch"
+    ref              = join(",", [for branch in local.applications.default_branches : "refs/heads/${branch}"])
   }
-  backend                 = vault_jwt_auth_backend.github.path
-  role_name               = each.key
-  role_type               = "jwt"
-  user_claim              = "repository"
-  claim_mappings          = { repository = "repository" }
-  bound_audiences         = [local.vault_addr]
-  bound_claims_type       = "glob"
-  bound_claims            = merge({ repository = local.repository_claim }, each.value.claims)
   token_policies          = [each.key]
-  token_ttl               = each.value.ttl
-  token_max_ttl           = each.value.ttl * 2
+  token_ttl               = 3600
+  token_max_ttl           = 7200
   token_no_default_policy = true
   depends_on              = [vault_generic_endpoint.application_policy]
 }

@@ -6,7 +6,7 @@
 
 On `main` · [This guide]({{cloudGuideUrl}}) · [Guide index]({{indexGuideUrl}})
 
-> **Migration in progress.** Existing integrations remain available while their owners move data and verify replacements. New projects must manage hosting, state, credentials, storage, identity and observability in their own repositories. Keep the existing shared allocations fixed. Do not add platform keys, schemas, bucket prefixes, replication roles or relay clients.
+> **Migration in progress.** Application CI and releases must use credentials from their own repository. Historical data remains available to the operator for recovery. New projects must manage hosting, state, credentials, storage, identity and observability in their own repositories. Keep the existing shared allocations fixed. Do not add platform keys, schemas, bucket prefixes, replication roles or relay clients.
 
 ## Cloud vs local: the boundary
 
@@ -43,9 +43,9 @@ Traps:
 
 {{block:resources}}
 
-All consumer credentials live in Vault. Each application repository reads only its own `{{kvMount}}/{{appProject}}/<config>` documents and the shared `{{kvMount}}/platform/<config>` values. Auth agent credentials use isolated `{{kvMount}}/auth-relay-agents/<credential-id>/<config>` documents, outside the platform's own document and its CI read policy. Vault supplies application secrets; application users authenticate through the shared Google-to-OIDC relay, never through Vault.
+The infrastructure repository uses its own Vault documents. Applications supply their own credentials. Historical application documents are retained for operator recovery. Auth agent credentials use isolated `{{kvMount}}/auth-relay-agents/<credential-id>/<config>` documents outside the infrastructure CI read policy.
 
-This is a consumer guide, not an inventory dump. State backends, provider credentials, the OpenBao storage database, administrative tunnels, and control-plane tokens are intentionally excluded from consumer instructions. They remain OpenTofu-owned and must never be reused by an application.
+State backends, provider credentials, the OpenBao storage database, administrative tunnels and control-plane tokens remain OpenTofu-owned. Never reuse them in an application.
 
 `chrisvouga.dev` remains registered at Squarespace; registrar/DNS consolidation is cancelled. Only `chrisvouga.dev` has Cloudflare DNS managed here. `bun domains inventory` and `bun domains discover` are read-only. Consumers must not transfer registrations or change shared nameservers. Cancellation evidence is documented in {{path:packages/infra/docs/domain-migration.md}}.
 
@@ -60,14 +60,14 @@ This is a consumer guide, not an inventory dump. State backends, provider creden
 | Address | `{{vaultAddr}}` (OpenBao; Vault-compatible API + CLI)                                    |
 | Engine  | KV v2 mounted at `{{kvMount}}/`                                                          |
 | Path    | `{{kvMount}}/<project>/<config>` (HTTP API: `{{kvMount}}/data/<project>/<config>`)       |
-| Project | `{{appProject}}` — your repository's own documents; `platform` holds the shared values; `{{kvProject}}` is the platform's own and not an application interface |
+| Project | `{{kvProject}}` for infrastructure services |
 | Configs | {{kvConfigs}} — `dev` = non-production cloud environment (local processes, CI tests, previews), `prd` = production (same key names in both) |
 
 Existing application documents are retained during migration. Do not add new consumers. The historical shared values are {{platformKeys}}.
 
 ### The platform's own keys
 
-The platform's own document `{{kvMount}}/{{kvProject}}/<config>` carries these keys; applications receive only the shared values above through `platform`. Adding a key here means a human updates the OpenTofu vault root secrets input **and** adds its name to `vault.kv_keys` in the OpenTofu inventory.
+The document `{{kvMount}}/{{kvProject}}/<config>` carries these keys. Declare new fields in the OpenTofu inventory and supply them to the Vault root.
 
 {{block:kvKeys}}
 
@@ -79,7 +79,7 @@ This reads the **cloud** Vault from a laptop; it does not create anything local.
 vault login --method=userpass username={{adminUser}}
 ```
 
-In your project, commit a `.vault.yaml` (coordinates only, no secrets — safe to commit) naming your repository's own project. `personal infra-vault setup --project {{appProject}} --config dev` writes it; `personal infra-vault run` also injects `{{kvMount}}/platform/<config>`:
+For infrastructure work, use this repository’s `.vault.yaml` with an explicit configuration. It contains coordinates only. Application repositories supply their own environment variables.
 
 ```yaml
 {{block:vaultYaml}}
@@ -91,23 +91,16 @@ Then wrap commands:
 personal infra-vault run -- bun run dev                  # injects every field as env vars
 personal infra-vault run --config prd -- <cmd>           # override config
 personal infra-vault run --dry-run -- <cmd>              # list injected var names only
-vault kv get {{kvMount}}/{{appProject}}/dev               # inspect (human only)
+vault kv metadata get {{kvMount}}/{{kvProject}}/dev       # operator metadata only
 ```
 
-Put `personal infra-vault run -- …` inside `package.json` scripts rather than asking developers to export variables. List the needed env var **names** (never values) in `.env.example`, and gitignore `.env*` except `.env.example`.
+### Infrastructure CI with GitHub OIDC
 
-### CI (GitHub Actions) — OIDC, no stored token
+Use {{path:.github/actions/vault-secrets/action.yml}} within this repository. Application jobs have no shared development, release or stack role. The historical retirement workflow accepts only manual dispatches on the allowed default branches. Its restricted policy reads the deployment document and maintains the caller’s registry entry.
 
-A repository's workflows mint a short-lived Vault token via GitHub OIDC that reads only that repository's own documents. Never add a `VAULT_TOKEN` repository secret for CI.
-
-```yaml
-{{block:oidcExample}}
-```
-
-- JWT auth at `{{jwtPath}}/`. Role `{{appCiRole}}` (any job) reads `{{kvMount}}/platform/dev` and `{{kvMount}}/{{appProject}}/dev`. Role `{{appReleaseRole}}` (jobs on the default branch, {{appDefaultBranches}}) reads `{{kvMount}}/platform/{dev,prd}` and `{{kvMount}}/{{appProject}}/*`. The repository claim decides `<owner>/<repo>`; no role reads another repository's documents.
+- JWT auth uses `{{jwtPath}}/`.
 - Role `{{jwtRole}}` (policy `{{jwtPolicy}}`, TTL {{jwtTtl}}) reads the platform's own {{ciReadPaths}} and accepts only `{{infraRepo}}`. {{jwtRefBinding}} Never substitute a stored `VAULT_TOKEN` for OIDC.
 - Vault restarts **sealed** and auto-unseals on deploy. If calls return 503, poll `GET {{vaultAddr}}/v1/sys/health?standbyok=true` until 200 before failing — {{path:.github/actions/vault-secrets/action.yml}} is a wait + retry pattern to copy.
-- A repository outside `{{githubOrg}}` needs a change to {{path:packages/infra/tofu/vault/applications.tf}} — tell the human.
 
 ### App runtime — read token + HTTP
 
@@ -171,7 +164,7 @@ Do not add an unconditional custom `ssl` object: many clients let it override TL
 
 ### CI and hosted runtime
 
-- **CI:** request `{{databaseSecret}}` from `{{kvMount}}/platform/dev` with the GitHub OIDC Vault step from §1 (role `{{appCiRole}}`). Expose it only to the migration/test step that needs it; do not write it to `$GITHUB_ENV`, artifacts, caches, summaries, or logs.
+- **CI** should use an isolated test database. Application migrations require an independently managed `{{databaseSecret}}` belonging to that project. Keep it out of logs, artifacts and caches.
 - **Hosted runtime:** use the database and runtime credentials owned by the deploying project.
 - **Tests:** must not mutate the shared cloud `dev` database unless the human explicitly requests an integration test and the app has an isolated schema. Unit and repository tests use a disposable PostgreSQL container on the developer machine or CI runner; that is local infrastructure ({{localGuideUrl}}), never a cloud resource.
 - **Health checks:** do not make the public liveness path depend on a database query. Check database readiness separately at boot or through a diagnostic endpoint; transient database trouble must not create a restart loop.
@@ -463,7 +456,7 @@ The only manual step is one credential that cannot be created as code:
 | `personal infra-vault run`: permission denied / 403           | Token expired — the human runs `vault login …`                                                                                 |
 | Vault HTTP 503                                 | Sealed (restart in progress) — wait and retry; the human can run `gh workflow run deploy.yml -R {{infraRepo}} -f action=unseal` |
 | OIDC: audience error                           | Missing `jwtGithubAudience: {{vaultAddr}}`                                                                                     |
-| OIDC: role / bound claim error                 | Repository or ref claim does not match the role: applications use `{{appCiRole}}` / `{{appReleaseRole}}` — see §1 CI           |
+| OIDC role or bound claim error | Verify the infrastructure repository and ref against §1. Application jobs must use their own credentials. |
 | R2: `SignatureDoesNotMatch`                    | Wrong secret key, region ≠ `auto`, or virtual-host addressing — use path-style                                                 |
 | R2: `NoSuchBucket`                             | `S3_BUCKET` does not match the config's bucket                                                                                 |
 | Deploy: `id-token` / permissions error         | The calling workflow must grant `contents: read` and `id-token: write` for a manual retirement                                       |

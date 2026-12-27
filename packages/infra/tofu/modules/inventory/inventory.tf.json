@@ -143,7 +143,6 @@
       "applications": {
         "state_bucket": "crvouga-application-state",
         "workflow": ".github/workflows/app.yml",
-        "stack_workflow": ".github/workflows/stack.yml",
         "default_branches": ["main", "master"],
         "ref": "refs/heads/main"
       },
