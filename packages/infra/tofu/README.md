@@ -20,6 +20,17 @@ All state and saved plans are encrypted with OpenTofu's PBKDF2/AES-GCM support. 
 
 `state` keeps its own encrypted local state to break the backend bootstrap cycle; back it up outside the repository with its passphrase. Never delete the only copy of that state.
 
+## Vault input ownership
+
+The Vault root reads each adopted KV document to check the names in its
+complete input map. The live OpenBao version requires a full KV read. Keep
+state and plans encrypted and review them privately. An existing field is
+accepted only in its own configuration unless declared for another one.
+Declare new infrastructure inputs in the inventory. A missing document or
+an undeclared new field stops planning. Omitted optional fields can still be
+removed by a complete-map write. Review additions, updates and removals
+against the current encrypted backup before applying the saved plan.
+
 ## Existing services migration
 
 Production adoption completed on 2026-10-01. All five roots were imported or adopted, applied, and verified with zero-change plans before enabling `TOFU_MIGRATION_READY`. Existing service identities, image revisions, database contents and the admin password were preserved. The original initialization record and encrypted bootstrap state are backed up outside the repository.

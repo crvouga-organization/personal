@@ -1,61 +1,35 @@
-# Incident 2026-11-08: Vault fields removed by an incomplete input
+# Vault field loss on 2026-11-08
 
-## What happened
+At 18:33 UTC, the Vault deployment wrote version 148 of
+`secret/personal/prd`. Its complete input map predated four operator additions.
+The write removed two former service credentials, an encrypted backup
+passphrase and the network API token. The immediate symptoms included failed
+health checks and unavailable providers.
 
-The CI **Apply vault** step at 2026-11-08T18:33Z wrote `secret/personal/prd`
-version 148 from the `TOFU_VAULT_INPUTS` GitHub secret (owned by the foundation
-root's `vault_inputs`). That input predates four operator-added fields, so the
-complete-map apply removed them:
+Version 147 contained the missing fields at the time. The mount retained ten
+versions. Never assume that version is still available or restore a historical
+document over the current one. Keep backup recovery material under separate
+encryption even after the service that used it has been retired.
 
-- `CLIPROXY_FLEET_CLIENT_API_KEY`: every proxy provider (T3 "Personal CLI
-  Proxy", "Shared provider accounts", fleet provider verification)
-- `CLIPROXY_FLEET_MANAGEMENT_KEY`: CLI Proxy dashboard/management
-- `CLIPROXY_FLEET_RESTIC_PASSWORD`: CLI Proxy encrypted backups; losing it makes
-  existing backups unrecoverable
-- `TAILSCALE_API_TOKEN`
+## Prevention and recovery
 
-Version 147 still holds all four. The mount keeps 10 versions (139–148 on
-2026-11-08), so every new `personal/prd` write moves 147 closer to deletion.
-Symptoms: `PROVIDER_UNATTENDED_CREDENTIAL_REQUIRED` during machine setup, failing
-proxy health checks, T3 proxy instances unavailable.
+The foundation root manages the complete `TOFU_VAULT_INPUTS` document. The
+Vault root checks required inputs and rejects undeclared additions absent
+from the live configuration. It still writes a complete document. Omitted
+optional fields can be lost.
 
-## Guard (this branch)
+1. Pause conflicting writes. Back up the current encrypted state and both
+   documents. Recover missing values privately from a verified prior version
+   or independent encrypted archive.
+2. Start from the current input in the adopted foundation state. Preserve
+   every unrelated field, administrator password and agent grant. Restore
+   only fields still owned by this infrastructure. Declare new infrastructure
+   keys in the inventory for their intended configurations.
+3. Run `bun run check:vault-inputs` with the complete `TF_VAR_vault_inputs`
+   and `VAULT_INPUTS_STRICT=true`. Review the encrypted foundation plan for
+   the single bootstrap input update, then apply that saved plan.
+4. Review the Vault plan for the intended changes in the affected document.
+   Stop on any unrelated change. Apply only the reviewed saved plan using
+   OpenTofu and verify the resulting keys and service health privately.
 
-The four fields are now `required` prd entries in `vault.kv_keys`. An apply whose
-input omits them fails the `vault_kv_secret_v2.personal` precondition instead of
-deleting them. **Do not merge this branch until restoration is complete**, or the
-deploy's Apply vault step fails (by design) until `TOFU_VAULT_INPUTS` is fixed.
-
-## Restore (OpenTofu only; never `vault kv put`)
-
-Prerequisites: an admin Vault session (`vault login -method=userpass
-username=crvouga`), OpenTofu 1.13.0, and the crvouga Vault password (the root's
-`admin_passwords` input; obtain it through the T3 secret prompt, never chat).
-Keep every generated input under the gitignored scratch area, mode 0600, and
-delete it afterwards. Never print values.
-
-1. **Build the complete `vault_inputs`.** `secrets.dev` = every field of current
-   `personal/dev`; `secrets.prd` = every field of current `personal/prd` plus the
-   four fields read from `-version=147`; `admin_passwords` = `{ "crvouga": … }`.
-   Managed/derived fields may stay; the root overrides them. Validate with
-   `TF_VAR_vault_inputs="$(cat FILE)" bun run check:vault-inputs`.
-2. **Foundation (updates `TOFU_VAULT_INPUTS`).** Read
-   `secret/infra/operator` for state credentials, Cloudflare account/zone and
-   GitHub token; `personal/prd` for `RAILWAY_TOKEN`, `CLOUDFLARE_API_TOKEN`,
-   `PLANETSCALE_SERVICE_TOKEN_ID`, `PLANETSCALE_SERVICE_TOKEN`. Export them as
-   `TF_VAR_*` with `TF_VAR_vault_inputs`, then `bun run infra plan
--out=...`. **Accept only** an in-place update of
-   `github_actions_secret.bootstrap["TOFU_VAULT_INPUTS"]`. Any other change means
-   a rebuilt input differs from the deployed one: stop and ask the operator.
-   Apply that saved plan.
-3. **Vault root.** Same state credentials plus `TF_VAR_state_passphrase`,
-   `TF_VAR_cloudflare_account_id`, `TF_VAR_state_access_key`,
-   `TF_VAR_state_secret_key`, `TF_VAR_github_token`, `TF_VAR_cloudflare_zone_id`,
-   and the same `secrets`/`admin_passwords` (as `inputs.auto.tfvars.json`, as CI
-   does). `bun run infra:vault plan -out=...`. **Accept only** an in-place update
-   of `vault_kv_secret_v2.personal["prd"]` that adds the four fields. Apply that
-   saved plan with `-parallelism=1`.
-4. **Verify** `vault kv get -field=CLIPROXY_FLEET_CLIENT_API_KEY
-secret/personal/prd` exits 0 (discard output). Machine sync is outside this
-   repository.
-5. Merge this branch through the normal PR/Check flow.
+Never print values or plan JSON. Keep recovery material outside Git.
