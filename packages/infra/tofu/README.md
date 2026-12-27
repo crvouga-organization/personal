@@ -152,15 +152,12 @@ OpenTofu. The app repository and consumers receive no deployment credentials.
 
 ## Application hosting
 
-This repository names no application. An application repository keeps its own
-`hosting.json` and calls the reusable [app workflow](../../../.github/workflows/app.yml),
-which applies the generic [app root](app) in a state of its own
-(`apps/<owner>/<repo>.tfstate` in the application state bucket). The repository
-owns its code, schemas, migrations, validation and secret values under
-`secret/apps/<owner>/<repo>/{dev,prd}`; the platform publishes shared values in
-`secret/platform/{dev,prd}`. Vault scopes every application credential by the
-GitHub OIDC repository claim, and the deploy role accepts only the platform's
-reusable workflow on `main`. See [the hosting contract](../app/README.md).
+Application repositories run their own deployments. Shared hosting is
+frozen. The [legacy workflow](../../../.github/workflows/app.yml) can
+validate historical manifests and run a manual retirement from an existing
+state. It cannot build images or allocate hosting. Retain the historical
+roots, encrypted states, roles and documents while data owners verify their
+transfers. See the [retirement contract](../app/README.md).
 
 Vault registry entries with `generated = true` receive independent generated
 secrets in their declared `configs`; their values survive resource renames.
