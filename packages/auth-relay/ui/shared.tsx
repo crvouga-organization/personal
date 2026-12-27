@@ -1,5 +1,7 @@
 import { AdminBrand } from '@pkgs/admin-ui/components';
 export { CopyValue, ErrorNotice, PageHeading } from '@pkgs/admin-ui/components';
+export const cloudGuideUrl =
+  'https://raw.githubusercontent.com/crvouga-organization/personal/main/llms-cloud.txt';
 export const localIdentity =
   typeof document !== 'undefined' &&
   document

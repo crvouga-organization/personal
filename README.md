@@ -1,6 +1,6 @@
 # Personal
 
-Bun + Turborepo monorepo for [chrisvouga.dev](https://www.chrisvouga.dev), its cloud platform, shared libraries and local workstation tools. Agents start with [AGENTS.md](AGENTS.md).
+Bun + Turborepo monorepo for cloud infrastructure, shared libraries and local workstation tools. Agents start with [AGENTS.md](AGENTS.md).
 
 ## Setup
 

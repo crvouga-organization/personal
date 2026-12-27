@@ -13,7 +13,7 @@ import {
 } from '@mantine/core';
 import { useState } from 'react';
 import { connectionSettings, type Session } from './model';
-import { CopyValue, PageHeading } from './shared';
+import { CopyValue, PageHeading, cloudGuideUrl } from './shared';
 
 export function Integration({ session }: { session: Session }) {
   return (
@@ -162,7 +162,7 @@ export function ConnectionSettings({
 function AgentIntegration() {
   return (
     <Alert title="Integrating from another repository?" color="indigo">
-      <Text component="a" href="https://www.chrisvouga.dev/llms.txt" inherit>
+      <Text component="a" href={cloudGuideUrl} inherit>
         Open the shared hosting, PostgreSQL, object storage and authentication
         guide.
       </Text>{' '}

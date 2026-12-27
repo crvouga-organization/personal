@@ -2,8 +2,7 @@
 
 `@pkgs/admin-ui` owns the visual foundation for custom administration tools:
 React/Mantine provider, application shell, navigation, page headings, notices,
-copy controls, and Light/Dark/System appearance. The authentication relay imports these components directly. Portfolio and vendor-owned
-consoles do not use this package.
+copy controls, and Light/Dark/System appearance. The authentication relay imports these components directly.
 
 The default appearance follows the operating system. An early, same-origin
 script applies the saved `workspace-admin-color-scheme` preference before CSS

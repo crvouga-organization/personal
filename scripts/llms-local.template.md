@@ -4,7 +4,7 @@
 
 **This guide never covers cloud-hosted app infrastructure.** Vault/OpenBao coordinates and policies, PostgreSQL `DATABASE_URL`, the R2 object store, Railway hosting, GHCR images, DNS/TLS, GitHub OIDC and the Google sign-in auth relay are **cloud app infrastructure** → {{cloudGuideUrl}}. If your task is about any of those, stop and use that guide instead. Do not mix the two.
 
-Canonical deployed URL: {{localGuideUrl}} · Index of both guides: {{siteGuideUrl}} · Source snapshot (current `main`): {{localRawUrl}}
+On `main` · [This guide]({{localGuideUrl}}) · [Guide index]({{indexGuideUrl}})
 
 ## Local vs cloud: the boundary
 
@@ -12,7 +12,7 @@ Canonical deployed URL: {{localGuideUrl}} · Index of both guides: {{siteGuideUr
 | --- | --- | --- |
 | Where does it run? | A developer's computer | Railway, Cloudflare, managed PostgreSQL, GHCR, GitHub Actions |
 | Who owns it? | mise (`mise.toml`, `mise.lock`), `packages/workstation` | OpenTofu in `{{infraRepo}}` only |
-| How is it changed? | The documented local commands below, when the user asks for machine setup | A GitHub issue on `{{infraRepo}}`, then a reviewed OpenTofu PR |
+| How is it changed? | The documented local commands below, when the user asks for machine setup | A reviewed OpenTofu PR in `{{infraRepo}}` |
 
 Rules:
 

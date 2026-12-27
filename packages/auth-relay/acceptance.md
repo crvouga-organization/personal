@@ -20,7 +20,7 @@ These are mock development results, not Google/deployment acceptance evidence.
 
 The repeatable `bun run check:dev` acceptance also passed on 2026-10-16 through
 the real root Turborepo command: fresh PostgreSQL/schema/system identities,
-portfolio live GitHub data,
+live GitHub data,
 Vault-authenticated cache access and a read-only R2 miss, browser OIDC sign-in,
 operator setup and client registration. A full stop and restart on another
 callback port retained the operator/client and allowed sign-in and revocation.

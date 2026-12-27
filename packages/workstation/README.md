@@ -117,11 +117,11 @@ toolchain bootstrap installs the shared developer tools and dependencies.
 Run `bun run personal:install` to install the launcher. CLI-only setup works
 without symlink privileges on Windows.
 
-The generated local guide (root `llms-local.txt`, portfolio `/llms-local.txt`)
+The generated [local guide](../../llms-local.txt)
 embeds the machine runbook and an exact version table from the manifest. It is
-separate from the cloud app infrastructure guide. The site's `/llms.txt`
-provides the entry link. Run `bun run llms:sync` when changing setup instructions
-or tool pins, then `bun run check:llms` to verify all published copies.
+separate from the cloud app infrastructure guide. The [index](../../llms.txt)
+links both guides. Run `bun run llms:sync` when changing setup instructions
+or tool pins, then `bun run check:llms` to check the generated files.
 
 Docker runtime setup on macOS is exposed through
 `personal workstation tools docker-setup`. The adapter runs the shared,

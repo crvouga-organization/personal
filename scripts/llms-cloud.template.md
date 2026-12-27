@@ -4,15 +4,17 @@
 
 **This guide never covers developer machines.** Toolchains (mise), workstation config, Docker engine setup, Turborepo caching and disposable test databases are **local development infrastructure** → {{localGuideUrl}}. If your task is about any of those, stop and use that guide instead. Do not mix the two.
 
-Canonical deployed URL: {{cloudGuideUrl}} · Index of both guides: {{siteGuideUrl}} · Source snapshot (current `main`): {{cloudRawUrl}}
+On `main` · [This guide]({{cloudGuideUrl}}) · [Guide index]({{indexGuideUrl}})
+
+> **Migration in progress.** Existing integrations remain available while their owners move data and verify replacements. New projects must manage hosting, state, credentials, storage, identity and observability in their own repositories. Keep the existing shared allocations fixed. Do not add platform keys, schemas, bucket prefixes, replication roles or relay clients.
 
 ## Cloud vs local: the boundary
 
 | Question | Cloud (this guide) | Local (the other guide) |
 | --- | --- | --- |
 | Where does it run? | Railway (apps and Vault), Cloudflare (DNS, R2), managed PostgreSQL, GHCR, GitHub Actions | A developer's computer |
-| Who owns it? | OpenTofu in `{{infraRepo}}`, changed only by a reviewed PR from a GitHub issue | mise (`mise.toml`), `packages/workstation` |
-| How is it changed? | Never by you directly: open a GitHub issue | The documented local commands |
+| Who owns it? | OpenTofu in `{{infraRepo}}`, managed through reviewed plans | mise (`mise.toml`), `packages/workstation` |
+| How is it changed? | Review a saved OpenTofu plan and apply it through the owning root | The documented local commands |
 
 Traps:
 
@@ -20,38 +22,15 @@ Traps:
 - **"Local" commands in this guide are clients of the cloud.** `personal infra-vault run`, `psql "$DATABASE_URL"` and `docker run` for an image smoke test run on your machine, but they only read cloud secrets or test a container bound for the cloud. They never set up or change your machine.
 - **A developer machine is not a hosting target.** Never deploy an app to a developer machine, and never configure a machine through OpenTofu.
 
-## Communicating with `{{infraRepo}}`: GitHub issues
-
-**GitHub issues are the only channel between other projects and this one.** Hosting needs none: your repository hosts itself (§4). If your project needs `{{infraRepo}}` to change shared infrastructure for it — a portfolio listing, a shared key, a database or schema, an object-store prefix, an auth-relay grant, a policy or access change, or a fix to something here — open an issue on `{{infraRepo}}`. Do not message the owner out of band, edit another repo's files, or work around the platform with a dashboard, an admin API or your own provisioning. The agent working in `{{infraRepo}}` reads the issue, makes the OpenTofu change in a PR that closes it, and reports back **in the same issue**.
-
-| Need | Issue title prefix | Guide |
-| --- | --- | --- |
-| List a project on the portfolio | `[portfolio] <id> — <summary>` | §4 |
-| A new shared platform value | `[secrets] <id> — <summary>` | §1 |
-| Database / schema allocation, extension, `dev`+`prd` scope | `[database] <id> — <summary>` | §2 |
-| Object-store bucket, prefix or credential change | `[storage] <id> — <summary>` | §3 |
-| Auth-relay agent grant or operator onboarding | `[auth] <id> — <summary>` | §5 |
-| Anything else, or a bug / stale statement in this guide | `[infra] <id> — <summary>` | below |
-
-Rules for every issue:
-
-1. **Search first**: `gh issue list -R {{infraRepo}} --state all --search "[<prefix>] <id> in:title"`. Comment on or update the existing issue instead of opening a duplicate.
-2. **One issue per request**, titled with the prefix above. State the requesting repo (`owner/name`), the app id, which of `dev` / `prd` you need, and the exact end state you expect. Write `none` / `n/a` rather than leaving a field out. For a request without its own template, include: Context, Request, Why, Acceptance (how you will verify it), and Links.
-3. **Never put secret values in an issue** — it is public. List secret _names_ and where the human will write the values (Vault), and ask the human to rotate anything that leaks.
-4. **Open it with `gh`**: `gh issue create -R {{infraRepo}} --label enhancement --title "[<prefix>] <id> — <summary>" --body-file /tmp/request.md` (use `--label bug` for something broken). If `gh` is unauthenticated or the human lacks access, hand the human the filled-in body and the command.
-5. **Give the human the issue URL**, then keep going with unrelated work. The infra agent answers in issue comments (questions, the live URL, the Vault path to fill in, the PR number). Re-read the issue (`gh issue view <n> -R {{infraRepo}} --comments`) before you continue the dependent work, and only treat the request as done when the issue is closed or the infra agent says so.
-6. **Answer questions in the issue**, not elsewhere, so the history stays attached to the request.
-7. **In the other direction**, when `{{infraRepo}}` needs something from your project (a bad health path, a deprecated contract), it opens an issue on _your_ repo. Watch for those and answer them in the same issue.
-
 ## Ground rules
 
 - **Never invent, print, log, or commit secret values.** If an optional secret is missing or invalid, report its key and source, skip only its dependent integration or skill check, and continue unrelated work. Required credentials for an active deployment fail that deployment; never claim a skipped check passed.
 - **This guide never installs tools or configures a machine.** A missing CLI (`vault`, `docker`, `gh`, `psql`) is a local-development concern: report it and point to {{localGuideUrl}}.
-- **Shared infrastructure changes belong in `{{infraRepo}}` through OpenTofu** (deployments, secrets, policies, hosting, databases and buckets). **To get one, raise a GitHub issue on `{{infraRepo}}`** (see the section above) — never apply it yourself. A scoped auth-relay registration is an authorized runtime operation: agents may use §5 to manage their own application clients without an infrastructure deployment. Never use provider dashboards or administration APIs.
+- Manage this repository’s resources through its OpenTofu roots. Keep changes for other projects in their own repositories. Never use provider dashboards or administration APIs for provisioning.
 - `@pkgs/*` packages in `{{infraRepo}}` are **private workspace packages** — they cannot be installed elsewhere. Use the plain HTTP / S3 / env-var contracts below.
 - Keep the app **twelve-factor**: configuration and secrets come from env vars at runtime, never from files baked into the image or the repo.
 
-## Integration checklist
+## Existing integrations
 
 1. Needs secrets (API keys, database URLs)? → [1. Vault](#1-vault-secrets). Every other section depends on it.
 2. Needs relational data? → [2. PostgreSQL](#2-postgresql). Use only the `DATABASE_URL` contract; the platform database credentials are not an app interface.
@@ -84,7 +63,7 @@ This is a consumer guide, not an inventory dump. State backends, provider creden
 | Project | `{{appProject}}` — your repository's own documents; `platform` holds the shared values; `{{kvProject}}` is the platform's own and not an application interface |
 | Configs | {{kvConfigs}} — `dev` = non-production cloud environment (local processes, CI tests, previews), `prd` = production (same key names in both) |
 
-Each KV field becomes one env var. Every config must carry the **same key names** (values may differ). Your repository's documents need no change in `{{infraRepo}}`: a human writes them with an operator login (§4 Step 3). The shared platform values are {{platformKeys}}; to propose another shared value, open a `[secrets]` issue on `{{infraRepo}}` listing the key names, which configs need them and why (names only, never values).
+Each KV field becomes one env var. Every config must carry the **same key names** (values may differ). Your repository's documents need no change in `{{infraRepo}}`: a human writes them with an operator login (§4 Step 3). The shared platform values are {{platformKeys}}.
 
 ### The platform's own keys
 
@@ -133,7 +112,7 @@ A repository's workflows mint a short-lived Vault token via GitHub OIDC that rea
 
 ### App runtime — read token + HTTP
 
-**Hosted applications never read Vault at runtime** — they declare `secrets` and `platform` in `hosting.json` (§4) and receive plain env vars. The platform's own services that load secrets at boot use a long-lived read-only token supplied as `VAULT_TOKEN` (policy `{{runtimeTokenPolicy}}`, period {{runtimeTokenPeriod}}; the human mints it) with `VAULT_ADDR={{vaultAddr}}`, `VAULT_PROJECT={{kvProject}}`, `VAULT_CONFIG=prd` as plain env. That token is not an application interface; a runtime hosted elsewhere that needs one opens a `[secrets]` issue.
+**Hosted applications never read Vault at runtime** — they declare `secrets` and `platform` in `hosting.json` (§4) and receive plain env vars. The platform's own services that load secrets at boot use a long-lived read-only token supplied as `VAULT_TOKEN` (policy `{{runtimeTokenPolicy}}`, period {{runtimeTokenPeriod}}; the human mints it) with `VAULT_ADDR={{vaultAddr}}`, `VAULT_PROJECT={{kvProject}}`, `VAULT_CONFIG=prd` as plain env. Keep this token restricted to the services that own it.
 
 ```ts
 const res = await fetch(
@@ -156,7 +135,7 @@ The application database contract is the shared platform value `{{databaseSecret
 
 - `{{databaseSecret}}` is the only application-facing PostgreSQL credential. `{{platformDatabaseSecret}}`, `PLANETSCALE_SERVICE_TOKEN_ID`, `PLANETSCALE_SERVICE_TOKEN`, and the `secret_store` schema belong to the OpenBao control plane. Never read, request, inject, migrate, inspect, or reuse them from an application.
 - Do not create a database, branch, role, extension, replica, or provider project from another repo. Those are infrastructure resources and must be declared in `{{infraRepo}}` with OpenTofu. Application repositories own their allocated schemas and table migrations; the platform does not reconcile their application DDL.
-- Each application uses a schema of its own, named after its repository, and its migrations create and evolve only that schema. An extension, a separate database or a replication role beyond the `database` field of `hosting.json` needs a `[database]` issue on `{{infraRepo}}` naming the schema, extensions and whether both `dev` and `prd` are required. Possession of the shared credential is not authorization to use another application's tables.
+- Each application uses a schema of its own, named after its repository, and its migrations create and evolve only that schema. Possession of the shared credential is not authorization to use another application's tables.
 - Keep dev and production separate by loading the matching Vault config. Never copy production data into dev or point a local process at `prd` unless the human explicitly requests it.
 - Use parameterized queries. Put schema changes in deterministic, committed migrations and make the deploy strategy explicit. Never perform destructive or irreversible migrations automatically; use expand/migrate/contract changes and a reviewed backup/rollback plan.
 - Configure a small bounded connection pool, release clients in `finally`, set query/statement timeouts, retry only transient connection failures with bounded backoff, and make write retries idempotent. Do not retry constraint errors or arbitrary transactions.
@@ -349,10 +328,6 @@ Your repository owns `{{kvMount}}/{{appProject}}/prd` (production) and `{{kvMoun
 
 Runs on other branches only check the manifest. Check a deployment with `gh run list --workflow <your deploy workflow> --limit 3`, then `curl -fsS https://<hostname><health_path>`. Never redeploy or edit settings from the Railway dashboard. To retire an application, remove its deployment workflow first, then a human operator deletes its Railway services and DNS records.
 
-### Listing a project on the portfolio
-
-The portfolio at `https://www.{{zone}}` shows a few hand-picked projects. To be listed, open a `[portfolio] <id> — <summary>` issue on `{{infraRepo}}` with the display name, one plain sentence on what it does, the live URL and the public code URL (or `private`).
-
 ### Platform services
 
 These are `{{infraRepo}}`'s own services, deployed by its own Deploy workflow. They are not templates for applications:
@@ -383,10 +358,10 @@ These are `{{infraRepo}}`'s own services, deployed by its own Deploy workflow. T
 
 Applications are **public PKCE clients**: there is no consuming OIDC client secret. Never request or copy `GOOGLE_OAUTH_*`, `AUTH_MANAGER_*`, `AUTH_CONSOLE_*`, `AUTH_RELAY_DATABASE_URL`, setup tokens, or platform database/provider credentials. A registration credential does not grant application users access, and a Google sign-in does not make someone a relay operator.
 
-### One-time onboarding (platform operator)
+### Existing grant configuration (platform operator)
 
-1. Request a credential id, repo and exact GitHub OIDC subject, relay environment, project, approved HTTPS origins, whether changing loopback ports are needed, and expiry. Include this in the hosting request when applicable. Verify repository/deployment/domain ownership; a hostname or Google email alone is not evidence. No wildcard or shared hosting suffix approvals.
-2. In `{{infraRepo}}`, add an entry to the **complete** `auth_agent_credentials` input map of the Vault OpenTofu root. Persist it in the existing OpenTofu-owned `TOFU_VAULT_INPUTS` input, preserving all other fields. Example metadata (no credential values):
+1. Check the existing credential id, repo, exact GitHub OIDC subject, relay environment, project, approved HTTPS origins, loopback port policy and expiry. Verify repository/deployment/domain ownership; a hostname or Google email alone is not evidence. No wildcard or shared hosting suffix approvals.
+2. In `{{infraRepo}}`, maintain the existing entry in the **complete** `auth_agent_credentials` input map of the Vault OpenTofu root. Persist it in the existing OpenTofu-owned `TOFU_VAULT_INPUTS` input, preserving all other fields. Example metadata (no credential values):
 
    ```json
    {
@@ -514,7 +489,7 @@ Current state: inventory `observability.live` = `{{observabilityLive}}`. While i
 | `GRAFANA_URL` | Grafana instance URL, for querying |
 | `GRAFANA_SERVICE_ACCOUNT_TOKEN` | Read-only (`Viewer`) token for agents and the Grafana MCP server |
 
-The ingest credential cannot read data and the agent token cannot write it. Never mint other tokens in the Grafana UI; open an `[observability]` issue on `{{infraRepo}}` instead.
+The ingest credential cannot read data and the agent token cannot write it. Manage token changes with the owning OpenTofu root.
 
 ### Send telemetry from your project
 
@@ -571,16 +546,6 @@ The only manual step is one credential that cannot be created as code:
 | Deploy: `id-token` / permissions error         | The calling workflow must grant `contents: read` and `id-token: write` (§4 Step 2 does)                                       |
 | Deploy: plan would delete or replace           | Restore the removed or renamed service in `hosting.json`; a deployment never deletes — an operator retires services          |
 | Deploy: health check fails                     | Container not listening on `port`, or `health_path` is not 2xx — reproduce with `docker run` locally                           |
-
----
-
-## Handling requests (agents working inside `{{infraRepo}}`)
-
-Every request from another project arrives as a GitHub issue (see _Communicating with `{{infraRepo}}`_). List them with `gh issue list -R {{infraRepo}} --state open` and triage by title prefix (`[portfolio]`, `[secrets]`, `[database]`, `[storage]`, `[auth]`, `[infra]`). For each: validate it, ask for anything missing **in an issue comment** and stop (never guess), make the change through OpenTofu in one branch and PR with `Closes #<issue>`, then comment the outcome (live URL, Vault path to populate, PR link) on the issue. Never close a request that was not delivered; if you decline it, say why in a comment first. When this repo needs something from another project, open an issue on that project's repo rather than editing it. Never add an application to the inventory, OpenTofu, workflows or tests here: applications host themselves (§4).
-
-### Portfolio requests
-
-Portfolio requests are issues titled `[portfolio] <id> — …`. When the project should be listed, add an entry to `PROJECTS` in `src/content.ts` of the `crvouga-organization/portfolio` repo (`name`, `description`, `live`, `code`). The homepage is deliberately short, so keep it to the strongest four or five projects. Then run `{{script:llms:sync}}` and `bun run check`, and open the PR with `Closes #<issue>` in the body.
 
 ---
 

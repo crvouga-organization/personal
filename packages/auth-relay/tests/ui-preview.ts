@@ -21,13 +21,13 @@ let failWrite = false;
 let failList = false;
 const operators = [{ subject: session.subject }];
 const clients: Client[] = [
-  'Portfolio',
+  'Sample client',
   'Example dashboard',
   'Preview environment',
 ].map((name, index) => {
   const config: Registration = {
     name,
-    project: ['portfolio', 'example', 'web'][index]!,
+    project: ['sample', 'example', 'web'][index]!,
     instance: 'primary',
     environment: 'localhost',
     callbacks: [`http://localhost:${5173 + index}/callback`],
