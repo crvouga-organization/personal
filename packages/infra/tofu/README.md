@@ -158,8 +158,10 @@ OpenTofu. The app repository and consumers receive no deployment credentials.
 
 ## Application hosting
 
-Application repositories run their own deployments. Shared hosting is
-frozen. The [legacy workflow](../../../.github/workflows/app.yml) can
+The [hosting roots](hosting/README.md) and [shared workflow](../../../.github/workflows/hosting.yml)
+own application builds, releases, compute, routing and recovery. Each application
+supplies a provider-neutral manifest. Keep operator inputs and release states
+separate for every project. Legacy allocations are frozen. The [legacy workflow](../../../.github/workflows/app.yml) can
 validate historical manifests and run a manual retirement from an existing
 state. It cannot build images or allocate hosting. Retain the historical
 roots, encrypted states, roles and documents while data owners verify their
@@ -268,9 +270,9 @@ prefix any more.
 
 ## Application retirement
 
-A deployment never deletes (see [the hosting contract](../app/README.md)):
-retiring an application is a reviewed `tofu destroy` of its own state,
-`apps/<owner>/<repo>.tfstate`. The `services` root hosts only this repository's
+A routine release cannot remove resources. Preserve operator states and
+the isolated `app.tfstate` for recovery. The [legacy contract](../app/README.md)
+applies only to historical allocations. Keep teardown blocked for unverified data. The `services` root hosts only this repository's
 services and continues to use the existing `fleet.tfstate` object; changing that
 key would detach them from state.
 

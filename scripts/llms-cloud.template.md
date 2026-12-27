@@ -1,12 +1,12 @@
 # {{infraRepo}} — Cloud operations
 
-> **For operators of this repository.** Use this guide to maintain its services and verify historical allocations during migration. Each application owns its development, deployment and recovery procedures in its own repository.
+> **For operators of this repository.** Use this guide to maintain its services and verify historical allocations during migration. This repository also owns application hosting. Each application declares its requirements and maintains its own development, migration and test procedures.
 
 **This guide never covers developer machines.** Toolchains (mise), workstation config, Docker engine setup, Turborepo caching and disposable test databases are **local development infrastructure** → {{localGuideUrl}}. If your task is about any of those, stop and use that guide instead. Do not mix the two.
 
 On `main` · [This guide]({{cloudGuideUrl}}) · [Guide index]({{indexGuideUrl}})
 
-> **Migration in progress.** Application CI and releases must use credentials from their own repository. Historical data remains available to the operator for recovery. New projects must manage hosting, state, credentials, storage, identity and observability in their own repositories. Keep the existing shared allocations fixed. Do not add platform keys, schemas, bucket prefixes, replication roles or relay clients.
+> **Migration in progress.** Application CI and releases must use credentials from their own repository. Historical data remains available to the operator for recovery. Use the shared hosting workflow with separate state, credentials, storage, identity and observability for each project. Keep the existing shared allocations fixed. Do not add platform keys, schemas, bucket prefixes, replication roles or relay clients.
 
 ## Cloud vs local: the boundary
 
@@ -26,7 +26,7 @@ Traps:
 
 - **Never invent, print, log, or commit secret values.** If an optional secret is missing or invalid, report its key and source, skip only its dependent integration or skill check, and continue unrelated work. Required credentials for an active deployment fail that deployment; never claim a skipped check passed.
 - **This guide never installs tools or configures a machine.** A missing CLI (`vault`, `docker`, `gh`, `psql`) is a local-development concern: report it and point to {{localGuideUrl}}.
-- Manage this repository’s resources through its OpenTofu roots. Keep changes for other projects in their own repositories. Never use provider dashboards or administration APIs for provisioning.
+- Manage this repository’s resources through its OpenTofu roots. Manage application hosting through the generic roots in §4. Keep application-specific requirements in each caller. Never use provider dashboards or administration APIs for provisioning.
 - Keep secrets out of images. Scope runtime credentials to the service that needs them.
 - Import existing resources before adoption. Review an encrypted saved plan before applying it. Run Railway operations serially with `-parallelism=1`. See {{path:packages/infra/tofu/README.md}}.
 
@@ -121,7 +121,7 @@ Honor `Retry-After` on 429 and cache the result for the process lifetime.
 
 ## 2. PostgreSQL
 
-Applications manage their own databases, roles, migrations and credentials. Never issue this repository’s `{{databaseSecret}}` to another project. Both Vault configurations receive the same connection from the foundation root. Treat the connection string as opaque and keep it out of logs, arguments, artifacts and caches.
+The central database root manages isolated application branches, roles and credentials. Applications own their schemas and migrations. Never issue this repository’s `{{databaseSecret}}` to another project. Both Vault configurations receive the same connection from the foundation root. Treat the connection string as opaque and keep it out of logs, arguments, artifacts and caches.
 
 - Protect the OpenBao storage connection (`{{platformDatabaseSecret}}`), the `secret_store` schema and the provider’s administration credentials. Keep the relay schemas and historical application schemas intact.
 - Before moving any data, confirm the owner, source and destination. Back up the database, restore to an isolated instance and compare schema definitions, row counts and content. Keep the original while ownership or recovery is unresolved.
@@ -133,7 +133,7 @@ Run `{{script:health}} --only storage` to check that OpenBao is unsealed on Post
 
 ## 3. Object store (Cloudflare R2, S3-compatible)
 
-Applications own their buckets and bucket-scoped credentials. Preserve the existing buckets below for infrastructure services and historical recovery. A prefix provides no access control.
+The central recovery root manages separate release buckets with bucket-scoped credentials. Preserve the existing buckets below for infrastructure services and historical recovery. A prefix provides no access control.
 
 {{block:buckets}}
 
@@ -150,9 +150,9 @@ Applications own their buckets and bucket-scoped credentials. Preserve the exist
 
 ## 4. Hosting
 
-The Railway project `{{railwayProject}}` in `{{railwayRegion}}` hosts this repository’s own infrastructure. Other projects must own their build, deployment workflow, OpenTofu state, provider credentials, secrets and health probes.
+The Railway project `{{railwayProject}}` in `{{railwayRegion}}` hosts this repository’s own infrastructure. Applications supply a provider-neutral `hosting.json`, a Dockerfile and a thin caller of {{path:.github/workflows/hosting.yml}}. This repository owns image publication, the hosting providers, release policy and readiness checks. Each project keeps its own credentials and encrypted state. Use {{path:packages/infra/tofu/hosting/README.md}} for development, rollback, recovery and first setup. Never add a consumer to the infrastructure inventory.
 
-The [legacy workflow](https://github.com/{{infraRepo}}/blob/main/{{appWorkflow}}) validates historical manifests. Shared deployments are frozen. An explicit manual retirement from the repository’s default branch ({{appDefaultBranches}}) requires a complete list of services. Verify backups of the encrypted state in `{{appStateBucket}}` and any persistent data first. The retirement plan may remove hosting and routing only. Preserve remaining allocations and documents until their owners verify recovery. See {{path:packages/infra/app/README.md}}.
+The [legacy workflow](https://github.com/{{infraRepo}}/blob/main/{{appWorkflow}}) validates historical manifests. Legacy deployments are frozen. An explicit manual retirement from the repository’s default branch ({{appDefaultBranches}}) requires a complete list of services. Verify backups of the encrypted state in `{{appStateBucket}}` and any persistent data first. The retirement plan may remove hosting and routing only. Preserve remaining allocations and documents until their owners verify recovery. See {{path:packages/infra/app/README.md}}.
 
 ### Platform services
 
@@ -246,7 +246,7 @@ If restoring this repository’s monitoring, first verify whether the organizati
 | R2: `SignatureDoesNotMatch`                    | Wrong secret key, region ≠ `auto`, or virtual-host addressing — use path-style                                                 |
 | R2: `NoSuchBucket`                             | `S3_BUCKET` does not match the config's bucket                                                                                 |
 | Deploy: `id-token` / permissions error         | The calling workflow must grant `contents: read` and `id-token: write` for a manual retirement                                       |
-| Shared hosting is frozen | Deploy from the project’s own workflow and state. |
+| Legacy hosting is frozen | Call the shared hosting workflow with isolated project state (§4). |
 
 ---
 

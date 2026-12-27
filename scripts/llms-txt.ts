@@ -312,7 +312,7 @@ function blocks(ctx: Context): Record<string, string> {
         [
           'Hosting',
           `Railway project \`${config.railway.project}\` at \`*.${config.zone}\``,
-          'This repository’s services only. Other projects own their deployments (§4)',
+          'Infrastructure services here, isolated application projects via the shared workflow (§4)',
         ],
       ]
     ),

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// hosting.json has one definition: packages/infra/app/hosting.schema.json.
+// The legacy manifest uses packages/infra/app/hosting.schema.json.
 // The app workflow validates manifests against it and the app root rejects
 // fields it does not define; these tests keep the readers, the platform's
 // shared keys and the documentation from drifting from it.

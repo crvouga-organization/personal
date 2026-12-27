@@ -27,6 +27,8 @@ bun run gh:ci:watch  # after pushing; a green local check is not green CI
 
 ## Infrastructure
 
+For application deployments see the [shared hosting workflow and operator guide](packages/infra/tofu/hosting/README.md).
+
 Cloud resources are managed only by **OpenTofu** — see [packages/infra/tofu](packages/infra/tofu/README.md).
 
 ```bash

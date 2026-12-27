@@ -1,9 +1,9 @@
 # Legacy hosting reference
 
 Shared hosting is frozen. Use this schema to inspect historical allocations
-and validate existing manifests. Each project owns its deployment workflow,
-state, backing services, provider access and secrets. New projects must
-use their own schema. Never add a caller for a new deployment.
+and validate existing historical manifests. For active services use the
+[central hosting workflow and schema](../tofu/hosting/README.md). Never
+add a new caller to the legacy workflow.
 
 ## Historical `hosting.json`
 

@@ -77,7 +77,7 @@ jobs:
             }
             echo "retire=true" >> "$GITHUB_OUTPUT"
           elif [[ "$REF" == "refs/heads/${DEFAULT_BRANCH}" && ( "$EVENT" == push || "$EVENT" == workflow_dispatch ) ]]; then
-            echo "::error::Shared hosting is frozen. Deploy from the project's own infrastructure."
+            echo "::error::Legacy hosting is frozen. Call hosting.yml for scoped application releases."
             exit 1
           fi
   retire:

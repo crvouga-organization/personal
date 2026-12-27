@@ -21,6 +21,7 @@ if [[ "$group" = all || "$group" = modules ]]; then
   tofu -chdir=signing init -backend=false -input=false -lockfile=readonly
   tofu -chdir=app init -backend=false -input=false -lockfile=readonly
   tofu -chdir=app test
+  bash hosting/check.sh
   for module in railway-service railway-internal-service auth-identity-service auth-realm-management auth-client; do
     tofu -chdir="modules/$module" init -backend=false -input=false -lockfile=readonly
     tofu -chdir="modules/$module" test

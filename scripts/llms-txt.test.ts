@@ -37,8 +37,15 @@ test('the guides do not route application requests through this repository', () 
 
 test('the cloud guide preserves operator recovery without shared onboarding', () => {
   const guide = renderGuide('cloud');
-  expect(guide).toContain('Applications manage their own databases');
-  expect(guide).toContain('Applications own their buckets');
+  expect(guide).toContain(
+    'central database root manages isolated application branches'
+  );
+  expect(guide).toContain(
+    'separate release buckets with bucket-scoped credentials'
+  );
+  expect(guide).toContain('provider-neutral `hosting.json`');
+  expect(guide).toContain('.github/workflows/hosting.yml');
+  expect(guide).toContain('packages/infra/tofu/hosting/README.md');
   expect(guide).toContain('Projects must use their own identity provider');
   expect(guide).toContain(
     'independent ingest credentials or disable telemetry'
