@@ -68,6 +68,15 @@ variables {
 run "complete_adoption_plan" {
   command = plan
   assert {
+    condition = toset(keys(output.application_deployer)) == toset([
+      "RAILWAY_TOKEN", "CLOUDFLARE_API_TOKEN", "PLANETSCALE_SERVICE_TOKEN_ID", "PLANETSCALE_SERVICE_TOKEN",
+      "RAILWAY_PROJECT_ID", "RAILWAY_ENVIRONMENT_ID", "RAILWAY_REGION", "PRIMARY_ZONE", "ZONES",
+      "IMAGE_REPOSITORY_PREFIX", "POSTGRES_ORGANIZATION", "POSTGRES_DATABASE", "POSTGRES_BRANCH",
+      "STATE_BUCKET", "STATE_ENDPOINT", "STATE_ACCESS_KEY_ID", "STATE_SECRET_ACCESS_KEY", "STATE_PASSPHRASE",
+    ])
+    error_message = "The retirement output must only contain provider, historical lookup and backend inputs."
+  }
+  assert {
     condition     = length(try(local.config.dedicated_object_stores, {})) == 0
     error_message = "The platform must not keep dedicated object stores for other services."
   }

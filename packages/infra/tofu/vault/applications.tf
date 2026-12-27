@@ -2,6 +2,14 @@
 # Existing KV documents and backups are retained for operator recovery.
 # Only the manual retirement workflow can read the deployment document.
 locals {
+  # A retirement never publishes an image. Keep the document bounded even
+  # while foundation and Vault are running different revisions.
+  retirement_keys = [
+    "RAILWAY_TOKEN", "CLOUDFLARE_API_TOKEN", "PLANETSCALE_SERVICE_TOKEN_ID", "PLANETSCALE_SERVICE_TOKEN",
+    "RAILWAY_PROJECT_ID", "RAILWAY_ENVIRONMENT_ID", "RAILWAY_REGION", "PRIMARY_ZONE", "ZONES",
+    "IMAGE_REPOSITORY_PREFIX", "POSTGRES_ORGANIZATION", "POSTGRES_DATABASE", "POSTGRES_BRANCH",
+    "STATE_BUCKET", "STATE_ENDPOINT", "STATE_ACCESS_KEY_ID", "STATE_SECRET_ACCESS_KEY", "STATE_PASSPHRASE",
+  ]
   platform_keys = [
     "DATABASE_URL", "S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",
     "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS", "OTEL_RESOURCE_ATTRIBUTES",
@@ -23,9 +31,11 @@ resource "vault_kv_secret_v2" "platform" {
 }
 
 resource "vault_kv_secret_v2" "deployer" {
-  mount     = vault_mount.secret.path
-  name      = "platform/deployer"
-  data_json = jsonencode(data.terraform_remote_state.foundation.outputs.application_deployer)
+  mount = vault_mount.secret.path
+  name  = "platform/deployer"
+  data_json = jsonencode({
+    for key in local.retirement_keys : key => data.terraform_remote_state.foundation.outputs.application_deployer[key]
+  })
   lifecycle { prevent_destroy = true }
 }
 

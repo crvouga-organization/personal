@@ -86,8 +86,28 @@ override_data {
       local_tunnel_tokens         = {}
       database_url                = "postgres://owner:secret@db.example.net/app?sslmode=require"
       application_deployer = {
-        RAILWAY_TOKEN    = "fixture-railway"
-        STATE_PASSPHRASE = "fixture-application-state-passphrase"
+        RAILWAY_TOKEN                = "fixture-railway_token"
+        CLOUDFLARE_API_TOKEN         = "fixture-cloudflare_api_token"
+        PLANETSCALE_SERVICE_TOKEN_ID = "fixture-planetscale_service_token_id"
+        PLANETSCALE_SERVICE_TOKEN    = "fixture-planetscale_service_token"
+        RAILWAY_PROJECT_ID           = "fixture-railway_project_id"
+        RAILWAY_ENVIRONMENT_ID       = "fixture-railway_environment_id"
+        RAILWAY_REGION               = "fixture-railway_region"
+        PRIMARY_ZONE                 = "fixture-primary_zone"
+        ZONES                        = "fixture-zones"
+        IMAGE_REPOSITORY_PREFIX      = "fixture-image_repository_prefix"
+        POSTGRES_ORGANIZATION        = "fixture-postgres_organization"
+        POSTGRES_DATABASE            = "fixture-postgres_database"
+        POSTGRES_BRANCH              = "fixture-postgres_branch"
+        STATE_BUCKET                 = "fixture-state_bucket"
+        STATE_ENDPOINT               = "fixture-state_endpoint"
+        STATE_ACCESS_KEY_ID          = "fixture-state_access_key_id"
+        STATE_SECRET_ACCESS_KEY      = "fixture-state_secret_access_key"
+        REGISTRY_USERNAME            = "retired-name"
+        REGISTRY_PASSWORD            = "retired-publishing-credential"
+        CLOUDFLARE_ACCOUNT_ID        = "retired-account-id"
+        EXTRA                        = "unexpected-field"
+        STATE_PASSPHRASE             = "fixture-application-state-passphrase"
       }
       auth_console_database = {
         production = "postgres://console-prd:secret@db.example.net/app?sslmode=verify-full"
@@ -305,6 +325,13 @@ run "no_foreign_tunnel_or_worker_credentials" {
 
 run "only_manual_retirement_can_access_legacy_state" {
   command = plan
+  assert {
+    condition = jsondecode(vault_kv_secret_v2.deployer.data_json) == {
+      for key, value in data.terraform_remote_state.foundation.outputs.application_deployer : key => value
+      if !contains(["CLOUDFLARE_ACCOUNT_ID", "REGISTRY_USERNAME", "REGISTRY_PASSWORD", "EXTRA"], key)
+    }
+    error_message = "Unexpected foundation fields and registry credentials must never reach the retirement document."
+  }
   override_resource {
     target = vault_jwt_auth_backend.github
     values = { accessor = "auth_jwt_fixture" }

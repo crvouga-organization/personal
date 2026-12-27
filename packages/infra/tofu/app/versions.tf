@@ -24,8 +24,8 @@ terraform {
   }
 }
 
-# The workflow's own Vault login (VAULT_ADDR, VAULT_TOKEN): it reads the
-# platform documents and this repository's documents, and nothing else.
+# Manual retirement reads the deployment document and updates the caller's
+# historical registry entry with the workflow's Vault login.
 provider "vault" {
   skip_child_token = true
 }
