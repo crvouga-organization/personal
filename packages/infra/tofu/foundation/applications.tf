@@ -27,15 +27,13 @@ resource "random_password" "application_state" {
 }
 
 output "application_deployer" {
-  sensitive = true
+  description = "Historical hosting lookups, provider access and encrypted state inputs for manual retirement."
+  sensitive   = true
   value = {
     RAILWAY_TOKEN                = var.railway_token
     CLOUDFLARE_API_TOKEN         = var.cloudflare_api_token
-    CLOUDFLARE_ACCOUNT_ID        = var.cloudflare_account_id
     PLANETSCALE_SERVICE_TOKEN_ID = var.planetscale_service_token_id
     PLANETSCALE_SERVICE_TOKEN    = var.planetscale_service_token
-    REGISTRY_USERNAME            = local.config.image_owner
-    REGISTRY_PASSWORD            = var.github_token
     RAILWAY_PROJECT_ID           = railway_project.workspace.id
     RAILWAY_ENVIRONMENT_ID       = railway_project.workspace.default_environment.id
     RAILWAY_REGION               = local.config.railway.region
