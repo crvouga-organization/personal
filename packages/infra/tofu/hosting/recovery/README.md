@@ -4,7 +4,7 @@ This operator root owns one dedicated R2 bucket, one bucket-scoped token
 and the caller's three `PROJECT_STATE_*` Actions secrets. Keep a separate
 encrypted local state, provider data directory and independent key for
 each repository and each operator root. The release alone uses the locked
-R2 object `app.tfstate`. Never put operator state or plans in that bucket.
+R2 object `app.tfstate` for containers or `edge.tfstate` for edge applications. Never put operator state or plans in that bucket.
 
 ## Restore or relocate an existing root
 
@@ -54,6 +54,8 @@ and coordinate exclusive writes. Back up two independent random 48-byte
 keys as lowercase hex. Set the same inputs above with
 `TF_VAR_manage_backend_settings=true`. Verify the permission group ID for
 **Workers R2 Storage Bucket Item Write** independently in `permission`.
+
+For edge projects set `TF_VAR_separate_state_account=true` at bootstrap and on all subsequent plans. This delivers `PROJECT_STATE_ACCOUNT_ID` in place of the normal `CLOUDFLARE_ACCOUNT_ID` setting. It leaves any application-owned account setting untouched. Do not change this option on an existing state.
 
 Use a fresh private directory, the shell protections and `TF_DATA_DIR`
 above. Collect the complete Actions secret metadata before planning.

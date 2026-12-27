@@ -39,6 +39,10 @@ variable "repository" {
 }
 
 variable "manifest_path" {
+  validation {
+    condition     = try(jsondecode(file(var.manifest_path)).disabled, false) == false && !can(jsondecode(file(var.manifest_path)).edge)
+    error_message = "Only enabled container services may be provisioned here."
+  }
   description = "Path to the caller's exact tracked hosting.json at the approved revision."
   type        = string
   nullable    = false

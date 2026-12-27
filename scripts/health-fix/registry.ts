@@ -57,6 +57,10 @@ const when = (group: string, pattern: RegExp, text: string): Advice => ({
 });
 
 export const ADVICE: Advice[] = [
+  {
+    handles: ({ group, status }) => group === 'edge' && actionable(status),
+    text: 'Check HOSTING_EDGE_MANIFEST against the hosting schema. Review the zone, gateway listeners and certificate renewal in the shared hosting workflow and its OpenTofu plan.',
+  },
   when(
     'services',
     /volume writer/,

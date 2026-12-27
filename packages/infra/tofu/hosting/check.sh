@@ -17,6 +17,9 @@ for root in compute routing routing/private apex database restore recovery acces
   tofu -chdir="$root" validate
   if [[ $root != retire ]]; then tofu -chdir="$root" test; fi
 done
+tofu -chdir=edge init -backend=false -input=false -lockfile=readonly
+python3 -I edge/gateway-test.py
+python3 -I edge/edge-test.py
 bash retire/test.sh
 python3 recovery/test-operators.py
 bash issuance/build.sh

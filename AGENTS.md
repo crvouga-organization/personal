@@ -67,7 +67,7 @@ Use `bun run infra[:state|:bootstrap|:vault|:services] <OpenTofu command>`. All 
 
 Vault paths: `secret/data/personal/{dev|prd}`. Update secret inputs through the vault OpenTofu root. Never commit tokens, passwords, initialization credentials, state, plans or secret tfvars. The bootstrap state contains unseal material and must remain encrypted and backed up.
 
-During migration, maintain the existing shared resources until their consumers have cut over. This repository owns application hosting through `packages/infra/tofu/hosting` and the reusable `.github/workflows/hosting.yml`. Each application supplies a provider-neutral `hosting.json`, a thin caller, its Dockerfile, migrations and application tests. Keep its credentials and state isolated. Preserve historical data until ownership and recovery are confirmed. Never name an application, its repository, hostnames, secrets or tables in this repository's inventory, OpenTofu, workflows or tests.
+During migration, maintain the existing shared resources until their consumers have cut over. This repository owns application hosting through `packages/infra/tofu/hosting` and the reusable `.github/workflows/hosting.yml`. Each application supplies a provider-neutral `hosting.json`, a thin caller, its Dockerfile or tested edge artifacts, migrations and application tests. Disabled applications validate only. Use the hosting edge root to adopt existing edge sites and gateways. Keep its credentials and state isolated. Preserve historical data until ownership and recovery are confirmed. Never name an application, its repository, hostnames, secrets or tables in this repository's inventory, OpenTofu, workflows or tests.
 
 Never patch dependencies. Never disable structural size limits in ESLint; refactor instead.
 

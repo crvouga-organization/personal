@@ -77,6 +77,17 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 matrix(root, True)
 
+    def test_disabled_is_validation_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Dockerfile").touch()
+            service = {"build": {}, "port": 8000, "env": {"PORT": "8000"}}
+            (root / "hosting.json").write_text(json.dumps({
+                "disabled": True, "services": {"worker": service}}))
+            self.assertEqual(matrix(root, True)[0]["name"], "worker")
+            with self.assertRaisesRegex(ValueError, "validation-only"):
+                matrix(root, False)
+
     def test_exact_project_bindings(self):
         host = "web.example.test"
         domain = dict(domain=host, id="domain", environmentId="prod", serviceId="service",

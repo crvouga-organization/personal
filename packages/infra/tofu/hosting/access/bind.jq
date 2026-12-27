@@ -3,6 +3,7 @@
 def uuid: type == "string" and test("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$");
 try (
   select(($binding | length) == 1 and ($manifest | length) == 1) |
+  select(($manifest[0] | has("disabled") or has("edge")) | not) |
   $binding[0] as $b | $manifest[0].services as $services |
   select($b.repository == env.TF_VAR_repository and ($b.repository | type == "string") and
     ($b.services | keys) == ($services | keys) and ($services | length) > 0 and

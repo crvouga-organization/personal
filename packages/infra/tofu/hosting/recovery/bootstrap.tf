@@ -6,6 +6,13 @@ variable "manage_backend_settings" {
   nullable    = false
 }
 
+# Some applications already own an account setting for their own runtime.
+variable "separate_state_account" {
+  type     = bool
+  default  = false
+  nullable = false
+}
+
 resource "terraform_data" "deployment" {
   count = var.manage_backend_settings ? 1 : 0
   triggers_replace = {
@@ -19,8 +26,8 @@ resource "terraform_data" "deployment" {
 
 resource "github_actions_secret" "backend" {
   for_each = var.manage_backend_settings ? {
-    CLOUDFLARE_ACCOUNT_ID = var.account_id
-    STATE_BUCKET          = cloudflare_r2_bucket.state.name
+    (var.separate_state_account ? "PROJECT_STATE_ACCOUNT_ID" : "CLOUDFLARE_ACCOUNT_ID") = var.account_id
+    STATE_BUCKET                                                                        = cloudflare_r2_bucket.state.name
   } : {}
   repository  = github_actions_secret.project.repository
   secret_name = each.key

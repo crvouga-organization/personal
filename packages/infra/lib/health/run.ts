@@ -4,6 +4,7 @@ import { assert } from "@pkgs/assert";
 import { checkDns } from "./check-dns.js";
 import { checkDomains } from './check-domains.js';
 import { checkDrift } from "./check-drift.js";
+import { checkEdge } from "./check-edge.js";
 import { checkGithub } from "./check-github.js";
 import { checkImages } from "./check-images.js";
 import { checkInventory } from "./check-inventory.js";
@@ -29,6 +30,7 @@ export const HEALTH_GROUPS: readonly HealthGroup[] = [
   { id: "dns", title: "DNS", covers: "Cloudflare delegation and every declared record", run: checkDns },
   { id: 'domains', title: 'Domains', covers: 'Squarespace registration, retained delegation, DNSSEC, existing Cloudflare records and HTTPS', run: checkDomains },
   { id: "tls", title: "TLS", covers: "certificate trust and expiry for every public hostname", run: checkTls },
+  { id: "edge", title: "Hosted edge", covers: "public HTTPS and gateway TLS for one HOSTING_EDGE_MANIFEST", run: checkEdge },
   { id: "services", title: "Services", covers: "Railway service health endpoints and Cloudflare redirects", run: checkServices },
   { id: "tunnels", title: "Tunnels", covers: "Cloudflare tunnel connectors", run: checkTunnels },
   { id: "vault", title: "Vault", covers: "seal state, mounts, policies, auth and required KV keys", run: checkVault },
