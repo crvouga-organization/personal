@@ -13,3 +13,5 @@ Import the existing initialization output before applying the bootstrap root. It
 The runtime expects `DB_CONNECTION_URI` and `BAO_API_ADDR` from OpenTofu-managed Railway variables. The Atlas schema resource owns `secret_store`; there is no standalone migration/provisioning script or Makefile.
 
 Install the single CLI with `bun run personal:install`; the old `scripts/install-cli.sh` forwards to it. `vault login`, `personal infra-vault setup --project personal --config dev`, and `personal infra-vault run -- <command>` remain available for authentication and secret reads. Secret updates must go through the OpenTofu vault root. The CLI does not provision infrastructure.
+
+Both execution and `--dry-run` read only the selected KV document. Nested paths never trigger an additional lookup. Keep each project’s inputs in its own secret store.
