@@ -1,6 +1,5 @@
-# One application repository's hosting, planned from its own hosting.json.
-# The platform's reusable app workflow runs this root with that repository's
-# manifest and a state of its own; nothing here names an application.
+# These providers read historical hosting state and are shared with app-retire.
+# The workflow applies only an explicitly reviewed retirement plan.
 terraform {
   required_version = "~> 1.13.0"
   required_providers {

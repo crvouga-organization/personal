@@ -47,8 +47,7 @@ locals {
   }
 }
 
-# This repository's own services. Applications host themselves through the
-# reusable app workflow (packages/infra/app) in states of their own.
+# Only this repository's services belong in this state.
 module "platform_service" {
   for_each          = local.services
   source            = "../modules/railway-service"

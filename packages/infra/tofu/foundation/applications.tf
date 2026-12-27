@@ -1,7 +1,5 @@
-# What application repositories receive to host themselves through the
-# platform's reusable workflows. Their states live in a bucket of their own,
-# encrypted with a passphrase of their own: a deployment run can never read or
-# replace this platform's states.
+# Preserve the encrypted historical states and operator access while their
+# owners verify backups. This bucket is separate from infrastructure state.
 locals {
   applications = local.config.applications
   zones        = { (local.config.zone) = cloudflare_zone.primary.id }

@@ -1,6 +1,6 @@
-# The generic contract application repositories use (packages/infra/app):
+# Historical allocations retained during migration (packages/infra/app).
 #   secret/platform/{dev,prd}       values the platform provides to every app
-#   secret/platform/deployer        credentials of the reusable app workflow
+#   secret/platform/deployer        credentials retained for retirement
 #   secret/apps/<owner>/<repo>/*    values each repository owns and maintains
 #   secret/registry/apps/<owner>/<repo>  what the repository hosts, for health checks
 # Access is scoped by the GitHub OIDC repository claim, so nothing here names
@@ -36,7 +36,7 @@ resource "vault_kv_secret_v2" "deployer" {
 
 locals {
   application_policies = {
-    # The reusable app workflow on a default branch: deploys one repository.
+    # Default-branch retirement operates on the caller’s adopted state.
     app-deploy = <<-HCL
       path "${vault_mount.secret.path}/data/platform/deployer" { capabilities = ["read"] }
       path "${vault_mount.secret.path}/data/platform/+" { capabilities = ["read"] }

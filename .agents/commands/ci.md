@@ -52,7 +52,8 @@ Health/domain reporting never applies infrastructure. Secret repair uses the
 existing OpenTofu flow; `dry_run=true` plans without applying and `from_vault`
 selects fields to refresh.
 
-CI and Deploy serve only this repository. Application repositories host
-themselves through the reusable app workflow (`packages/infra/app/README.md`)
-and own their code and schemas; infrastructure remains exclusively
-OpenTofu-owned.
+CI and Deploy serve only this repository. Other projects own their workflows,
+schemas, credentials and OpenTofu state. The legacy workflow validates
+historical manifests and supports only a complete, manually requested
+retirement. See `packages/infra/app/README.md` before reviewing an existing
+allocation. Never use it to start a deployment.
