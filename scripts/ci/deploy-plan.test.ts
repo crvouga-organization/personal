@@ -13,7 +13,7 @@ const config: ReturnType<typeof loadServicesConfig> = {
     {
       id: 'example',
       kind: 'railway' as const,
-      hostname: 'example.chrisvouga.dev',
+      hostname: 'web.example.test',
       port: 8080,
       dockerfile: 'packages/example/Dockerfile',
       build_context: 'packages/example',

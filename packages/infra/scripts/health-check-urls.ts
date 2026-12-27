@@ -4,7 +4,7 @@
  *
  * Usage:
  *   bun run scripts/health-check-urls.ts
- *   bun run scripts/health-check-urls.ts --id snake-game
+ *   bun run scripts/health-check-urls.ts --id vault
  *   bun run scripts/health-check-urls.ts --all-public
  */
 import { assert, hotAssert, type Assert } from "@pkgs/assert";

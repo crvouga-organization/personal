@@ -151,7 +151,7 @@ test('rollout targets require a new deployment for changed variables even when t
       {
         id: 'example',
         kind: 'railway' as const,
-        hostname: 'example.chrisvouga.dev',
+        hostname: 'web.example.test',
         port: 8080,
       },
     ],
