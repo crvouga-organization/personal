@@ -19,7 +19,7 @@ export function Applications({ session }: { session: Session }) {
     <Stack id="console" gap="lg">
       <PageHeading
         title="Applications"
-        description="Connect your projects to a shared sign-in. Keep their sessions independent."
+        description="Review existing clients and callbacks. Shared registration is frozen."
         action={
           <Button leftSection={<IconPlus size={17} />} onClick={create}>
             New application

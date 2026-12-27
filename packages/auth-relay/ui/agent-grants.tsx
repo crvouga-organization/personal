@@ -39,16 +39,14 @@ export function AgentGrants({ session }: { session: Session }) {
     <Stack gap="lg">
       <PageHeading
         title="Agent access"
-        description="Delegate registration without sharing an operator session or control-plane credentials."
+        description="Check existing registration grants without sharing credentials."
       />
       <Alert title="Vault holds the credential" color="indigo">
-        Provision an isolated credential through OpenTofu, then paste only its
-        SHA-256 fingerprint here. Verify project and domain ownership before
-        approving exact origins. Anyone who can read that credential can
-        exercise this grant.
+        Shared registration is frozen. Check the existing SHA-256 fingerprint,
+        project, and exact origins. Keep the credential in Vault.
         <Text component="a" href={cloudGuideUrl} inherit>
           {' '}
-          Read the agent onboarding guide.
+          Read the cloud operations guide.
         </Text>
       </Alert>
       <Group>

@@ -43,13 +43,14 @@ This is defense in depth: arbitrary strings and upstream-native logs are not
 guaranteed to be free of secrets. Callers must use explicit safe fields and the
 error serializer. Do not enable request/response-body logging to diagnose auth.
 
-## Shared OTLP export
+## OTLP export
 
-The platform runs one shared Grafana Cloud stack, owned by OpenTofu
-(`packages/infra/tofu/foundation/observability.tf`). The services root injects
-`OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`
-and `OTEL_RESOURCE_ATTRIBUTES` into every Railway service, and `personal
-infra-vault run` supplies the `dev` values locally. The exporter:
+When enabled, this repository’s OpenTofu-managed Grafana Cloud stack
+([`observability.tf`](../infra/tofu/foundation/observability.tf)) receives
+telemetry from its own services. The services root supplies `OTEL_SERVICE_NAME`,
+`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` and
+`OTEL_RESOURCE_ATTRIBUTES`. Other projects own their ingest credentials.
+The exporter:
 
 - sends only records that passed the level threshold and redaction;
 - maps `level` to OTLP severity, `msg` to the body, `traceId` to the record's
@@ -65,17 +66,16 @@ the data as described in the Observability section of `llms-cloud.txt`.
 
 ## Current coverage
 
-| Service                                   | Instrumentation                                                                                                                              |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth relay gateway                        | Request/reference IDs, status/duration, database/identity/assets readiness, named callback/cleanup/manager steps, lifecycle and job outcomes |
-| Remote cache                              | Shared HTTP correlation and structured artifact errors; existing Vault boot/renewal events                                                   |
-| Keycloak                                  | Native JSON console logs, native readiness and existing metrics configuration; gateway forwards request IDs and W3C trace headers            |
-| OpenBao                                   | Native JSON operational logs and existing health probes; secret audit infrastructure remains separately managed                              |
-| Externally owned apps, third-party images | Existing `bun run health` inventory probes and native platform/service logs; application instrumentation belongs to their owner              |
+| Service              | Instrumentation                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth relay gateway   | Request/reference IDs, status/duration, database/identity/assets readiness, named callback/cleanup/manager steps, lifecycle and job outcomes |
+| Keycloak             | Native JSON console logs, native readiness and existing metrics configuration; gateway forwards request IDs and W3C trace headers            |
+| OpenBao              | Native JSON operational logs and existing health probes; secret audit infrastructure remains separately managed                              |
+| Third-party runtimes | Inventory health probes and native service logs                                                                                              |
 
 Forwarding a trace header does not imply the upstream records it. This package
 exports logs only; spans and metrics need an OpenTelemetry SDK in the service and
-reach the same shared stack through the same variables. No synthetic sign-in
+use the service’s own OTLP configuration. No synthetic sign-in
 monitor or alert route is created here.
 
 ## Incident workflow

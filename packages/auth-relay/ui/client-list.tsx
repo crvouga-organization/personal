@@ -30,13 +30,11 @@ export function ClientList({
             {empty ? <IconApps size={26} /> : <IconSearch size={26} />}
           </ThemeIcon>
           <Text fw={650}>
-            {empty
-              ? 'Connect your first application'
-              : 'No matching applications'}
+            {empty ? 'No registered applications' : 'No matching applications'}
           </Text>
           <Text size="sm" c="dimmed" ta="center">
             {empty
-              ? 'Register an exact callback URL to get your OIDC connection settings.'
+              ? 'Use local fixtures to test registration. New projects manage their own sign-in.'
               : 'Try another name, project, or status.'}
           </Text>
           {empty && (

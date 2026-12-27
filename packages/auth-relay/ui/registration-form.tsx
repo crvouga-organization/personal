@@ -96,8 +96,8 @@ function IdentityFields({ form, immutable, production }: FieldsProps) {
       </SimpleGrid>
       {immutable && (
         <Text size="xs" c="dimmed">
-          Project, environment, and instance are fixed. Create another
-          application for a different identity.
+          Project, environment, and instance are fixed. Preserve the existing
+          client identity.
         </Text>
       )}
     </Stack>

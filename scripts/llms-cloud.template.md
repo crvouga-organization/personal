@@ -1,6 +1,6 @@
-# {{infraRepo}} — CLOUD app infrastructure guide
+# {{infraRepo}} — Cloud operations
 
-> **Scope: cloud-hosted application infrastructure only.** Use this guide for the OpenTofu-managed resources that apps use: Vault (OpenBao) secrets, PostgreSQL, the Cloudflare R2 object store, Railway hosting with prebuilt GHCR images, DNS/TLS on `*.{{zone}}`, GitHub OIDC for CI, and Google sign-in through the auth relay. Values are generated from `packages/infra/tofu/modules/inventory/inventory.tf.json`, the application hosting contract (`packages/infra/app/README.md`), the Vault roots and the Vault secret registry; CI fails whenever this file drifts from them.
+> **For operators of this repository.** Use this guide to maintain its services and verify historical allocations during migration. Each application owns its development, deployment and recovery procedures in its own repository.
 
 **This guide never covers developer machines.** Toolchains (mise), workstation config, Docker engine setup, Turborepo caching and disposable test databases are **local development infrastructure** → {{localGuideUrl}}. If your task is about any of those, stop and use that guide instead. Do not mix the two.
 
@@ -12,14 +12,14 @@ On `main` · [This guide]({{cloudGuideUrl}}) · [Guide index]({{indexGuideUrl}})
 
 | Question | Cloud (this guide) | Local (the other guide) |
 | --- | --- | --- |
-| Where does it run? | Railway (apps and Vault), Cloudflare (DNS, R2), managed PostgreSQL, GHCR, GitHub Actions | A developer's computer |
+| Where does it run? | Railway (infrastructure services), Cloudflare (DNS, R2), managed PostgreSQL, GHCR, GitHub Actions | A developer's computer |
 | Who owns it? | OpenTofu in `{{infraRepo}}`, managed through reviewed plans | mise (`mise.toml`), `packages/workstation` |
 | How is it changed? | Review a saved OpenTofu plan and apply it through the owning root | The documented local commands |
 
 Traps:
 
 - **`dev` does not mean local.** The Vault `dev` config, the `dev` R2 bucket and the `dev` `DATABASE_URL` are **cloud** resources. A process on your laptop reaching them is still using cloud infrastructure, and everything in this guide applies.
-- **"Local" commands in this guide are clients of the cloud.** `personal infra-vault run`, `psql "$DATABASE_URL"` and `docker run` for an image smoke test run on your machine, but they only read cloud secrets or test a container bound for the cloud. They never set up or change your machine.
+- **Commands can reach the cloud from your machine.** `personal infra-vault run` reads cloud credentials. Check the selected configuration before running any child process.
 - **A developer machine is not a hosting target.** Never deploy an app to a developer machine, and never configure a machine through OpenTofu.
 
 ## Ground rules
@@ -27,17 +27,17 @@ Traps:
 - **Never invent, print, log, or commit secret values.** If an optional secret is missing or invalid, report its key and source, skip only its dependent integration or skill check, and continue unrelated work. Required credentials for an active deployment fail that deployment; never claim a skipped check passed.
 - **This guide never installs tools or configures a machine.** A missing CLI (`vault`, `docker`, `gh`, `psql`) is a local-development concern: report it and point to {{localGuideUrl}}.
 - Manage this repository’s resources through its OpenTofu roots. Keep changes for other projects in their own repositories. Never use provider dashboards or administration APIs for provisioning.
-- `@pkgs/*` packages in `{{infraRepo}}` are **private workspace packages** — they cannot be installed elsewhere. Use the plain HTTP / S3 / env-var contracts below.
-- Keep the app **twelve-factor**: configuration and secrets come from env vars at runtime, never from files baked into the image or the repo.
+- Keep secrets out of images. Scope runtime credentials to the service that needs them.
+- Import existing resources before adoption. Review an encrypted saved plan before applying it. Run Railway operations serially with `-parallelism=1`. See {{path:packages/infra/tofu/README.md}}.
 
-## Existing integrations
+## Operator tasks
 
-1. Needs secrets (API keys, database URLs)? → [1. Vault](#1-vault-secrets). Every other section depends on it.
-2. Needs relational data? → [2. PostgreSQL](#2-postgresql). Use only the `DATABASE_URL` contract; the platform database credentials are not an app interface.
-3. Stores files / blobs? → [3. Object store](#3-object-store-cloudflare-r2-s3-compatible).
-4. Reviewing old hosting? → [4. Hosting](#4-hosting). Projects own their deployments.
-5. Needs Google sign-in? → [5. Auth relay](#5-auth-relay-google-sign-in). Use public OIDC settings; register with a scoped Vault credential, never Google or relay administrator credentials.
-6. Needs logs, traces or metrics? → [6. Observability](#6-observability-logs-traces-metrics). Send standard OpenTelemetry to the shared stack; agents query it with a read-only token.
+1. [Check Vault access](#1-vault-secrets) for an infrastructure service or CI job.
+2. [Verify PostgreSQL](#2-postgresql) and preserve historical schemas.
+3. [Check R2 backups](#3-object-store-cloudflare-r2-s3-compatible) against the original objects.
+4. [Review hosting](#4-hosting) and the requirements for manual retirement.
+5. [Audit existing relay registrations](#5-auth-relay-google-sign-in) and protect account identities.
+6. [Check observability](#6-observability-logs-traces-metrics) for this repository’s services.
 
 ## Resources at a glance
 
@@ -59,15 +59,15 @@ State backends, provider credentials, the OpenBao storage database, administrati
 | ------- | ---------------------------------------------------------------------------------------- |
 | Address | `{{vaultAddr}}` (OpenBao; Vault-compatible API + CLI)                                    |
 | Engine  | KV v2 mounted at `{{kvMount}}/`                                                          |
-| Path    | `{{kvMount}}/<project>/<config>` (HTTP API: `{{kvMount}}/data/<project>/<config>`)       |
+| Path    | `{{kvMount}}/{{kvProject}}/<config>` (HTTP API: `{{kvMount}}/data/{{kvProject}}/<config>`)       |
 | Project | `{{kvProject}}` for infrastructure services |
-| Configs | {{kvConfigs}} — `dev` = non-production cloud environment (local processes, CI tests, previews), `prd` = production (same key names in both) |
+| Configs | {{kvConfigs}} — check each key’s scope below. A config name alone does not guarantee resource isolation. |
 
-Existing application documents are retained during migration. Do not add new consumers. The historical shared values are {{platformKeys}}.
+Existing application documents are retained during migration. Do not add new consumers. The historical documents at `{{kvMount}}/platform/{dev,prd}` may contain {{platformKeys}}. Keep backup copies encrypted and store recovery keys separately.
 
-### The platform's own keys
+### Infrastructure keys
 
-The document `{{kvMount}}/{{kvProject}}/<config>` carries these keys. Declare new fields in the OpenTofu inventory and supply them to the Vault root.
+The table describes inventory metadata for `{{kvMount}}/{{kvProject}}/<config>`. Historical usage labels grant no access. Preserve the complete existing inputs when applying the Vault root.
 
 {{block:kvKeys}}
 
@@ -102,7 +102,7 @@ Use {{path:.github/actions/vault-secrets/action.yml}} within this repository. Ap
 - Role `{{jwtRole}}` (policy `{{jwtPolicy}}`, TTL {{jwtTtl}}) reads the platform's own {{ciReadPaths}} and accepts only `{{infraRepo}}`. {{jwtRefBinding}} Never substitute a stored `VAULT_TOKEN` for OIDC.
 - Vault restarts **sealed** and auto-unseals on deploy. If calls return 503, poll `GET {{vaultAddr}}/v1/sys/health?standbyok=true` until 200 before failing — {{path:.github/actions/vault-secrets/action.yml}} is a wait + retry pattern to copy.
 
-### App runtime — read token + HTTP
+### Infrastructure runtime access
 
 Infrastructure services read their own document with a restricted token (policy `{{runtimeTokenPolicy}}`, period {{runtimeTokenPeriod}}). Keep this credential restricted to the services that own it.
 
@@ -121,121 +121,30 @@ Honor `Retry-After` on 429 and cache the result for the process lifetime.
 
 ## 2. PostgreSQL
 
-The application database contract is the shared platform value `{{databaseSecret}}` in Vault `{{kvMount}}/platform/{dev,prd}`. Treat the entire connection string as opaque: pass it unchanged to a PostgreSQL driver, do not parse or reconstruct it, and never print it. The URL selects the environment; do not hardcode a hostname, database, role, password, TLS mode, or provider.
+Applications manage their own databases, roles, migrations and credentials. Never issue this repository’s `{{databaseSecret}}` to another project. Both Vault configurations receive the same connection from the foundation root. Treat the connection string as opaque and keep it out of logs, arguments, artifacts and caches.
 
-### Boundaries
+- Protect the OpenBao storage connection (`{{platformDatabaseSecret}}`), the `secret_store` schema and the provider’s administration credentials. Keep the relay schemas and historical application schemas intact.
+- Before moving any data, confirm the owner, source and destination. Back up the database, restore to an isolated instance and compare schema definitions, row counts and content. Keep the original while ownership or recovery is unresolved.
+- Use disposable databases for tests. Never run application migrations against these cloud credentials.
 
-- `{{databaseSecret}}` is the only application-facing PostgreSQL credential. `{{platformDatabaseSecret}}`, `PLANETSCALE_SERVICE_TOKEN_ID`, `PLANETSCALE_SERVICE_TOKEN`, and the `secret_store` schema belong to the OpenBao control plane. Never read, request, inject, migrate, inspect, or reuse them from an application.
-- Do not create a database, branch, role, extension, replica, or provider project from another repo. Those are infrastructure resources and must be declared in `{{infraRepo}}` with OpenTofu. Application repositories own their allocated schemas and table migrations; the platform does not reconcile their application DDL.
-- Each application uses a schema of its own, named after its repository, and its migrations create and evolve only that schema. Possession of the shared credential is not authorization to use another application's tables.
-- Keep dev and production separate by loading the matching Vault config. Never copy production data into dev or point a local process at `prd` unless the human explicitly requests it.
-- Use parameterized queries. Put schema changes in deterministic, committed migrations and make the deploy strategy explicit. Never perform destructive or irreversible migrations automatically; use expand/migrate/contract changes and a reviewed backup/rollback plan.
-- Configure a small bounded connection pool, release clients in `finally`, set query/statement timeouts, retry only transient connection failures with bounded backoff, and make write retries idempotent. Do not retry constraint errors or arbitrary transactions.
-
-### Connecting from a developer machine (cloud `dev` database)
-
-The `dev` `DATABASE_URL` points at the **cloud** non-production database, not a database on your machine. Load it through the same `.vault.yaml` contract as §1:
-
-```bash
-personal infra-vault run -- sh -c 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select 1"'
-personal infra-vault run -- bun run dev
-personal infra-vault run -- bun run db:migrate       # only after the app's schema is allocated
-```
-
-The quoting in the `psql` example is intentional: the child shell expands `DATABASE_URL` after `personal infra-vault run` injects it. A command such as `personal infra-vault run -- psql "$DATABASE_URL"` expands too early and usually passes an empty value.
-
-Minimal Node/Bun shape (use the project's existing PostgreSQL library if it has one):
-
-```ts
-import { Pool } from 'pg';
-
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) throw new Error('DATABASE_URL is required');
-
-export const db = new Pool({
-  connectionString, // preserve provider-required TLS/query parameters
-  max: 5,
-  connectionTimeoutMillis: 10_000,
-  statement_timeout: 30_000,
-});
-```
-
-Do not add an unconditional custom `ssl` object: many clients let it override TLS parameters already encoded in the managed URL.
-
-### CI and hosted runtime
-
-- **CI** should use an isolated test database. Application migrations require an independently managed `{{databaseSecret}}` belonging to that project. Keep it out of logs, artifacts and caches.
-- **Hosted runtime:** use the database and runtime credentials owned by the deploying project.
-- **Tests:** must not mutate the shared cloud `dev` database unless the human explicitly requests an integration test and the app has an isolated schema. Unit and repository tests use a disposable PostgreSQL container on the developer machine or CI runner; that is local infrastructure ({{localGuideUrl}}), never a cloud resource.
-- **Health checks:** do not make the public liveness path depend on a database query. Check database readiness separately at boot or through a diagnostic endpoint; transient database trouble must not create a restart loop.
-
-Verify without exposing connection details:
-
-```bash
-personal infra-vault run -- sh -c 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atqc "select 1" | grep -qx 1'
-```
+Run `{{script:health}} --only storage` to check that OpenBao is unsealed on PostgreSQL and probe any database connections declared by services. The bucket checks list at most one object per bucket. This verifies connectivity only. Check backups separately.
 
 ---
 
 ## 3. Object store (Cloudflare R2, S3-compatible)
 
-Shared buckets, one per Vault config; apps partition them by key prefix.
+Applications own their buckets and bucket-scoped credentials. Preserve the existing buckets below for infrastructure services and historical recovery. A prefix provides no access control.
 
 {{block:buckets}}
 
-**Existing storage inputs** in Vault `{{kvMount}}/platform/{dev,prd}` for migration verification
+### Existing storage inputs for verification
 
 {{block:s3Env}}
 
-**Rules**
-
-- **Prefix every key with your app id**: `<app-id>/…` (e.g. `my-app/posters/123.webp`). Never write, list, or delete outside your prefix — other apps share the bucket. Make the prefix a single constant at the composition root.
-- The current credentials can reach a shared bucket; the prefix is an isolation contract, not an IAM boundary. Validate every caller-supplied key after normalization, reject `..`, leading `/`, empty segments and backslashes, and never accept a complete object key directly from an HTTP request.
-- Read the bucket from `S3_BUCKET`; never hardcode bucket names. dev vs prd is selected purely by the Vault config you run with.
-- Use path-style addressing: `${S3_ENDPOINT}/${S3_BUCKET}/${key}`.
-- Buckets are private. Serve objects through your app (or presigned URLs), never public bucket URLs.
-- Store the authoritative MIME type and size as object metadata; do not trust a download filename or user-provided `Content-Type`. Stream large bodies instead of buffering them, place explicit size limits on uploads, and use multipart upload only when the chosen SDK can abort failed uploads.
-- Treat `PUT` of the same key as replacement. Generate immutable/versioned keys when overwrites would break caches, and delete only keys that your app recorded as owned. R2 listing is paginated; follow continuation tokens until complete.
-- Do not create buckets or R2 tokens; provisioning lives in `{{infraRepo}}` (`{{script:infra}} apply`).
-
-**Clients**
-
-```ts
-// Workers / Bun / Node — tiny, fetch-based (what {{infraRepo}} uses)
-import { AwsClient } from 'aws4fetch';
-const s3 = new AwsClient({
-  accessKeyId: env.S3_ACCESS_KEY_ID,
-  secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-  region: env.S3_REGION, // "auto"
-  service: 's3',
-});
-const base = `${env.S3_ENDPOINT.replace(/\/$/, '')}/${env.S3_BUCKET}`;
-const key = `myapp/${id}`;
-const objectUrl = `${base}/${key.split('/').map(encodeURIComponent).join('/')}`;
-await s3.fetch(objectUrl, {
-  method: 'PUT',
-  body: bytes,
-  headers: { 'content-type': type },
-});
-const res = await s3.fetch(objectUrl); // 404 → missing
-```
-
-```ts
-// @aws-sdk/client-s3
-new S3Client({
-  endpoint: process.env.S3_ENDPOINT,
-  region: process.env.S3_REGION,
-  forcePathStyle: true,
-  credentials: {
-    accessKeyId: process.env.S3_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
-  },
-});
-```
-
-Any other S3 SDK works with the same five values + path-style. AWS CLI: `aws s3 ls s3://$S3_BUCKET/myapp/ --endpoint-url $S3_ENDPOINT` (with `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` set from the `S3_*` vars).
-
-Recommended shape: hide the SDK behind a small interface — `get(key) → {body, contentType, size} | null`, `put(key, bytes, contentType)` (idempotent), `head(key) → boolean`, `delete(key)` (no-op if missing), `withPrefix(prefix)` — plus an in-memory implementation for tests.
+1. Check the Vault configuration, bucket and endpoint before reading. Use SigV4 with path-style addressing. Keep both the source and backup private.
+2. Follow every continuation token when listing objects. Record keys, sizes and checksums in a protected manifest. Keep any prefix with uncertain ownership in place.
+3. Compare the decrypted backup against the manifest by object count, key, size and content hash. Record any missing or changed objects. A matching count alone cannot establish recovery.
+4. Leave the original objects and access policies intact until the owner verifies recovery and approves disposition. Never grant an application these credentials.
 
 ---
 
@@ -255,146 +164,26 @@ These are `{{infraRepo}}`'s own services, deployed by its own Deploy workflow. T
 
 ## 5. Auth relay (Google sign-in)
 
-**Status: `{{authStatus}}`; live Google, reliability and browser acceptance remain incomplete.** Configured endpoints below do not establish readiness. Check discovery and the [acceptance record](https://github.com/{{infraRepo}}/blob/main/packages/auth-relay/acceptance.md) before relying on the relay. Missing deployment, credentials or approval are blockers; never substitute mock authentication or disable verification.
+**Registration is frozen.** Projects must use their own identity provider. Do not issue new grants, register clients or expand existing callback lists. Preserve existing registrations, grant history and account mappings during migration.
 
-| Use | Console / agent API origin | OIDC issuer |
-| --- | --- | --- |
-| Production HTTPS apps | `{{authProductionOrigin}}` | `{{authProductionIssuer}}` |
-| Localhost development | Local fixture stack only (`AUTH_DEV_MODE=local`); no cloud dev relay | Local OIDC issuer |
+The configured relay at `{{authProductionOrigin}}` has status `{{authStatus}}`. Its issuer is `{{authProductionIssuer}}`. Check the issuer against `{{authProductionIssuer}}/.well-known/openid-configuration`. Successful discovery alone does not verify Google sign-in, browser compatibility or failover.
 
-### Information and credentials to collect
+### Recovery checks
 
-| Item | Source | Secret? |
-| --- | --- | --- |
-| Project, environment, instance, exact callbacks, registration expiry | Your app and the operator-approved grant | No |
-| Relay origin and issuer | Table above; discovery at `<issuer>/.well-known/openid-configuration` | No |
-| Client ID, callback, scopes | Successful registration response / console connection settings | No; safe as runtime configuration |
-| `AUTH_RELAY_AGENT_TOKEN` | **Isolated** Vault `{{kvMount}}/auth-relay-agents/<credential-id>/<config>`; obtain the exact credential id/path from platform onboarding | Yes; use only in registration tooling |
-| Vault CI role | `auth-relay-agent-<credential-id>`; exact repository + OIDC subject binding | Role name is public; use GitHub OIDC, no static Vault token |
-| Session encryption/signing secret, if your framework requires one | A separate application secret in Vault | Yes; never use the registration token as a session secret |
+- Compare the existing client ID, issuer, exact callbacks, expiry, revision and owner with the approved record. Never accept wildcard redirects. Preserve identities by issuer and subject. Never link accounts by email alone.
+- Use the existing authorized operator session or the scoped client’s read-only `GET /agent/v1/clients` request. An agent sees only its grant. Check pending changes against the committed record before taking action. Keep registration credentials out of URLs, logs, browser code and application environments.
+- Keep the complete `auth_agent_credentials` map in `TOFU_VAULT_INPUTS`. Verify the public fingerprint, repository and subject bindings without exposing the token. Revoking a grant, revoking a client and ending an application session are separate operations.
+- Back up and restore the console and identity provider schemas together in isolation. Verify account ownership and callback behavior before any issuer change. If validation fails, deny the sign-in.
 
-Applications are **public PKCE clients**: there is no consuming OIDC client secret. Never request or copy `GOOGLE_OAUTH_*`, `AUTH_MANAGER_*`, `AUTH_CONSOLE_*`, `AUTH_RELAY_DATABASE_URL`, setup tokens, or platform database/provider credentials. A registration credential does not grant application users access, and a Google sign-in does not make someone a relay operator.
-
-### Existing grant configuration (platform operator)
-
-1. Check the existing credential id, repo, exact GitHub OIDC subject, relay environment, project, approved HTTPS origins, loopback port policy and expiry. Verify repository/deployment/domain ownership; a hostname or Google email alone is not evidence. No wildcard or shared hosting suffix approvals.
-2. In `{{infraRepo}}`, maintain the existing entry in the **complete** `auth_agent_credentials` input map of the Vault OpenTofu root. Persist it in the existing OpenTofu-owned `TOFU_VAULT_INPUTS` input, preserving all other fields. Example metadata (no credential values):
-
-   ```json
-   {
-     "my-app-dev": {
-       "config": "dev",
-       "repository": "owner/my-app",
-       "subject": "repo:owner/my-app:ref:refs/heads/main",
-       "generation": 1
-     }
-   }
-   ```
-
-   Use a separate id and `config: "prd"` for production. Protected GitHub environments can use an exact `repo:owner/my-app:environment:production` subject instead. An untrusted PR must never receive a production credential. This input controls credential delivery only; application registrations and callback scopes are never OpenTofu inventory entries.
-3. Review and apply a saved Vault-root plan through the existing deployment workflow. OpenTofu generates the random credential, writes only its isolated Vault document, and creates a read-only policy/JWT role restricted to that document. Shared `personal/*` CI/runtime tokens cannot read it. If a resource already exists, import it before applying; never replace it to adopt it.
-4. Read the **nonsecret** `auth_agent_credentials` OpenTofu output for path, role and SHA-256 fingerprint. In the correct relay console, sign in as an authorized operator, open **Agent access**, and approve that fingerprint with one project, allowed environments, exact owned HTTPS origins, loopback access (local fixtures only) and expiry. Paste only the fingerprint, never the token. Application data goes into the relay's isolated PostgreSQL schema. The singleton first-operator setup and Google configuration remain platform-only operations.
-5. Supply the integrating agent the credential id/path/role, approved project/scopes/expiry and relay origin. All of these are public metadata. Local agents use an existing authorized Vault login; grant narrowly scoped Vault read access through OpenTofu if needed, never a root/operator token. Runtime app containers never receive the registration credential.
-
-Grant leases last at most 366 days. Registrations cannot outlive the grant. Operators renew grants explicitly. Rotate by incrementing `generation` in the credential input, applying the reviewed plan, and replacing the fingerprint on the **existing** grant. Its id and application ownership remain stable; the old token then fails immediately. Revoke **Agent access** to stop registration operations; revoke application clients separately to stop their new sign-ins. Existing app sessions follow the app's own policy.
-
-### Register from another project
-
-The dependency-free [Bun agent client](https://github.com/{{infraRepo}}/blob/main/packages/auth-relay/agent.ts) can be copied into your project, inspected and pinned to a reviewed commit. No private `@pkgs/*` imports or platform checkout is needed:
-
-```bash
-# Download source for review; replace main with a reviewed commit for reproducibility.
-curl -fsS https://raw.githubusercontent.com/{{infraRepo}}/main/packages/auth-relay/agent.ts -o auth-relay-agent.ts
-
-# List only the fields that would be injected; no values.
-personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev --dry-run -- bun auth-relay-agent.ts --help
-
-# A fingerprint is public; it can be supplied to the operator without revealing the token.
-personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts fingerprint
-personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts list --origin {{authProductionOrigin}}
-```
-
-Commit a **public** `auth-registration.json`. The helper defaults to a one-hour lease capped at the grant expiry; optionally set an explicit future `expiresAt` or `--ttl-seconds` within the grant and environment limits:
-
-```json
-{
-  "name": "My app staging",
-  "project": "my-app",
-  "environment": "staging",
-  "instance": "staging-one",
-  "callbacks": ["https://staging.example.com/auth/callback"]
-}
-```
-
-```bash
-personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts register --origin {{authProductionOrigin}} --file auth-registration.json
-# Teardown: use the public client id from the registration result.
-personal infra-vault run --path {{kvMount}}/auth-relay-agents/my-app-dev/dev -- bun auth-relay-agent.ts revoke --origin {{authProductionOrigin}} --id app-<UUID>
-```
-
-For changing ports on a local fixture stack, supply `--callback http://localhost:<actual-port>/auth/callback` after the server binds; this overrides the single callback without editing the file. `--ttl-seconds 3600` requests a fresh one-hour lease capped at grant expiry.
-
-The helper looks up the immutable `(project, environment, instance)`, reuses its client id and supplies its current revision. Re-running updates/renews that client, including an exact port change, without a Google change or deployment. Give each simultaneous server/preview a different instance. Choose the actual bound port before registering; do not advertise readiness until registration succeeds. Preview teardown revokes its client; expiry remains a fallback when teardown fails. A separately approved loopback grant permits changing explicit ports, never wildcard redirect URIs.
-
-Only clients created under this grant can be listed, updated or revoked by its credential. An operator-created client or another grant's client cannot be adopted by guessing its id/project. For an identity collision, ask an operator to resolve ownership; do not generate new ids repeatedly. Writes use revision checks. On a timeout or conflict, list again and reconcile the saved state before retrying; no request is automatically retried. New-client provider failures retain a pending identity for recovery.
-
-### CI registration without a static Vault token
-
-Use the credential's dedicated role, **not** the shared application role from §1. Adapt the subject-bound job/ref/environment to the approved onboarding metadata:
-
-```yaml
-permissions:
-  contents: read
-  id-token: write
-steps:
-  # Checkout and install the project's pinned Bun runtime first.
-  - uses: hashicorp/vault-action@v4
-    id: relay-credential
-    with:
-      url: {{vaultAddr}}
-      method: jwt
-      path: {{jwtPath}}
-      role: auth-relay-agent-my-app-dev
-      jwtGithubAudience: {{vaultAddr}}
-      exportEnv: false
-      secrets: |
-        {{kvMount}}/data/auth-relay-agents/my-app-dev/dev AUTH_RELAY_AGENT_TOKEN | AUTH_RELAY_AGENT_TOKEN
-  - run: bun auth-relay-agent.ts register --origin {{authProductionOrigin}} --file auth-registration.json
-    env:
-      AUTH_RELAY_AGENT_TOKEN: ${{ steps.relay-credential.outputs.AUTH_RELAY_AGENT_TOKEN }}
-```
-
-Do not echo credentials, enable shell tracing, write them to `.env`, arguments, `$GITHUB_ENV`, job summaries, artifacts or caches. Inject them only into the registration step. Keep the production credential out of fork/PR jobs and browser code.
-
-### Plain HTTP contract (any language)
-
-Use HTTPS with `Authorization: Bearer <Vault-injected AUTH_RELAY_AGENT_TOKEN>` and `Content-Type: application/json`. No cookies, browser Origin, redirect following or CORS. Keep the credential in process memory; never send it in the URL. Paths are relative to the selected relay origin:
-
-| Method / path | Contract |
-| --- | --- |
-| `GET /agent/v1/clients` | Returns `issuer`, approved `grant`, and this grant's `clients` including `id`, `revision`, `config`, `desired`, `revoked`. Pending records have null `config`; use `desired` to reconcile identity. |
-| `PUT /agent/v1/clients/app-<UUID>` | Registration JSON above plus explicit `expiresAt` (ISO-8601 timestamp) and `revision` (0 for a new UUID; returned revision for updates). Returns `id`, `issuer`, next `revision`, and public `settings`. Identity is immutable; 1–8 exact callbacks. |
-| `DELETE /agent/v1/clients/app-<UUID>` | Revokes only this grant's client; returns `ok`. Repeating revocation is safe. |
-
-`401`: missing/unknown/expired/revoked credential; check Vault path, selected environment and fingerprint. `403`: browser-origin/cookie request denied. `400`: invalid registration, delegated scope, ownership or stale revision; inspect local metadata and re-list. `429`: honor `Retry-After`. `503`: dependency failure; reconcile before retrying a write. Errors contain no credential values. Agent credentials cannot access `/api/*` console/operator/setup operations.
-
-### Configure and verify the consuming app
-
-Use returned public `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URI` and `OIDC_SCOPES=openid email profile`. Discover endpoints at `<issuer>/.well-known/openid-configuration`. Use a maintained library supporting public clients, authorization code, mandatory S256 PKCE, `token_endpoint_auth_method=none`, random state and nonce. Optional `kc_idp_hint=google` skips the provider choice. Confidential client, implicit, password, refresh and iframe silent-renew flows are outside the supported profile.
-
-Bind each ten-minute, single-use transaction to the exact client/callback, browser, state, nonce and verifier; separate concurrent tabs. Never retry a one-time code exchange after an error/timeout. Validate signature, exact issuer, audience, nonce and expiry; cache JWKS with bounded freshness and refresh once on an unknown key. Identify people by `(iss, sub)`, never automatically link accounts by email. A verified email alone grants no app permissions.
-
-Each app owns its authorization and sessions. SSR sessions use host-only HttpOnly/Secure/SameSite=Lax cookies over HTTPS. Namespace local session/transaction cookies per project **and instance**: localhost ports do not isolate cookies. Browser-only clients keep transactions per tab and avoid persistent token storage. Use top-level redirects. Existing app sessions follow local policy during a relay outage; new authentication fails closed.
-
-Before reporting success, verify discovery, registration readback, fresh login and callback/token validation, denied state/replay, concurrent tabs, and a second local instance. Confirm no registration credential enters the app bundle or runtime env. A missing deployment, Vault permission or operator approval is a precise blocker, not a passed check. Framework integration details and rollout evidence: {{path:packages/auth-relay/README.md}}, {{path:packages/auth-relay/operations.md}}, {{path:packages/auth-relay/acceptance.md}}.
+See {{path:packages/auth-relay/README.md}}, {{path:packages/auth-relay/operations.md}} and {{path:packages/auth-relay/acceptance.md}} for recovery procedures and outstanding live checks.
 
 ---
 
 ## 6. Observability (logs, traces, metrics)
 
-Every project shares **one** observability backend: a Grafana Cloud stack (free plan; data is kept 14 days) that receives **OpenTelemetry (OTLP)**. Projects never see Grafana-specific settings. They send OTLP using the standard `OTEL_*` environment variables, so the backend can be swapped (self-hosted Grafana stack, ClickHouse, any OTLP vendor) by changing Vault values, not application code. The stack, its write-only ingest token and the agents' read-only token are all OpenTofu resources ({{path:packages/infra/tofu/foundation/observability.tf}}); their values are written into Vault by the vault root. Nothing is created by hand.
+This repository’s services use the Grafana Cloud stack defined in {{path:packages/infra/tofu/foundation/observability.tf}}. The foundation root manages the write-only ingest credential and the read-only service account. The Vault root delivers their values. Other projects must use independent ingest credentials or disable telemetry.
 
-Current state: inventory `observability.live` = `{{observabilityLive}}`. While it is `false` the keys below are absent and every exporter stays off. Integrate anyway: the same code starts exporting once the stack is live.
+Inventory sets `observability.live` to `{{observabilityLive}}`. When disabled, the keys below are absent and exporters stay off. Report a skipped probe as skipped.
 
 ### Vault keys (both `dev` and `prd`)
 
@@ -408,14 +197,11 @@ Current state: inventory `observability.live` = `{{observabilityLive}}`. While i
 
 The ingest credential cannot read data and the agent token cannot write it. Manage token changes with the owning OpenTofu root.
 
-### Send telemetry from your project
+### Instrumenting infrastructure services
 
-- **Other projects:** configure independent ingest credentials or explicitly disable telemetry in the project.
-- **Any language:** use the official OpenTelemetry SDK or auto-instrumentation for your runtime with its default env-var configuration (Node `@opentelemetry/auto-instrumentations-node`, Python `opentelemetry-instrument`, Go/Java/.NET SDKs). Do not hardcode endpoints or credentials. With no `OTEL_EXPORTER_OTLP_ENDPOINT` the SDK must stay a no-op so tests and offline runs work.
-- **Inside `{{infraRepo}}`:** `@pkgs/logger` already exports every record as OTLP logs (redacted first; `traceId` correlates with `X-Request-ID`). Call `await flushLogs()` during graceful shutdown. See {{path:packages/logger/README.md}}.
-- **Locally / in CI:** `personal infra-vault run -- <cmd>` (dev config) or the OIDC Vault step (§1) supplies the same keys, tagged `development`. Set `OTEL_SDK_DISABLED=true` to turn export off for a run.
-
-Rules: set `service.name` to your project or service id; log structured events, never request bodies, tokens, SQL parameters or personal data; keep labels low-cardinality (no user IDs or URLs as metric labels or Loki labels).
+- `@pkgs/logger` redacts and exports OTLP logs. Use `traceId` and `X-Request-ID` to correlate requests. Call `await flushLogs()` during graceful shutdown. See {{path:packages/logger/README.md}}.
+- Keep exporters off when the endpoint is missing. Set `OTEL_SDK_DISABLED=true` to disable export for a run.
+- Set `service.name` to the inventory service ID. Keep labels low-cardinality and exclude personal data, request bodies, tokens and SQL parameters from logs.
 
 ### Query it (agents)
 
@@ -438,11 +224,11 @@ Useful LogQL: `{service_name="<id>"} |= "<X-Request-ID>"` finds one request acro
 
 When `observability.synthetic_monitoring.enabled` is on, the foundation root installs Grafana Synthetic Monitoring and creates one HTTP check per public service: the same health URL `bun run health-check --all-public` probes (`https://<hostname><health_path>`), from the probes listed in inventory, every 15 minutes (about 70k executions a month, inside the free plan). Each check alerts after repeated failures and when its TLS certificate is close to expiry, through the stack's default notification policy (the Grafana Cloud account owner's email). A new public service gets its check on the next Deploy; nothing is added by hand. Results are in the Synthetic Monitoring app and its data source (`probe_success{job="<service id>"}`).
 
-### Operator setup (one time, inside `{{infraRepo}}`)
+### Operator setup for this repository
 
-The only manual step is one credential that cannot be created as code:
+If restoring this repository’s monitoring, first verify whether the organization credential is already available. Preserve existing credentials and import any existing stack before applying changes.
 
-1. Sign up for Grafana Cloud (free). In the portal, open **Administration → Cloud access policies**, create a policy for the **organization** realm with scopes `stacks:read`, `stacks:write`, `accesspolicies:read`, `accesspolicies:write`, `accesspolicies:delete` and `stack-service-accounts:write`, and create a token for it.
+1. The existing **organization** policy needs `stacks:read`, `stacks:write`, `accesspolicies:read`, `accesspolicies:write`, `accesspolicies:delete` and `stack-service-accounts:write`. If operator access is missing, stop before provisioning.
 2. Run `bun run observability:bootstrap` (hidden prompt, `GRAFANA_CLOUD_ACCESS_POLICY_TOKEN` or `--token-file`; `--yes` applies without asking, `--dry-run` previews). It checks the token's scopes, records the stack to adopt (the sign-up stack, or the inventory slug when the organization has none, which OpenTofu then creates) with its real region in inventory `observability.stack`, stores the token in Vault `prd` and the `GRAFANA_CLOUD_ACCESS_POLICY_TOKEN` Actions secret through reviewed OpenTofu plans, sets `observability.live` and regenerates these guides.
 3. Open a PR with that change. On merge, Deploy applies foundation (stack, ingest and agent tokens, synthetic monitoring), then vault (writes the keys above), then services (injects them). Verify with `bun run health --only observability`.
 

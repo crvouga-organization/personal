@@ -20,22 +20,21 @@ export function Integration({ session }: { session: Session }) {
     <Stack gap="lg">
       <PageHeading
         title="Integration guide"
-        description="Standard OpenID Connect. One shared identity provider, your own application session."
+        description="Review an existing OpenID Connect integration."
       />
       <AgentIntegration />
       <Paper withBorder p="xl">
         <Stack gap="lg">
           <Title order={2} size="h4">
-            Connect in three steps
+            Verify an existing connection
           </Title>
-          <GuideStep number="01" title="Register your application">
-            Create an application with its exact callback URL. Use a separate
-            instance for every concurrent local server and preview.
+          <GuideStep number="01" title="Check the registration">
+            Verify the project, environment, instance, exact callback URL, and
+            expiry against the approved record.
           </GuideStep>
-          <GuideStep number="02" title="Configure your OIDC library">
-            Copy the issuer, client ID, callback, and scopes from your
-            application's connection settings. Use a maintained OIDC library for
-            your framework.
+          <GuideStep number="02" title="Check your OIDC library">
+            Compare the issuer, client ID, callback, and scopes with the
+            application’s connection settings.
           </GuideStep>
           <GuideStep number="03" title="Sign in and create a session">
             Use authorization code with S256 PKCE, random state, and nonce.
@@ -70,7 +69,7 @@ export function Integration({ session }: { session: Session }) {
               Production callbacks require HTTPS. Nonproduction supports exact
               localhost ports. No wildcards, query strings, or fragments. Leases
               last at most 366 days in production and seven days in
-              nonproduction. Renew explicitly before expiry.
+              nonproduction. Check expiry before testing.
             </Text>
           </Accordion.Panel>
         </Accordion.Item>
@@ -161,17 +160,12 @@ export function ConnectionSettings({
 
 function AgentIntegration() {
   return (
-    <Alert title="Integrating from another repository?" color="indigo">
+    <Alert title="Shared registration is frozen" color="indigo">
+      New projects manage their own identity providers. Use local fixtures for
+      registration tests.{' '}
       <Text component="a" href={cloudGuideUrl} inherit>
-        Open the shared hosting, PostgreSQL, object storage and authentication
-        guide.
-      </Text>{' '}
-      Agents can register, renew, change exact ports and revoke their
-      applications using a Vault credential approved in{' '}
-      <Text component="a" href="#agents" inherit>
-        Agent access
+        Read the cloud operations guide.
       </Text>
-      . No Google or relay administration secrets belong in your project.
     </Alert>
   );
 }

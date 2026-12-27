@@ -9,10 +9,8 @@
  *   llms-cloud.txt  cloud   (scripts/llms-cloud.template.md)
  *
  * `BOUNDARY` fails generation when one guide picks up the other's content.
- * Every value an integrator
- * copies — hostnames, Vault paths, OIDC roles, buckets, key names, and
- * the platform's own services — is read from its
- * source of truth here, so the file cannot drift. Template tokens:
+ * The inventory, policies and Vault root supply operators with the current
+ * recovery coordinates. Templates use the following tokens.
  *
  *   {{name}}          scalar from `values()`
  *   {{block:name}}    multi-line block from `blocks()`
@@ -197,7 +195,6 @@ function values(ctx: Context): Record<string, string> {
     'postgres.projects OpenBao storage entry'
   );
   const applications = need(config.applications, 'applications');
-  appVault();
   return {
     infraRepo,
     authProductionOrigin: `https://${need(config.auth_relay?.instances.production?.hostname, 'auth production hostname')}`,
@@ -295,7 +292,7 @@ function blocks(ctx: Context): Record<string, string> {
         [
           'PostgreSQL',
           `via ${code(v.databaseSecret!)} (opaque connection URL)`,
-          'connection URL from Vault; an app-specific allocation is required',
+          'Infrastructure checks and historical recovery only (§2)',
         ],
         [
           'Object store',
@@ -305,12 +302,12 @@ function blocks(ctx: Context): Record<string, string> {
         [
           'Google sign-in',
           `${code(v.authProductionIssuer!)}`,
-          'Public OIDC code + S256 PKCE; agent registration uses a scoped Vault credential (§6)',
+          'Existing OIDC clients only. Registration is frozen (§5)',
         ],
         [
           'Observability',
           'Grafana Cloud via standard `OTEL_EXPORTER_OTLP_*`',
-          'Write-only OTLP header and read-only `GRAFANA_SERVICE_ACCOUNT_TOKEN` from Vault (§6)',
+          'Infrastructure services only. Read-only queries use `GRAFANA_SERVICE_ACCOUNT_TOKEN` (§6)',
         ],
         [
           'Hosting',
