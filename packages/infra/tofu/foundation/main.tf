@@ -248,9 +248,8 @@ resource "github_actions_variable" "migration_ready" {
   value         = tostring(var.migration_ready)
 }
 
-# The platform's own workflows use this token. Other repositories receive no
-# platform credential: they deploy through the reusable app workflow, and the
-# copies they held are forgotten here (an archived repository refuses deletion).
+# Only this repository receives the dispatch token here. Historical copies
+# were released from state. Verify their removal in each owner repository.
 resource "github_actions_secret" "platform_dispatch" {
   repository  = split("/", local.config.github.infra_repo)[1]
   secret_name = "DEPLOY_DISPATCH_TOKEN"
