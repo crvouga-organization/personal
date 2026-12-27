@@ -35,7 +35,7 @@ Traps:
 1. Needs secrets (API keys, database URLs)? → [1. Vault](#1-vault-secrets). Every other section depends on it.
 2. Needs relational data? → [2. PostgreSQL](#2-postgresql). Use only the `DATABASE_URL` contract; the platform database credentials are not an app interface.
 3. Stores files / blobs? → [3. Object store](#3-object-store-cloudflare-r2-s3-compatible).
-4. Should be publicly hosted at `*.{{zone}}`? → [4. Hosting](#4-hosting-your-repository-hosts-itself). The project must be Dockerized; it hosts itself with its own `hosting.json` and the reusable app workflow, without any change in `{{infraRepo}}`.
+4. Reviewing old hosting? → [4. Hosting](#4-hosting). Projects own their deployments.
 5. Needs Google sign-in? → [5. Auth relay](#5-auth-relay-google-sign-in). Use public OIDC settings; register with a scoped Vault credential, never Google or relay administrator credentials.
 6. Needs logs, traces or metrics? → [6. Observability](#6-observability-logs-traces-metrics). Send standard OpenTelemetry to the shared stack; agents query it with a read-only token.
 
@@ -63,7 +63,7 @@ This is a consumer guide, not an inventory dump. State backends, provider creden
 | Project | `{{appProject}}` — your repository's own documents; `platform` holds the shared values; `{{kvProject}}` is the platform's own and not an application interface |
 | Configs | {{kvConfigs}} — `dev` = non-production cloud environment (local processes, CI tests, previews), `prd` = production (same key names in both) |
 
-Each KV field becomes one env var. Every config must carry the **same key names** (values may differ). Your repository's documents need no change in `{{infraRepo}}`: a human writes them with an operator login (§4 Step 3). The shared platform values are {{platformKeys}}.
+Existing application documents are retained during migration. Do not add new consumers. The historical shared values are {{platformKeys}}.
 
 ### The platform's own keys
 
@@ -92,7 +92,6 @@ personal infra-vault run -- bun run dev                  # injects every field a
 personal infra-vault run --config prd -- <cmd>           # override config
 personal infra-vault run --dry-run -- <cmd>              # list injected var names only
 vault kv get {{kvMount}}/{{appProject}}/dev               # inspect (human only)
-vault kv patch -mount={{kvMount}} {{appProject}}/dev NAME=-   # write a value (human only)
 ```
 
 Put `personal infra-vault run -- …` inside `package.json` scripts rather than asking developers to export variables. List the needed env var **names** (never values) in `.env.example`, and gitignore `.env*` except `.env.example`.
@@ -112,7 +111,7 @@ A repository's workflows mint a short-lived Vault token via GitHub OIDC that rea
 
 ### App runtime — read token + HTTP
 
-**Hosted applications never read Vault at runtime** — they declare `secrets` and `platform` in `hosting.json` (§4) and receive plain env vars. The platform's own services that load secrets at boot use a long-lived read-only token supplied as `VAULT_TOKEN` (policy `{{runtimeTokenPolicy}}`, period {{runtimeTokenPeriod}}; the human mints it) with `VAULT_ADDR={{vaultAddr}}`, `VAULT_PROJECT={{kvProject}}`, `VAULT_CONFIG=prd` as plain env. Keep this token restricted to the services that own it.
+Infrastructure services read their own document with a restricted token (policy `{{runtimeTokenPolicy}}`, period {{runtimeTokenPeriod}}). Keep this credential restricted to the services that own it.
 
 ```ts
 const res = await fetch(
@@ -173,7 +172,7 @@ Do not add an unconditional custom `ssl` object: many clients let it override TL
 ### CI and hosted runtime
 
 - **CI:** request `{{databaseSecret}}` from `{{kvMount}}/platform/dev` with the GitHub OIDC Vault step from §1 (role `{{appCiRole}}`). Expose it only to the migration/test step that needs it; do not write it to `$GITHUB_ENV`, artifacts, caches, summaries, or logs.
-- **Hosted runtime:** list `"platform": ["{{databaseSecret}}"]` for the service in `hosting.json`. The deployment copies the `prd` value into Railway. The app does not fetch Vault directly.
+- **Hosted runtime:** use the database and runtime credentials owned by the deploying project.
 - **Tests:** must not mutate the shared cloud `dev` database unless the human explicitly requests an integration test and the app has an isolated schema. Unit and repository tests use a disposable PostgreSQL container on the developer machine or CI runner; that is local infrastructure ({{localGuideUrl}}), never a cloud resource.
 - **Health checks:** do not make the public liveness path depend on a database query. Check database readiness separately at boot or through a diagnostic endpoint; transient database trouble must not create a restart loop.
 
@@ -191,7 +190,7 @@ Shared buckets, one per Vault config; apps partition them by key prefix.
 
 {{block:buckets}}
 
-**Env vars** (shared platform values in Vault `{{kvMount}}/platform/{dev,prd}`; list them under `platform` in `hosting.json`):
+**Existing storage inputs** in Vault `{{kvMount}}/platform/{dev,prd}` for migration verification
 
 {{block:s3Env}}
 
@@ -247,86 +246,11 @@ Recommended shape: hide the SDK behind a small interface — `get(key) → {body
 
 ---
 
-## 4. Hosting (your repository hosts itself)
+## 4. Hosting
 
-`{{infraRepo}}` names no application. A repository hosts itself on Railway (project `{{railwayProject}}`, region `{{railwayRegion}}`) behind hostnames in a platform zone, with TLS and DNS managed by OpenTofu, by keeping two files of its own: `hosting.json` and a workflow that calls the reusable {{path:.github/workflows/app.yml}}. Nothing in `{{infraRepo}}` changes when an application is added, changed or retired, so hosting needs no issue and no pull request here. The contract is {{path:packages/infra/app/README.md}}; this section summarizes it. **Railway never builds your code**: the workflow builds a prebuilt image and OpenTofu deploys that exact image.
+The Railway project `{{railwayProject}}` in `{{railwayRegion}}` hosts this repository’s own infrastructure. Other projects must own their build, deployment workflow, OpenTofu state, provider credentials, secrets and health probes.
 
-### Contract your project must meet
-
-- **Dockerized.** A `Dockerfile` (multi-stage; build tools in the build stage, minimal runtime stage) that builds with plain `docker build -f <dockerfile> <context>` — no build args or secrets required. It must build for `linux/amd64`.
-- **Prebuilt image.** Built and pushed only by the reusable app workflow, as `{{ghcrPattern}}:<git-sha>`. Never enable Railway's GitHub/Nixpacks builds, never run `railway up`, never push images by hand. All images must be public and allow anonymous pulls.
-- **One port.** The container listens on `0.0.0.0:<port>` and that port equals `port` in `hosting.json`. Read `PORT` from env (set it through `env`) with the same default in code.
-- **Health check.** `GET <health_path>` (default `/`) returns 2xx within seconds of boot, without auth and without depending on third-party services. Every deployment probes it publicly.
-- **Config from env only.** Runtime secrets arrive as env vars from your repository's own Vault document (`secrets`) and the shared platform values (`platform`). Nothing secret in the image, repo, or Dockerfile; no `.env` files read in production. Fail fast at boot with a clear message naming any missing var.
-- **Stateless.** Containers can be replaced at any time: no local disk state (use Postgres via `DATABASE_URL` or the object store) unless you declare a single-replica `railway.volume`; logs to stdout/stderr; handle `SIGTERM` gracefully.
-- **Small and reproducible.** Pin base images (e.g. `node:22-bookworm-slim`, `oven/bun:1.3`, `nginx:alpine`), commit a lockfile and install with it frozen, and add a `.dockerignore` (`node_modules`, `.git`, `.env*`, build output).
-
-Minimal Dockerfiles to start from:
-
-```dockerfile
-# Static site (Vite/Astro/etc.) served by nginx on port 80
-FROM node:22-bookworm-slim AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-
-FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
-```
-
-```dockerfile
-# Bun HTTP server on $PORT (default 8080)
-FROM oven/bun:1.3 AS build
-WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
-COPY . .
-
-FROM oven/bun:1.3-slim
-WORKDIR /app
-ENV NODE_ENV=production PORT=8080
-COPY --from=build /app /app
-USER bun
-EXPOSE 8080
-CMD ["bun", "run", "src/server.ts"]
-```
-
-Smoke-test the image on your machine before wiring CI (this tests the container bound for the cloud; it is not local hosting): `docker build -t app . && docker run --rm -p 8080:8080 -e PORT=8080 app`, then `curl -fsS localhost:8080<health_path>`.
-
-### Step 1 — `hosting.json` (in your repository)
-
-```json
-{{block:appManifest}}
-```
-
-Its schema is <https://raw.githubusercontent.com/{{infraRepo}}/main/packages/infra/app/hosting.schema.json>: keep the `$schema` line for editor checking; every deployment validates the manifest against it.
-
-Each key of `services` is the Railway service name and the image name (`{{ghcrPattern}}`). Fields:
-
-{{block:appFields}}
-
-Shared platform values (`platform`): {{platformKeys}}. Use a PostgreSQL schema and an object-store key prefix of your own.
-
-### Step 2 — the deployment workflow (in your repository)
-
-```yaml
-{{block:appWorkflowCall}}
-```
-
-### Step 3 — secrets
-
-Your repository owns `{{kvMount}}/{{appProject}}/prd` (production) and `{{kvMount}}/{{appProject}}/dev` (development), keyed by its GitHub `owner/repo`. A human writes them with an operator Vault login, for example `vault kv patch -mount={{kvMount}} {{appProject}}/prd NAME=-`. The platform never writes or reads them except to inject the names you declare in `secrets`. Shared values come from `{{kvMount}}/platform/{dev,prd}`, which the platform publishes.
-
-### What happens on every run
-
-1. On the default branch ({{appDefaultBranches}}), the workflow builds every `build` service at the commit and pushes `{{ghcrPattern}}:<sha>`.
-2. It plans and applies your repository's own OpenTofu state (`apps/<owner>/<repo>.tfstate` in the `{{appStateBucket}}` bucket): the Railway services, variables, custom domains and DNS records. A plan that would delete or replace anything fails before it applies; removing a service from the manifest is not a deployment.
-3. It probes every public health path.
-
-Runs on other branches only check the manifest. Check a deployment with `gh run list --workflow <your deploy workflow> --limit 3`, then `curl -fsS https://<hostname><health_path>`. Never redeploy or edit settings from the Railway dashboard. To retire an application, remove its deployment workflow first, then a human operator deletes its Railway services and DNS records.
+The [legacy workflow](https://github.com/{{infraRepo}}/blob/main/{{appWorkflow}}) validates historical manifests. Shared deployments are frozen. An explicit manual retirement from the repository’s default branch ({{appDefaultBranches}}) requires a complete list of services. Verify backups of the encrypted state in `{{appStateBucket}}` and any persistent data first. The retirement plan may remove hosting and routing only. Preserve remaining allocations and documents until their owners verify recovery. See {{path:packages/infra/app/README.md}}.
 
 ### Platform services
 
@@ -493,11 +417,10 @@ The ingest credential cannot read data and the agent token cannot write it. Mana
 
 ### Send telemetry from your project
 
-- **Hosted through the app workflow (§4):** nothing to request. Every deployment injects `OTEL_SERVICE_NAME=<service name>`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` and `OTEL_RESOURCE_ATTRIBUTES` into every Railway service. A service opts out with `"observability": false` in `hosting.json`.
+- **Other projects:** configure independent ingest credentials or explicitly disable telemetry in the project.
 - **Any language:** use the official OpenTelemetry SDK or auto-instrumentation for your runtime with its default env-var configuration (Node `@opentelemetry/auto-instrumentations-node`, Python `opentelemetry-instrument`, Go/Java/.NET SDKs). Do not hardcode endpoints or credentials. With no `OTEL_EXPORTER_OTLP_ENDPOINT` the SDK must stay a no-op so tests and offline runs work.
 - **Inside `{{infraRepo}}`:** `@pkgs/logger` already exports every record as OTLP logs (redacted first; `traceId` correlates with `X-Request-ID`). Call `await flushLogs()` during graceful shutdown. See {{path:packages/logger/README.md}}.
 - **Locally / in CI:** `personal infra-vault run -- <cmd>` (dev config) or the OIDC Vault step (§1) supplies the same keys, tagged `development`. Set `OTEL_SDK_DISABLED=true` to turn export off for a run.
-- **Hosted elsewhere** (Vercel, Workers, another host): copy the `prd` OTLP keys into that platform's secrets from Vault at deploy time and set `OTEL_SERVICE_NAME`. Never commit them.
 
 Rules: set `service.name` to your project or service id; log structured events, never request bodies, tokens, SQL parameters or personal data; keep labels low-cardinality (no user IDs or URLs as metric labels or Loki labels).
 
@@ -543,12 +466,11 @@ The only manual step is one credential that cannot be created as code:
 | OIDC: role / bound claim error                 | Repository or ref claim does not match the role: applications use `{{appCiRole}}` / `{{appReleaseRole}}` — see §1 CI           |
 | R2: `SignatureDoesNotMatch`                    | Wrong secret key, region ≠ `auto`, or virtual-host addressing — use path-style                                                 |
 | R2: `NoSuchBucket`                             | `S3_BUCKET` does not match the config's bucket                                                                                 |
-| Deploy: `id-token` / permissions error         | The calling workflow must grant `contents: read` and `id-token: write` (§4 Step 2 does)                                       |
-| Deploy: plan would delete or replace           | Restore the removed or renamed service in `hosting.json`; a deployment never deletes — an operator retires services          |
-| Deploy: health check fails                     | Container not listening on `port`, or `health_path` is not 2xx — reproduce with `docker run` locally                           |
+| Deploy: `id-token` / permissions error         | The calling workflow must grant `contents: read` and `id-token: write` for a manual retirement                                       |
+| Shared hosting is frozen | Deploy from the project’s own workflow and state. |
 
 ---
 
 ## Maintaining this file (agents working inside `{{infraRepo}}`)
 
-`llms-cloud.txt` is generated — never edit it by hand. Prose lives in {{path:scripts/llms-cloud.template.md}}; the generator rejects local-development content here (see `BOUNDARY` in {{path:scripts/llms-txt.ts}}); values, tables and the hosting contract come from {{path:packages/infra/tofu/modules/inventory/inventory.tf.json}}, {{path:packages/infra/app/README.md}}, {{path:packages/infra/tofu/vault/applications.tf}} and {{path:scripts/secret-integrations.ts}} via {{path:scripts/llms-txt.ts}}. Run `{{script:llms:sync}}` after changing any of them; `{{script:check:llms}}` (part of `bun run check`) fails CI on drift, on a dangling file reference, or on an unknown `bun run` script.
+`llms-cloud.txt` is generated — never edit it by hand. Prose lives in {{path:scripts/llms-cloud.template.md}}; the generator rejects local-development content here (see `BOUNDARY` in {{path:scripts/llms-txt.ts}}); values and tables come from {{path:packages/infra/tofu/modules/inventory/inventory.tf.json}}, {{path:packages/infra/tofu/vault/applications.tf}} and {{path:scripts/secret-integrations.ts}} via {{path:scripts/llms-txt.ts}}. Run `{{script:llms:sync}}` after changing any of them; `{{script:check:llms}}` (part of `bun run check`) fails CI on drift, on a dangling file reference, or on an unknown `bun run` script.

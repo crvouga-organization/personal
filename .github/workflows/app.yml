@@ -1,10 +1,5 @@
-name: App
-# Reusable hosting for any application repository (packages/infra/app/README.md).
-# The caller keeps a hosting.json; this workflow builds its images and plans
-# and applies its own OpenTofu state. Vault releases deployment credentials
-# only to this file on the platform's default branch (job_workflow_ref), and
-# only for a run on the caller's default branch. The caller's code runs only
-# inside its image build, never beside a credential that can deploy.
+name: Legacy hosting
+# The shared allocation freeze permits validation and explicit retirement only.
 on:
   workflow_call:
     inputs:
@@ -18,7 +13,6 @@ on:
         default: hosting.json
 permissions:
   contents: read
-  id-token: write
 defaults:
   run:
     shell: bash
@@ -33,8 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      builds: ${{ steps.read.outputs.builds }}
-      deploy: ${{ steps.read.outputs.deploy }}
+      retire: ${{ steps.read.outputs.retire }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +43,17 @@ jobs:
           sparse-checkout: ${{ env.SCHEMA }}
           sparse-checkout-cone-mode: false
       - name: Read manifest
+        env:
+          MANIFEST: app/${{ inputs.manifest }}
+        run: |
+          set -euo pipefail
+          # The schema the documentation links is the one enforced here.
+          pipx run --spec "check-jsonschema==${CHECK_JSONSCHEMA_VERSION}" check-jsonschema \
+            --schemafile "platform/${SCHEMA}" "$MANIFEST" || {
+            echo "::error file=${MANIFEST#app/}::${MANIFEST#app/} does not match https://raw.githubusercontent.com/${PLATFORM_REPOSITORY}/main/${SCHEMA}."
+            exit 1
+          }
+      - name: Enforce the allocation freeze
         id: read
         env:
           MANIFEST: app/${{ inputs.manifest }}
@@ -59,87 +63,37 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          # The schema the documentation links is the one enforced here.
-          pipx run --spec "check-jsonschema==${CHECK_JSONSCHEMA_VERSION}" check-jsonschema \
-            --schemafile "platform/${SCHEMA}" "$MANIFEST" || {
-            echo "::error file=${MANIFEST#app/}::${MANIFEST#app/} does not match https://raw.githubusercontent.com/${PLATFORM_REPOSITORY}/main/${SCHEMA}."
-            exit 1
-          }
-          builds="$(jq -c '[.services | to_entries[] | select(.value.build != null)
-            | {name: .key, dockerfile: (.value.build.dockerfile // "./Dockerfile"), context: (.value.build.context // ".")}]' "$MANIFEST")"
-          echo "builds=${builds}" >> "$GITHUB_OUTPUT"
-          if [[ -n "$RETIRE_SERVICES" && "$EVENT" != workflow_dispatch ]]; then
-            echo "::error::Hosting retirement requires a manual dispatch."
+          if [[ -n "$RETIRE_SERVICES" ]]; then
+            if [[ "$EVENT" != workflow_dispatch || "$REF" != "refs/heads/${DEFAULT_BRANCH}" ]]; then
+              echo "::error::Retirement requires manual dispatch on the default branch."
+              exit 1
+            fi
+            jq -e --argjson requested "$RETIRE_SERVICES" '
+              ($requested | type == "array" and length > 0) and
+              (.services | keys) == ($requested | sort)
+            ' "$MANIFEST" >/dev/null || {
+              echo "::error::Specify every existing service exactly once."
+              exit 1
+            }
+            echo "retire=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$REF" == "refs/heads/${DEFAULT_BRANCH}" && ( "$EVENT" == push || "$EVENT" == workflow_dispatch ) ]]; then
+            echo "::error::Shared hosting is frozen. Deploy from the project's own infrastructure."
             exit 1
           fi
-          deploy=false
-          if [[ "$REF" == "refs/heads/${DEFAULT_BRANCH}" && ( "$EVENT" == push || "$EVENT" == workflow_dispatch ) ]]; then
-            deploy=true
-          fi
-          echo "deploy=${deploy}" >> "$GITHUB_OUTPUT"
-          echo "Manifest is valid. Deploy: ${deploy}."
-  build:
-    name: Build ${{ matrix.service.name }}
+  retire:
+    name: Retire existing hosting
     needs: manifest
-    if: inputs.retire_services == '' && needs.manifest.outputs.deploy == 'true' && needs.manifest.outputs.builds != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        service: ${{ fromJSON(needs.manifest.outputs.builds) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Read registry credentials
-        id: vault
-        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
-        with:
-          url: ${{ env.VAULT_ADDR }}
-          method: jwt
-          path: jwt
-          role: app-deploy
-          jwtGithubAudience: ${{ env.VAULT_ADDR }}
-          exportEnv: false
-          secrets: |
-            secret/data/platform/deployer REGISTRY_USERNAME | REGISTRY_USERNAME ;
-            secret/data/platform/deployer REGISTRY_PASSWORD | REGISTRY_PASSWORD ;
-            secret/data/platform/deployer IMAGE_REPOSITORY_PREFIX | IMAGE_REPOSITORY_PREFIX
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ steps.vault.outputs.REGISTRY_USERNAME }}
-          password: ${{ steps.vault.outputs.REGISTRY_PASSWORD }}
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build and push
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: ${{ matrix.service.context }}
-          file: ${{ matrix.service.dockerfile }}
-          platforms: linux/amd64
-          push: true
-          provenance: false
-          pull: true
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=registry,ref=${{ steps.vault.outputs.IMAGE_REPOSITORY_PREFIX }}${{ matrix.service.name }}:buildcache
-          cache-to: type=registry,ref=${{ steps.vault.outputs.IMAGE_REPOSITORY_PREFIX }}${{ matrix.service.name }}:buildcache,mode=max,ignore-error=true
-          tags: |
-            ${{ steps.vault.outputs.IMAGE_REPOSITORY_PREFIX }}${{ matrix.service.name }}:latest
-            ${{ steps.vault.outputs.IMAGE_REPOSITORY_PREFIX }}${{ matrix.service.name }}:${{ github.sha }}
-  deploy:
-    name: Deploy
-    needs: [manifest, build]
-    if: >-
-      !cancelled() && needs.manifest.outputs.deploy == 'true'
-      && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    if: needs.manifest.outputs.retire == 'true' && github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 90
     concurrency:
       group: platform-app-${{ github.repository }}
       cancel-in-progress: false
     env:
-      ROOT: platform/packages/infra/tofu/${{ inputs.retire_services != '' && 'app-retire' || 'app' }}
+      ROOT: platform/packages/infra/tofu/app-retire
       RETIRE_SERVICES: ${{ inputs.retire_services }}
       AWS_EC2_METADATA_DISABLED: "true"
     steps:
@@ -202,33 +156,10 @@ jobs:
         run: |
           set -euo pipefail
           tofu -chdir="$ROOT" plan -input=false -lock-timeout=15m -parallelism=1 -out=app.tfplan
-          if [[ -n "$RETIRE_SERVICES" ]]; then
-            tofu -chdir="$ROOT" show -json app.tfplan | jq -e --argjson requested "$RETIRE_SERVICES" \
-              --arg repository "$GITHUB_REPOSITORY" -f "$ROOT/review.jq" >/dev/null || {
-              echo "::error::Retirement must match the full manifest and only remove its hosting."
-              exit 1
-            }
-            exit 0
-          fi
-          # Hosting never deletes or replaces: removing a service is not a deployment.
-          tofu -chdir="$ROOT" show -json app.tfplan | jq -e '
-            [(.resource_changes // [])[] | select(.change.actions | index("delete"))] | length == 0
-          ' > /dev/null || {
-            echo "::error::The plan deletes or replaces a resource. Deployments never do; review the manifest change."
+          tofu -chdir="$ROOT" show -json app.tfplan | jq -e --argjson requested "$RETIRE_SERVICES" \
+            --arg repository "$GITHUB_REPOSITORY" -f "$ROOT/review.jq" >/dev/null || {
+            echo "::error::Retirement must match the full manifest and only remove its hosting."
             exit 1
           }
       - name: Apply
         run: tofu -chdir="$ROOT" apply -input=false -lock-timeout=15m -parallelism=1 app.tfplan
-      - name: Check public endpoints
-        if: inputs.retire_services == ''
-        run: |
-          set -euo pipefail
-          tofu -chdir="$ROOT" output -json services | jq -r 'to_entries[] | select(.value.hostname != null)
-            | "https://\(.value.hostname)\(.value.health_path)"' | while read -r url; do
-            for _ in $(seq 1 30); do
-              if curl -fsS -o /dev/null --max-time 20 "$url"; then echo "OK $url"; continue 2; fi
-              sleep 10
-            done
-            echo "::error::$url did not answer after the deployment."
-            exit 1
-          done

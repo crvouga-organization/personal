@@ -35,7 +35,7 @@ Traps:
 1. Needs secrets (API keys, database URLs)? → [1. Vault](#1-vault-secrets). Every other section depends on it.
 2. Needs relational data? → [2. PostgreSQL](#2-postgresql). Use only the `DATABASE_URL` contract; the platform database credentials are not an app interface.
 3. Stores files / blobs? → [3. Object store](#3-object-store-cloudflare-r2-s3-compatible).
-4. Should be publicly hosted at `*.chrisvouga.dev`? → [4. Hosting](#4-hosting-your-repository-hosts-itself). The project must be Dockerized; it hosts itself with its own `hosting.json` and the reusable app workflow, without any change in `crvouga-organization/personal`.
+4. Reviewing old hosting? → [4. Hosting](#4-hosting). Projects own their deployments.
 5. Needs Google sign-in? → [5. Auth relay](#5-auth-relay-google-sign-in). Use public OIDC settings; register with a scoped Vault credential, never Google or relay administrator credentials.
 6. Needs logs, traces or metrics? → [6. Observability](#6-observability-logs-traces-metrics). Send standard OpenTelemetry to the shared stack; agents query it with a read-only token.
 
@@ -48,7 +48,7 @@ Traps:
 | Object store | Cloudflare R2 (S3 API) via `S3_ENDPOINT` | SigV4 with `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` |
 | Google sign-in | `https://auth.chrisvouga.dev/realms/projects` | Public OIDC code + S256 PKCE; agent registration uses a scoped Vault credential (§6) |
 | Observability | Grafana Cloud via standard `OTEL_EXPORTER_OTLP_*` | Write-only OTLP header and read-only `GRAFANA_SERVICE_ACCOUNT_TOKEN` from Vault (§6) |
-| Hosting | Railway project `personal` at `*.chrisvouga.dev` | The repository's own `hosting.json` and the reusable app workflow (§4) |
+| Hosting | Railway project `personal` at `*.chrisvouga.dev` | This repository’s services only. Other projects own their deployments (§4) |
 
 All consumer credentials live in Vault. Each application repository reads only its own `secret/apps/<owner>/<repo>/<config>` documents and the shared `secret/platform/<config>` values. Auth agent credentials use isolated `secret/auth-relay-agents/<credential-id>/<config>` documents, outside the platform's own document and its CI read policy. Vault supplies application secrets; application users authenticate through the shared Google-to-OIDC relay, never through Vault.
 
@@ -70,7 +70,7 @@ This is a consumer guide, not an inventory dump. State backends, provider creden
 | Project | `apps/<owner>/<repo>` — your repository's own documents; `platform` holds the shared values; `personal` is the platform's own and not an application interface |
 | Configs | `dev`, `prd` — `dev` = non-production cloud environment (local processes, CI tests, previews), `prd` = production (same key names in both) |
 
-Each KV field becomes one env var. Every config must carry the **same key names** (values may differ). Your repository's documents need no change in `crvouga-organization/personal`: a human writes them with an operator login (§4 Step 3). The shared platform values are `DATABASE_URL`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_RESOURCE_ATTRIBUTES`.
+Existing application documents are retained during migration. Do not add new consumers. The historical shared values are `DATABASE_URL`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_RESOURCE_ATTRIBUTES`.
 
 ### The platform's own keys
 
@@ -144,7 +144,6 @@ personal infra-vault run -- bun run dev                  # injects every field a
 personal infra-vault run --config prd -- <cmd>           # override config
 personal infra-vault run --dry-run -- <cmd>              # list injected var names only
 vault kv get secret/apps/<owner>/<repo>/dev               # inspect (human only)
-vault kv patch -mount=secret apps/<owner>/<repo>/dev NAME=-   # write a value (human only)
 ```
 
 Put `personal infra-vault run -- …` inside `package.json` scripts rather than asking developers to export variables. List the needed env var **names** (never values) in `.env.example`, and gitignore `.env*` except `.env.example`.
@@ -178,7 +177,7 @@ steps:
 
 ### App runtime — read token + HTTP
 
-**Hosted applications never read Vault at runtime** — they declare `secrets` and `platform` in `hosting.json` (§4) and receive plain env vars. The platform's own services that load secrets at boot use a long-lived read-only token supplied as `VAULT_TOKEN` (policy `personal-read`, period 768h; the human mints it) with `VAULT_ADDR=https://vault.chrisvouga.dev`, `VAULT_PROJECT=personal`, `VAULT_CONFIG=prd` as plain env. Keep this token restricted to the services that own it.
+Infrastructure services read their own document with a restricted token (policy `personal-read`, period 768h). Keep this credential restricted to the services that own it.
 
 ```ts
 const res = await fetch(
@@ -239,7 +238,7 @@ Do not add an unconditional custom `ssl` object: many clients let it override TL
 ### CI and hosted runtime
 
 - **CI:** request `DATABASE_URL` from `secret/platform/dev` with the GitHub OIDC Vault step from §1 (role `app-ci`). Expose it only to the migration/test step that needs it; do not write it to `$GITHUB_ENV`, artifacts, caches, summaries, or logs.
-- **Hosted runtime:** list `"platform": ["DATABASE_URL"]` for the service in `hosting.json`. The deployment copies the `prd` value into Railway. The app does not fetch Vault directly.
+- **Hosted runtime:** use the database and runtime credentials owned by the deploying project.
 - **Tests:** must not mutate the shared cloud `dev` database unless the human explicitly requests an integration test and the app has an isolated schema. Unit and repository tests use a disposable PostgreSQL container on the developer machine or CI runner; that is local infrastructure (https://raw.githubusercontent.com/crvouga-organization/personal/main/llms-local.txt), never a cloud resource.
 - **Health checks:** do not make the public liveness path depend on a database query. Check database readiness separately at boot or through a diagnostic endpoint; transient database trouble must not create a restart loop.
 
@@ -260,7 +259,7 @@ Shared buckets, one per Vault config; apps partition them by key prefix.
 | `dev` | `crvouga-development` |
 | `prd` | `crvouga-production` |
 
-**Env vars** (shared platform values in Vault `secret/platform/{dev,prd}`; list them under `platform` in `hosting.json`):
+**Existing storage inputs** in Vault `secret/platform/{dev,prd}` for migration verification
 
 | Var | Meaning |
 | --- | --- |
@@ -322,126 +321,11 @@ Recommended shape: hide the SDK behind a small interface — `get(key) → {body
 
 ---
 
-## 4. Hosting (your repository hosts itself)
+## 4. Hosting
 
-`crvouga-organization/personal` names no application. A repository hosts itself on Railway (project `personal`, region `us-west2`) behind hostnames in a platform zone, with TLS and DNS managed by OpenTofu, by keeping two files of its own: `hosting.json` and a workflow that calls the reusable [`.github/workflows/app.yml`](https://github.com/crvouga-organization/personal/blob/main/.github/workflows/app.yml). Nothing in `crvouga-organization/personal` changes when an application is added, changed or retired, so hosting needs no issue and no pull request here. The contract is [`packages/infra/app/README.md`](https://github.com/crvouga-organization/personal/blob/main/packages/infra/app/README.md); this section summarizes it. **Railway never builds your code**: the workflow builds a prebuilt image and OpenTofu deploys that exact image.
+The Railway project `personal` in `us-west2` hosts this repository’s own infrastructure. Other projects must own their build, deployment workflow, OpenTofu state, provider credentials, secrets and health probes.
 
-### Contract your project must meet
-
-- **Dockerized.** A `Dockerfile` (multi-stage; build tools in the build stage, minimal runtime stage) that builds with plain `docker build -f <dockerfile> <context>` — no build args or secrets required. It must build for `linux/amd64`.
-- **Prebuilt image.** Built and pushed only by the reusable app workflow, as `ghcr.io/crvouga/chrisvouga-<name>:<git-sha>`. Never enable Railway's GitHub/Nixpacks builds, never run `railway up`, never push images by hand. All images must be public and allow anonymous pulls.
-- **One port.** The container listens on `0.0.0.0:<port>` and that port equals `port` in `hosting.json`. Read `PORT` from env (set it through `env`) with the same default in code.
-- **Health check.** `GET <health_path>` (default `/`) returns 2xx within seconds of boot, without auth and without depending on third-party services. Every deployment probes it publicly.
-- **Config from env only.** Runtime secrets arrive as env vars from your repository's own Vault document (`secrets`) and the shared platform values (`platform`). Nothing secret in the image, repo, or Dockerfile; no `.env` files read in production. Fail fast at boot with a clear message naming any missing var.
-- **Stateless.** Containers can be replaced at any time: no local disk state (use Postgres via `DATABASE_URL` or the object store) unless you declare a single-replica `railway.volume`; logs to stdout/stderr; handle `SIGTERM` gracefully.
-- **Small and reproducible.** Pin base images (e.g. `node:22-bookworm-slim`, `oven/bun:1.3`, `nginx:alpine`), commit a lockfile and install with it frozen, and add a `.dockerignore` (`node_modules`, `.git`, `.env*`, build output).
-
-Minimal Dockerfiles to start from:
-
-```dockerfile
-# Static site (Vite/Astro/etc.) served by nginx on port 80
-FROM node:22-bookworm-slim AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-
-FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
-```
-
-```dockerfile
-# Bun HTTP server on $PORT (default 8080)
-FROM oven/bun:1.3 AS build
-WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
-COPY . .
-
-FROM oven/bun:1.3-slim
-WORKDIR /app
-ENV NODE_ENV=production PORT=8080
-COPY --from=build /app /app
-USER bun
-EXPOSE 8080
-CMD ["bun", "run", "src/server.ts"]
-```
-
-Smoke-test the image on your machine before wiring CI (this tests the container bound for the cloud; it is not local hosting): `docker build -t app . && docker run --rm -p 8080:8080 -e PORT=8080 app`, then `curl -fsS localhost:8080<health_path>`.
-
-### Step 1 — `hosting.json` (in your repository)
-
-```json
-{
-  "$schema": "https://raw.githubusercontent.com/crvouga-organization/personal/main/packages/infra/app/hosting.schema.json",
-  "services": {
-    "web": {
-      "build": { "dockerfile": "./Dockerfile", "context": "." },
-      "hostname": "web.example.test",
-      "port": 8080,
-      "health_path": "/health",
-      "env": { "PORT": "8080" },
-      "secrets": ["SESSION_SECRET"],
-      "platform": ["DATABASE_URL"]
-    }
-  }
-}
-```
-
-Its schema is <https://raw.githubusercontent.com/crvouga-organization/personal/main/packages/infra/app/hosting.schema.json>: keep the `$schema` line for editor checking; every deployment validates the manifest against it.
-
-Each key of `services` is the Railway service name and the image name (`ghcr.io/crvouga/chrisvouga-<name>`). Fields:
-
-| Field           | Meaning                                                                                                                                                  |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build`         | `dockerfile` and `context` to build on every deployment. Exactly one of `build` or `image`.                                                              |
-| `image`         | A published image to run as it is (for example a vendor sidecar).                                                                                        |
-| `hostname`      | Public hostname in a platform zone. Without it the service is reachable only on the private network as `<name>.railway.internal`.                        |
-| `aliases`       | `[{ "hostname": "www.example.app", "zone": "example.app", "proxied": true }]`: more hostnames in an existing Cloudflare zone accessible to the deployer. |
-| `port`          | The port the service listens on.                                                                                                                         |
-| `health_check`  | `false` turns off Railway's deployment health check (default `true`).                                                                                    |
-| `health_path`   | Health check path (default `/`); deployments also probe it publicly.                                                                                     |
-| `env`           | Plain configuration.                                                                                                                                     |
-| `secrets`       | Values from the repository's own Vault document `secret/apps/<owner>/<repo>/prd`: a list keeps each name, or `{ "ENV_NAME": "DOCUMENT_KEY" }` renames.   |
-| `platform`      | Values the platform provides in `secret/platform/prd`: a list or a rename map, as for `secrets`.                                                         |
-| `observability` | `false` leaves out the OpenTelemetry variables (default `true`).                                                                                         |
-| `railway`       | `replicas`, `sleep`, `volume` (`{ "name", "mount_path" }`, created once), `start_command`, `draining_seconds`, `health_timeout_seconds`.                 |
-| `database`      | `{ "replication_role": "<role>" }` creates a logical-replication role on the shared database. Keep its URL in the repository's own document.             |
-
-Shared platform values (`platform`): `DATABASE_URL`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_RESOURCE_ATTRIBUTES`. Use a PostgreSQL schema and an object-store key prefix of your own.
-
-### Step 2 — the deployment workflow (in your repository)
-
-```yaml
-name: Deploy
-on:
-  push:
-    branches: [main]
-  workflow_dispatch: {}
-permissions:
-  contents: read
-  id-token: write
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-jobs:
-  deploy:
-    uses: crvouga-organization/personal/.github/workflows/app.yml@main
-```
-
-### Step 3 — secrets
-
-Your repository owns `secret/apps/<owner>/<repo>/prd` (production) and `secret/apps/<owner>/<repo>/dev` (development), keyed by its GitHub `owner/repo`. A human writes them with an operator Vault login, for example `vault kv patch -mount=secret apps/<owner>/<repo>/prd NAME=-`. The platform never writes or reads them except to inject the names you declare in `secrets`. Shared values come from `secret/platform/{dev,prd}`, which the platform publishes.
-
-### What happens on every run
-
-1. On the default branch (`main` / `master`), the workflow builds every `build` service at the commit and pushes `ghcr.io/crvouga/chrisvouga-<name>:<sha>`.
-2. It plans and applies your repository's own OpenTofu state (`apps/<owner>/<repo>.tfstate` in the `crvouga-application-state` bucket): the Railway services, variables, custom domains and DNS records. A plan that would delete or replace anything fails before it applies; removing a service from the manifest is not a deployment.
-3. It probes every public health path.
-
-Runs on other branches only check the manifest. Check a deployment with `gh run list --workflow <your deploy workflow> --limit 3`, then `curl -fsS https://<hostname><health_path>`. Never redeploy or edit settings from the Railway dashboard. To retire an application, remove its deployment workflow first, then a human operator deletes its Railway services and DNS records.
+The [legacy workflow](https://github.com/crvouga-organization/personal/blob/main/.github/workflows/app.yml) validates historical manifests. Shared deployments are frozen. An explicit manual retirement from the repository’s default branch (`main` / `master`) requires a complete list of services. Verify backups of the encrypted state in `crvouga-application-state` and any persistent data first. The retirement plan may remove hosting and routing only. Preserve remaining allocations and documents until their owners verify recovery. See [`packages/infra/app/README.md`](https://github.com/crvouga-organization/personal/blob/main/packages/infra/app/README.md).
 
 ### Platform services
 
@@ -610,11 +494,10 @@ The ingest credential cannot read data and the agent token cannot write it. Mana
 
 ### Send telemetry from your project
 
-- **Hosted through the app workflow (§4):** nothing to request. Every deployment injects `OTEL_SERVICE_NAME=<service name>`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` and `OTEL_RESOURCE_ATTRIBUTES` into every Railway service. A service opts out with `"observability": false` in `hosting.json`.
+- **Other projects:** configure independent ingest credentials or explicitly disable telemetry in the project.
 - **Any language:** use the official OpenTelemetry SDK or auto-instrumentation for your runtime with its default env-var configuration (Node `@opentelemetry/auto-instrumentations-node`, Python `opentelemetry-instrument`, Go/Java/.NET SDKs). Do not hardcode endpoints or credentials. With no `OTEL_EXPORTER_OTLP_ENDPOINT` the SDK must stay a no-op so tests and offline runs work.
 - **Inside `crvouga-organization/personal`:** `@pkgs/logger` already exports every record as OTLP logs (redacted first; `traceId` correlates with `X-Request-ID`). Call `await flushLogs()` during graceful shutdown. See [`packages/logger/README.md`](https://github.com/crvouga-organization/personal/blob/main/packages/logger/README.md).
 - **Locally / in CI:** `personal infra-vault run -- <cmd>` (dev config) or the OIDC Vault step (§1) supplies the same keys, tagged `development`. Set `OTEL_SDK_DISABLED=true` to turn export off for a run.
-- **Hosted elsewhere** (Vercel, Workers, another host): copy the `prd` OTLP keys into that platform's secrets from Vault at deploy time and set `OTEL_SERVICE_NAME`. Never commit them.
 
 Rules: set `service.name` to your project or service id; log structured events, never request bodies, tokens, SQL parameters or personal data; keep labels low-cardinality (no user IDs or URLs as metric labels or Loki labels).
 
@@ -660,12 +543,11 @@ The only manual step is one credential that cannot be created as code:
 | OIDC: role / bound claim error                 | Repository or ref claim does not match the role: applications use `app-ci` / `app-release` — see §1 CI           |
 | R2: `SignatureDoesNotMatch`                    | Wrong secret key, region ≠ `auto`, or virtual-host addressing — use path-style                                                 |
 | R2: `NoSuchBucket`                             | `S3_BUCKET` does not match the config's bucket                                                                                 |
-| Deploy: `id-token` / permissions error         | The calling workflow must grant `contents: read` and `id-token: write` (§4 Step 2 does)                                       |
-| Deploy: plan would delete or replace           | Restore the removed or renamed service in `hosting.json`; a deployment never deletes — an operator retires services          |
-| Deploy: health check fails                     | Container not listening on `port`, or `health_path` is not 2xx — reproduce with `docker run` locally                           |
+| Deploy: `id-token` / permissions error         | The calling workflow must grant `contents: read` and `id-token: write` for a manual retirement                                       |
+| Shared hosting is frozen | Deploy from the project’s own workflow and state. |
 
 ---
 
 ## Maintaining this file (agents working inside `crvouga-organization/personal`)
 
-`llms-cloud.txt` is generated — never edit it by hand. Prose lives in [`scripts/llms-cloud.template.md`](https://github.com/crvouga-organization/personal/blob/main/scripts/llms-cloud.template.md); the generator rejects local-development content here (see `BOUNDARY` in [`scripts/llms-txt.ts`](https://github.com/crvouga-organization/personal/blob/main/scripts/llms-txt.ts)); values, tables and the hosting contract come from [`packages/infra/tofu/modules/inventory/inventory.tf.json`](https://github.com/crvouga-organization/personal/blob/main/packages/infra/tofu/modules/inventory/inventory.tf.json), [`packages/infra/app/README.md`](https://github.com/crvouga-organization/personal/blob/main/packages/infra/app/README.md), [`packages/infra/tofu/vault/applications.tf`](https://github.com/crvouga-organization/personal/blob/main/packages/infra/tofu/vault/applications.tf) and [`scripts/secret-integrations.ts`](https://github.com/crvouga-organization/personal/blob/main/scripts/secret-integrations.ts) via [`scripts/llms-txt.ts`](https://github.com/crvouga-organization/personal/blob/main/scripts/llms-txt.ts). Run `bun run llms:sync` after changing any of them; `bun run check:llms` (part of `bun run check`) fails CI on drift, on a dangling file reference, or on an unknown `bun run` script.
+`llms-cloud.txt` is generated — never edit it by hand. Prose lives in [`scripts/llms-cloud.template.md`](https://github.com/crvouga-organization/personal/blob/main/scripts/llms-cloud.template.md); the generator rejects local-development content here (see `BOUNDARY` in [`scripts/llms-txt.ts`](https://github.com/crvouga-organization/personal/blob/main/scripts/llms-txt.ts)); values and tables come from [`packages/infra/tofu/modules/inventory/inventory.tf.json`](https://github.com/crvouga-organization/personal/blob/main/packages/infra/tofu/modules/inventory/inventory.tf.json), [`packages/infra/tofu/vault/applications.tf`](https://github.com/crvouga-organization/personal/blob/main/packages/infra/tofu/vault/applications.tf) and [`scripts/secret-integrations.ts`](https://github.com/crvouga-organization/personal/blob/main/scripts/secret-integrations.ts) via [`scripts/llms-txt.ts`](https://github.com/crvouga-organization/personal/blob/main/scripts/llms-txt.ts). Run `bun run llms:sync` after changing any of them; `bun run check:llms` (part of `bun run check`) fails CI on drift, on a dangling file reference, or on an unknown `bun run` script.

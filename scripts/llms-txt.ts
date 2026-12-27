@@ -10,8 +10,8 @@
  *
  * `BOUNDARY` fails generation when one guide picks up the other's content.
  * Every value an integrator
- * copies — hostnames, Vault paths, OIDC roles, buckets, key names, the
- * application hosting contract, the platform's own services — is read from its
+ * copies — hostnames, Vault paths, OIDC roles, buckets, key names, and
+ * the platform's own services — is read from its
  * source of truth here, so the file cannot drift. Template tokens:
  *
  *   {{name}}          scalar from `values()`
@@ -85,8 +85,6 @@ const BOUNDARY: Record<'local' | 'cloud', readonly string[]> = {
   ],
 };
 const APPLICATION_DATABASE_SECRET = 'DATABASE_URL';
-/** The hosting contract application repositories follow. */
-const APP_CONTRACT = 'packages/infra/app/README.md';
 /** Where the application Vault roles and shared platform values are declared. */
 const APP_VAULT = 'packages/infra/tofu/vault/applications.tf';
 const APP_ROLES = { ci: 'app-ci', release: 'app-release' } as const;
@@ -201,24 +199,6 @@ function appVault(): { platformKeys: string[] } {
   const platformKeys = [...list.matchAll(/"([A-Z0-9_]+)"/g)].map((m) => m[1]!);
   if (platformKeys.length === 0) fail(`empty platform_keys in ${APP_VAULT}`);
   return { platformKeys };
-}
-
-/** A fenced block (`lang`) of the hosting contract, verbatim. */
-function contractBlock(lang: string): string {
-  return need(
-    new RegExp(`^\`\`\`${lang}\n([\\s\\S]*?)^\`\`\`$`, 'm').exec(
-      read(APP_CONTRACT)
-    )?.[1],
-    `${lang} block in ${APP_CONTRACT}`
-  ).trimEnd();
-}
-
-/** The manifest field table of the hosting contract, verbatim. */
-function contractFields(): string {
-  return need(
-    /Fields:\n\n((?:\|.*\n)+)/.exec(read(APP_CONTRACT))?.[1],
-    `field table in ${APP_CONTRACT}`
-  ).trimEnd();
 }
 
 function values(ctx: Context): Record<string, string> {
@@ -362,7 +342,7 @@ function blocks(ctx: Context): Record<string, string> {
         [
           'Hosting',
           `Railway project \`${config.railway.project}\` at \`*.${config.zone}\``,
-          "The repository's own `hosting.json` and the reusable app workflow (§4)",
+          'This repository’s services only. Other projects own their deployments (§4)',
         ],
       ]
     ),
@@ -413,9 +393,6 @@ function blocks(ctx: Context): Record<string, string> {
       ['Var', 'Meaning'],
       s3Keys.map((k) => [code(k), secretHint(k)])
     ),
-    appManifest: contractBlock('json'),
-    appWorkflowCall: contractBlock('yaml'),
-    appFields: contractFields(),
     services: table(
       [
         'Service id',

@@ -1,10 +1,11 @@
-# Hosting an application on the platform
+# Legacy hosting reference
 
-The platform knows no application. A repository hosts itself by keeping two
-files of its own; nothing in this repository changes when an application is
-added, changed or retired.
+Shared hosting is frozen. Use this schema to inspect historical allocations
+and validate existing manifests. Each project owns its deployment workflow,
+state, backing services, provider access and secrets. New projects must
+use their own schema. Never add a caller for a new deployment.
 
-## 1. `hosting.json`
+## Historical `hosting.json`
 
 ```json
 {
@@ -47,80 +48,17 @@ Each key of `services` is the Railway service name and the image name
 | `railway`       | `replicas`, `sleep`, `volume` (`{ "name", "mount_path" }`, created once), `start_command`, `draining_seconds`, `health_timeout_seconds`.                 |
 | `database`      | `{ "replication_role": "<role>" }` creates a logical-replication role on the shared database. Keep its URL in the repository's own document.             |
 
-Platform values: `DATABASE_URL` (shared PostgreSQL; use a schema of your own),
-`S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
-`S3_SECRET_ACCESS_KEY` (shared bucket; keep to a key prefix of your own), and
-the OpenTelemetry endpoint, which every service receives unless it opts out.
+## Retirement
 
-## 2. The deployment workflow
+The reusable workflow validates the historical manifest. Production pushes
+and ordinary deployment requests fail before any Vault login or build.
+Only an explicit default-branch manual dispatch with `retire_services`
+containing every service name exactly once may reach the retirement root.
+The caller must have a previously adopted encrypted state.
 
-```yaml
-name: Deploy
-on:
-  push:
-    branches: [main]
-  workflow_dispatch: {}
-permissions:
-  contents: read
-  id-token: write
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-jobs:
-  deploy:
-    uses: crvouga-organization/personal/.github/workflows/app.yml@main
-```
-
-Each run on the default branch builds every `build` service at the commit,
-pushes it, then plans and applies the repository's own OpenTofu state
-(`apps/<owner>/<repo>.tfstate`) and probes every public health path. Runs on
-other branches only check the manifest. A plan that would delete or replace
-anything fails before it applies: deleting a service from the manifest is not
-a deployment.
-
-## Secrets
-
-The repository owns `secret/apps/<owner>/<repo>/prd` (production) and
-`.../dev` (development). Write them with an operator Vault login, for example
-`vault kv patch -mount=secret apps/<owner>/<repo>/prd NAME=-`. The platform
-never writes or reads them except to inject the declared `secrets`.
-
-- Local development: `.vault.yaml` with `project: apps/<owner>/<repo>` and
-  `config: dev`; `personal infra-vault run` also injects `secret/platform/dev`.
-- CI: Vault role `app-ci` (GitHub OIDC, audience `https://vault.chrisvouga.dev`)
-  reads `secret/apps/<owner>/<repo>/dev` and `secret/platform/dev`.
-
-## Retiring
-
-To retire all hosting, keep the manifest and change the reusable workflow call
-to pass `with: { retire_services: '["web"]' }` with every service name. Disable
-automatic deployments and run the retirement once from the default branch.
-Back up any volume data first. The retirement root skips builds, removes
-hosting and DNS, clears health registration and preserves database roles.
-It rejects replacements, partial lists and unrelated changes. Remove the
-caller after verifying the run. Ordinary deployments still reject deletion.
-
-## Secrets in the repository's own workflows
-
-Other workflows log in to Vault with GitHub OIDC (audience
-`https://vault.chrisvouga.dev`) and read only their own documents:
-
-| Role          | Where                                        | Reads                                                       |
-| ------------- | -------------------------------------------- | ----------------------------------------------------------- |
-| `app-ci`      | any job                                      | `secret/platform/dev`, `secret/apps/<owner>/<repo>/dev`     |
-| `app-release` | jobs on the default branch (`main`/`master`) | `secret/platform/{dev,prd}`, `secret/apps/<owner>/<repo>/*` |
-
-```yaml
-- uses: hashicorp/vault-action@v4
-  with:
-    url: https://vault.chrisvouga.dev
-    method: jwt
-    role: app-release
-    jwtGithubAudience: https://vault.chrisvouga.dev
-    secrets: |
-      secret/data/platform/prd DATABASE_URL | DATABASE_URL ;
-      secret/data/apps/<owner>/<repo>/prd API_TOKEN | API_TOKEN
-```
-
-Locally, `.vault.yaml` with `project: apps/<owner>/<repo>` makes the Vault CLI
-merge `secret/platform/<config>` under the repository's own values.
+Before retirement, disable automatic releases and verify encrypted backups
+of the state and any persistent data. Review the saved plan. The retirement
+root removes hosting and routing, clears the registry and preserves existing
+database roles. Partial lists, replacements and unrelated changes fail.
+Verify the outcome before removing the caller. Preserve all remaining
+documents and state until their owners have verified recovery.
