@@ -106,7 +106,8 @@ jobs:
       - name: Check TOFU_VAULT_INPUTS against the inventory
         env:
           VAULT_INPUTS_STRICT: ${{ needs.changes.outputs.vault_inputs == 'true' }}
-          TOFU_VAULT_INPUTS: ${{ secrets.TOFU_VAULT_INPUTS }}
+          TF_VAR_vault_inputs: ${{ secrets.TOFU_VAULT_INPUTS }}
+          VAULT_INPUTS_REQUIRED: ${{ github.event_name == 'push' }}
         run: bun run check:vault-inputs
       - name: Cache formatting results
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
