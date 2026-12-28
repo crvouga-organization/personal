@@ -54,6 +54,7 @@ test('a database outage returns a callback page and keeps API failures JSON', as
     if (typeof query === 'string') return query;
     throw new Error('database-password-must-stay-private');
   }) as unknown as Dependencies['db'];
+  db.connect = async () => db;
   const deps = {
     db,
     config: {

@@ -1,4 +1,5 @@
 import type { Dependencies } from './types';
+import { connectDatabase } from './db';
 import { Manager } from './manager';
 import type { Registration } from './policy';
 import { step } from './telemetry';
@@ -6,7 +7,9 @@ import { step } from './telemetry';
 export async function maintenance({
   db,
   config,
-}: Pick<Dependencies, 'db' | 'config'>): Promise<void> {
+  log,
+}: Pick<Dependencies, 'db' | 'config' | 'log'>): Promise<void> {
+  await connectDatabase(db, log);
   const schema = db(config.schema);
   await step(
     'cleanup.logins',

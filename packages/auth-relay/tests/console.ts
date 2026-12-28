@@ -118,6 +118,18 @@ async function api(path: string, method = 'GET', body?: unknown) {
   );
 }
 try {
+  // Exercise an actual readiness query on either side of the old ten-second
+  // idle cutoff. A new PostgreSQL backend would put login back on the cold path.
+  const ready = async () => {
+    const response = await fetch('http://localhost:19080/health/ready');
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).checks.database, true);
+    const [row] = await db`SELECT pg_backend_pid() AS pid`;
+    return row.pid;
+  };
+  const beforeIdle = await ready();
+  await Bun.sleep(13000);
+  assert.equal(await ready(), beforeIdle);
   assert.equal((await fetch('http://localhost:19080/api/clients')).status, 401);
   await signIn(page, 'http://localhost:19080/auth/login');
   await page.waitForURL('http://localhost:19080/', { timeout: 30000 });

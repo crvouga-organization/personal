@@ -39,7 +39,7 @@ export function application(deps: Dependencies): Hono<Context> {
     c.res = response;
   });
   app.use('*', bodyLimit({ maxSize: 16384 }));
-  app.use('*', rateLimit(deps));
+  app.use('*', rateLimit({ ...deps, log }));
   const headers = consoleHeaders();
   app.use('*', async (c, next) => {
     if (

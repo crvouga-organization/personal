@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { errorDetails } from '@pkgs/logger';
+import { connectDatabase } from './db';
 import { forwardedHeaders } from './oidc';
 import { step } from './telemetry';
 import type { Context, Dependencies } from './types';
@@ -31,13 +32,12 @@ export function readinessRoutes(
         });
       }
     };
-    await check(
-      'database',
-      () =>
-        deps.db`SELECT c.agent_id, g.token_hash FROM ${deps.db(deps.config.schema)}.bootstrap b
+    await check('database', async () => {
+      await connectDatabase(deps.db, deps.log);
+      await deps.db`SELECT c.agent_id, g.token_hash FROM ${deps.db(deps.config.schema)}.bootstrap b
           LEFT JOIN ${deps.db(deps.config.schema)}.clients c ON false
-          LEFT JOIN ${deps.db(deps.config.schema)}.agent_grants g ON g.id = c.agent_id LIMIT 0`
-    );
+          LEFT JOIN ${deps.db(deps.config.schema)}.agent_grants g ON g.id = c.agent_id LIMIT 0`;
+    });
     await check('identity', async () => {
       const response = await fetch(
         `${deps.config.upstream}/realms/${deps.config.realm}/.well-known/openid-configuration`,

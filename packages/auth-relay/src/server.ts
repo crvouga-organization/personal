@@ -44,9 +44,11 @@ async function start(config: Config) {
       return;
     }
     if (!activity.takeTick()) return;
-    job = backgroundJob(log, () => maintenance({ config, db })).finally(() => {
-      job = undefined;
-    });
+    job = backgroundJob(log, () => maintenance({ config, db, log })).finally(
+      () => {
+        job = undefined;
+      }
+    );
   }, 60000);
   let stopping = false;
   async function stop(signal: string) {
