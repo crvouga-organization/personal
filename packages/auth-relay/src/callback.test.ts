@@ -38,6 +38,7 @@ function fixtureDatabase() {
       flow.sessions++;
     return Promise.resolve([{ count: 1 }]);
   }) as unknown as Dependencies['db'];
+  db.connect = async () => db;
   return { db, flow };
 }
 

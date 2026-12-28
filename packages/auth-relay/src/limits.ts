@@ -1,8 +1,12 @@
 import type { MiddlewareHandler } from 'hono';
 import type { Dependencies } from './types';
-import { digest } from './db';
+import { connectDatabase, digest } from './db';
 
-export function rateLimit({ db, config }: Dependencies): MiddlewareHandler {
+export function rateLimit({
+  db,
+  config,
+  log,
+}: Dependencies): MiddlewareHandler {
   return async (c, next) => {
     if (!protectedPath(c.req.path)) {
       await next();
@@ -16,6 +20,7 @@ export function rateLimit({ db, config }: Dependencies): MiddlewareHandler {
     const client = c.req.path.startsWith('/agent/')
       ? `agent:${digest(c.req.header('Authorization') ?? '')}`
       : (params.get('client_id') ?? 'console');
+    await connectDatabase(db, log);
     const minute = Math.floor(Date.now() / 60000);
     const schema = db(config.schema);
     for (const [key, maximum] of [

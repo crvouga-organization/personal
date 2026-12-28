@@ -81,10 +81,9 @@ First adoption requires a staged plan: foundation roles/empty schemas, then sche
 
 Bun readiness `/health/ready` checks its schema and private-provider discovery; liveness `/health/live` is process-only. Bounded DB pools, request sizes, upstream timeouts and database-backed per-client/global admission limits contain overload. These are initial limits, not proof of fair capacity under hostile traffic. SIGTERM stops accepting requests and drains them before database shutdown, with a 25-second deadline. Railway overlap/drain settings are 60 seconds with automatic failure restart. Verify actual routing and termination in deployment; declarations alone are not evidence.
 
-The shared PostgreSQL cluster has about 25 connection slots. Each gateway is
-limited to one connection and each private Keycloak to two: the four gateways
-and two identity services together can hold eight connections at steady state,
-leaving room for Vault, other applications and schema/deployment operations.
+The shared PostgreSQL cluster has about 25 connection slots. The single
+gateway uses at most one connection. The private Keycloak instance uses at
+most two. This leaves room for Vault and schema and deployment operations.
 The clustered compatibility fixture uses four connections per Keycloak because
 JDBC_PING requires that minimum; it does not use the production local cache.
 Rolling overlap temporarily adds pools; keep deploys serial and monitor actual
@@ -153,11 +152,18 @@ The gateway runs cleanup on the next two minute ticks after traffic, then
 stops querying Postgres until another request arrives. Expired sessions,
 revocations and callback overlap limits are checked at request time. Physical
 row deletion and private client reconciliation can wait until traffic resumes.
-The gateway pool releases idle connections after ten seconds.
+The gateway keeps its one PostgreSQL connection for up to five idle minutes.
+This lets consecutive requests and cleanup jobs reuse a connection without
+periodic keepalive queries. Readiness, request admission and cleanup share an
+in-progress connection attempt. Each attempt has a ten-second deadline.
+Only a connection timeout before SQL starts permits one more attempt. A
+`database_connect_retry` warning records it. A second failure propagates
+to the caller. The gateway never retries SQL or a code exchange.
 
 The identity image starts with a 64 MiB Java heap and allows up to 512 MiB
-of heap plus native memory. Its pool keeps no minimum connections and limits
-connection lifetime to two minutes. Check cold sign-in latency, memory and
+of heap plus native memory. Its pool starts with one connection and keeps a
+minimum of one while running. It allows 20 seconds to connect and retires
+connections after 30 minutes. Check cold sign-in latency, memory and
 database connection churn after rollout. Keycloak background jobs and the
 admin tunnel can still generate outbound traffic during quiet periods.
 

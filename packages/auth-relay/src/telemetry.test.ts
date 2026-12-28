@@ -13,6 +13,7 @@ test('cleanup failures identify the query, SQLSTATE, retry delay and job ID', as
       errno: '53300',
     });
   }) as unknown as Dependencies['db'];
+  db.connect = async () => db;
   const error = spyOn(console, 'error').mockImplementation(() => {});
   try {
     await backgroundJob(createLogger({ name: 'test' }), () =>
@@ -47,6 +48,7 @@ test('readiness distinguishes a database failure from healthy identity discovery
       Object.assign(new Error('private-db-password'), { errno: '42501' })
     );
   }) as unknown as Dependencies['db'];
+  db.connect = async () => db;
   try {
     const dependencies = {
       db,
